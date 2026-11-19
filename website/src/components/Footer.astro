@@ -1,8 +1,0 @@
----
-import { Image } from "astro:assets";
-import logo from "../assets/logo.png";
-import { translator, localeUrl, type Locale } from "../i18n";
-const { locale, privacy = false } = Astro.props as { locale: Locale; privacy?: boolean };
-const t = translator(locale);
----
-<footer><div class="container footer-inner"><a class="brand" href={localeUrl(locale) + "#top"}><Image src={logo} alt="" width={34} height={34} /><span>uwPDF</span></a><p>© 2026 BenLi06</p><nav aria-label={t("页脚")}><a href="https://github.com/A-BenLi06/uwPDF">GitHub</a><a href="https://github.com/A-BenLi06/uwPDF/issues">{t("问题反馈")}</a><a href="https://github.com/A-BenLi06/uwPDF/blob/main/THIRD-PARTY.md">{t("第三方声明")}</a><a href={localeUrl(locale, "privacy/")} aria-current={privacy ? "page" : undefined}>{t("隐私政策")}</a></nav></div></footer>
