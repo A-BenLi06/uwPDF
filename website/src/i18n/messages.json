@@ -1,0 +1,482 @@
+{
+  "uwPDF — 阅读与灵感，自然流动": {
+    "zh-tw": "uwPDF — 閱讀與靈感，自然流動",
+    "ja": "uwPDF — 読むことも、ひらめきも、自然に",
+    "en": "uwPDF — Read, think, flow"
+  },
+  "跳转到主要内容": {
+    "zh-tw": "跳至主要內容",
+    "ja": "メインコンテンツへ移動",
+    "en": "Skip to content"
+  },
+  "阅读与灵感，": {
+    "zh-tw": "閱讀與靈感，",
+    "ja": "読むことも、",
+    "en": "Reading and ideas,"
+  },
+  "自然流动。": {
+    "zh-tw": "自然流動。",
+    "ja": "ひらめきも、自然に。",
+    "en": "in a natural flow."
+  },
+  "轻巧的 Windows 原生 PDF 阅读器。": {
+    "zh-tw": "輕巧的 Windows 原生 PDF 閱讀器。",
+    "ja": "Windows のための軽快な PDF リーダー。",
+    "en": "A lightweight, native PDF reader for Windows."
+  },
+  "阅读、手写批注与离线 OCR，尽在本地。": {
+    "zh-tw": "閱讀、手寫註記與離線 OCR，盡在本機。",
+    "ja": "閲覧、手書き注釈、オフライン OCR をローカルで。",
+    "en": "Read, annotate and recognize text. All on your device."
+  },
+  "下载 uwPDF": {
+    "zh-tw": "下載 uwPDF",
+    "ja": "uwPDF をダウンロード",
+    "en": "Download uwPDF"
+  },
+  "查看 GitHub": {
+    "zh-tw": "查看 GitHub",
+    "ja": "GitHub を見る",
+    "en": "View on GitHub"
+  },
+  "原生阅读": {
+    "zh-tw": "原生閱讀",
+    "ja": "ネイティブな閲覧",
+    "en": "Native reading"
+  },
+  "流畅打开与浏览 PDF，": {
+    "zh-tw": "流暢開啟與瀏覽 PDF，",
+    "ja": "PDF をスムーズに開いて、",
+    "en": "Open and browse PDFs smoothly."
+  },
+  "专注于内容本身。": {
+    "zh-tw": "專注於內容本身。",
+    "ja": "コンテンツに集中。",
+    "en": "Stay focused on the content."
+  },
+  "自然批注": {
+    "zh-tw": "自然註記",
+    "ja": "自然な書き心地",
+    "en": "Natural annotation"
+  },
+  "顺手的书写与标注工具，": {
+    "zh-tw": "順手的書寫與註記工具，",
+    "ja": "使いやすいペンとマークアップで、",
+    "en": "Intuitive writing and markup tools."
+  },
+  "让想法自然呈现。": {
+    "zh-tw": "讓想法自然呈現。",
+    "ja": "思いのままに書き込む。",
+    "en": "Let your ideas take shape."
+  },
+  "本地 OCR": {
+    "zh-tw": "本機 OCR",
+    "ja": "ローカル OCR",
+    "en": "On-device OCR"
+  },
+  "离线识别扫描页中的文字，": {
+    "zh-tw": "離線辨識掃描頁面中的文字，",
+    "ja": "スキャンしたページの文字をオフラインで認識。",
+    "en": "Recognize scanned text offline."
+  },
+  "文档处理留在设备上。": {
+    "zh-tw": "文件處理留在裝置上。",
+    "ja": "文書の処理はデバイス内で完結。",
+    "en": "Keep document processing on your device."
+  },
+  "把注意力，留给内容。": {
+    "zh-tw": "把注意力，留給內容。",
+    "ja": "コンテンツに、集中しよう。",
+    "en": "Keep your focus on the page."
+  },
+  "简洁的界面，顺手的阅读体验。": {
+    "zh-tw": "簡潔的介面，順手的閱讀體驗。",
+    "ja": "シンプルな画面で、心地よく読む。",
+    "en": "A clean interface. An effortless reading experience."
+  },
+  "在熟悉的 Windows 环境中，": {
+    "zh-tw": "在熟悉的 Windows 環境中，",
+    "ja": "使い慣れた Windows で、",
+    "en": "Feel at home on Windows."
+  },
+  "专注于 PDF 的每一页。": {
+    "zh-tw": "專注於 PDF 的每一頁。",
+    "ja": "PDF の一ページ一ページに集中できます。",
+    "en": "Give every page your full attention."
+  },
+  "连续阅读与页面缩略图": {
+    "zh-tw": "連續閱讀與頁面縮圖",
+    "ja": "連続スクロールとページのサムネイル",
+    "en": "Continuous scrolling and page thumbnails"
+  },
+  "文字选取、复制与搜索": {
+    "zh-tw": "文字選取、複製與搜尋",
+    "ja": "テキストの選択・コピー・検索",
+    "en": "Select, copy and search text"
+  },
+  "按需渲染，随阅读加载页面": {
+    "zh-tw": "按需繪製，隨閱讀載入頁面",
+    "ja": "必要なページを読みながら描画",
+    "en": "Pages rendered as you read"
+  },
+  "把想法，": {
+    "zh-tw": "把想法，",
+    "ja": "ひらめきを、",
+    "en": "Put your ideas"
+  },
+  "留在页面上。": {
+    "zh-tw": "留在頁面上。",
+    "ja": "ページに残そう。",
+    "en": "on the page."
+  },
+  "用笔或鼠标，自然标记每一个重点。": {
+    "zh-tw": "用手寫筆或滑鼠，自然標記每個重點。",
+    "ja": "ペンやマウスで、大切なところをマーク。",
+    "en": "Mark what matters with a pen or mouse."
+  },
+  "从一句高亮，到随手写下的灵感。": {
+    "zh-tw": "從一句醒目提示，到隨手寫下的靈感。",
+    "ja": "ハイライトから、ふと浮かんだメモまで。",
+    "en": "From a highlighted line to a handwritten thought."
+  },
+  "Windows Ink 手写与荧光笔": {
+    "zh-tw": "Windows Ink 手寫與螢光筆",
+    "ja": "Windows Ink のペンと蛍光ペン",
+    "en": "Windows Ink pens and highlighters"
+  },
+  "套索移动、缩放和旋转笔迹": {
+    "zh-tw": "套索移動、縮放與旋轉筆跡",
+    "ja": "なげなわ選択でインクを移動・拡大縮小・回転",
+    "en": "Lasso ink to move, resize and rotate it"
+  },
+  "保存标准 PDF 批注与文字高亮": {
+    "zh-tw": "儲存標準 PDF 註記與文字醒目提示",
+    "ja": "標準 PDF 注釈とハイライトを保存",
+    "en": "Save standard PDF annotations and highlights"
+  },
+  "预览和恢复本地保存历史": {
+    "zh-tw": "預覽與還原本機儲存歷程",
+    "ja": "ローカルの保存履歴をプレビュー・復元",
+    "en": "Preview and restore local save history"
+  },
+  "扫描文字，": {
+    "zh-tw": "掃描文字，",
+    "ja": "スキャンした文字も、",
+    "en": "Find the words,"
+  },
+  "也能轻松找到。": {
+    "zh-tw": "也能輕鬆找到。",
+    "ja": "すぐに見つかる。",
+    "en": "even on a scan."
+  },
+  "使用 Windows 离线 OCR，": {
+    "zh-tw": "使用 Windows 離線 OCR，",
+    "ja": "Windows のオフライン OCR で、",
+    "en": "Use Windows offline OCR to"
+  },
+  "在扫描页面中选取和搜索文字。": {
+    "zh-tw": "在掃描頁面中選取與搜尋文字。",
+    "ja": "スキャンしたページの文字を選択・検索。",
+    "en": "select and search text on scanned pages."
+  },
+  "需要已安装的 Windows 识别语言包。": {
+    "zh-tw": "需要已安裝的 Windows 辨識語言套件。",
+    "ja": "Windows の認識用言語パックが必要です。",
+    "en": "Requires an installed Windows recognition language pack."
+  },
+  "识别结果用于选取和搜索，": {
+    "zh-tw": "辨識結果用於選取與搜尋，",
+    "ja": "認識結果は選択と検索に使用され、",
+    "en": "Recognition enables selection and search;"
+  },
+  "不会向保存的 PDF 添加可搜索文字层。": {
+    "zh-tw": "不會在儲存的 PDF 中新增可搜尋文字層。",
+    "ja": "保存する PDF に検索可能なテキスト層は追加されません。",
+    "en": "it does not add a searchable text layer to saved PDFs."
+  },
+  "PDF 渲染、OCR 与批注保存，": {
+    "zh-tw": "PDF 繪製、OCR 與註記儲存，",
+    "ja": "PDF の描画、OCR、注釈の保存は、",
+    "en": "PDF rendering, OCR and annotation saving"
+  },
+  "均在你的设备上完成。": {
+    "zh-tw": "均在你的裝置上完成。",
+    "ja": "すべてデバイス上で行われます。",
+    "en": "all happen on your device."
+  },
+  "第三方声明": {
+    "zh-tw": "第三方聲明",
+    "ja": "サードパーティの表記",
+    "en": "Third-party notices"
+  },
+  "功能": {
+    "zh-tw": "功能",
+    "ja": "機能",
+    "en": "Features"
+  },
+  "截图": {
+    "zh-tw": "截圖",
+    "ja": "画面",
+    "en": "Screenshots"
+  },
+  "下载": {
+    "zh-tw": "下載",
+    "ja": "ダウンロード",
+    "en": "Download"
+  },
+  "下一份 PDF，": {
+    "zh-tw": "下一份 PDF，",
+    "ja": "次の PDF は、",
+    "en": "Your next PDF"
+  },
+  "从这里打开。": {
+    "zh-tw": "從這裡開啟。",
+    "ja": "ここから。",
+    "en": "starts here."
+  },
+  "为你的 Windows，添一份轻巧。": {
+    "zh-tw": "為你的 Windows，添一份輕巧。",
+    "ja": "Windows に、軽やかな読書体験を。",
+    "en": "A lighter way to read on Windows."
+  },
+  "选择适合设备的安装包": {
+    "zh-tw": "選擇適合裝置的安裝套件",
+    "ja": "デバイスに合ったパッケージを選択",
+    "en": "Choose the package for your device"
+  },
+  "在发布页下载对应的": {
+    "zh-tw": "在發行頁面下載對應的",
+    "ja": "リリースページから対応する",
+    "en": "From the release page, download the matching"
+  },
+  "，完整解压后，": {
+    "zh-tw": "，完整解壓縮後，",
+    "ja": "をダウンロードしてすべて展開し、",
+    "en": ", extract all files, then"
+  },
+  "右键运行": {
+    "zh-tw": "按右鍵執行",
+    "ja": "右クリックで次を実行します：",
+    "en": "right-click and run"
+  },
+  "安装指南": {
+    "zh-tw": "安裝指南",
+    "ja": "インストールガイド",
+    "en": "Installation guide"
+  },
+  "安装前需要了解什么？": {
+    "zh-tw": "安裝前需要了解什麼？",
+    "ja": "インストール前に知っておくこと",
+    "en": "What should I know before installing?"
+  },
+  "GitHub 安装包使用自签名开发证书。安装脚本会引导你信任随包提供的公共证书并安装依赖，Windows 可能请求管理员权限或允许旁加载。": {
+    "zh-tw": "GitHub 安裝套件使用自我簽署的開發憑證。安裝指令碼會引導你信任隨附的公開憑證並安裝相依套件，Windows 可能要求系統管理員權限或允許側載。",
+    "ja": "GitHub のパッケージは自己署名の開発用証明書を使用しています。インストールスクリプトが同梱の公開証明書の信頼設定と依存パッケージの導入を案内します。Windows が管理者権限やサイドローディングの許可を求める場合があります。",
+    "en": "GitHub packages use a self-signed development certificate. The installer script guides you through trusting the included public certificate and installing dependencies. Windows may request administrator access or permission to sideload apps."
+  },
+  "x86、x64 与 ARM 的包最低要求为 Windows 10 1607；ARM64 为 Windows 10 1809。旧设备和 ARM 设备的实际兼容情况请参阅发布说明。下载后可使用发布页的 SHA256SUMS.txt 校验文件。": {
+    "zh-tw": "x86、x64 與 ARM 套件最低需要 Windows 10 1607；ARM64 需要 Windows 10 1809。舊裝置與 ARM 裝置的實際相容情況請參閱版本說明。下載後可使用發行頁面的 SHA256SUMS.txt 校驗檔案。",
+    "ja": "x86・x64・ARM パッケージは Windows 10 1607 以降、ARM64 は Windows 10 1809 以降が必要です。旧型および ARM デバイスの互換性についてはリリースノートをご確認ください。ダウンロード後はリリースページの SHA256SUMS.txt でファイルを検証できます。",
+    "en": "Packages require Windows 10 1607 or later for x86, x64 and ARM, or Windows 10 1809 for ARM64. See the release notes for compatibility details on older and ARM devices. Verify downloads with SHA256SUMS.txt on the release page."
+  },
+  "熟悉的 Windows，": {
+    "zh-tw": "熟悉的 Windows，",
+    "ja": "いつもの Windows で、",
+    "en": "Familiar Windows."
+  },
+  "顺手的每一步。": {
+    "zh-tw": "順手的每一步。",
+    "ja": "すべてがスムーズに。",
+    "en": "Every step feels right."
+  },
+  "看看 uwPDF 如何融入你的阅读日常。": {
+    "zh-tw": "看看 uwPDF 如何融入你的閱讀日常。",
+    "ja": "uwPDF のある読書のひとときをご覧ください。",
+    "en": "See how uwPDF fits into your reading routine."
+  },
+  "uwPDF 首页": {
+    "zh-tw": "uwPDF 首頁",
+    "ja": "uwPDF ホーム",
+    "en": "uwPDF home"
+  },
+  "主导航": {
+    "zh-tw": "主導覽",
+    "ja": "メインナビゲーション",
+    "en": "Main navigation"
+  },
+  "页脚": {
+    "zh-tw": "頁尾",
+    "ja": "フッターナビゲーション",
+    "en": "Footer navigation"
+  },
+  "核心功能": {
+    "zh-tw": "核心功能",
+    "ja": "主な機能",
+    "en": "Core features"
+  },
+  "应用截图": {
+    "zh-tw": "應用程式截圖",
+    "ja": "アプリの画面",
+    "en": "App screenshots"
+  },
+  "红色与半透明纸页层叠悬浮，光带与手写线条自然穿行": {
+    "zh-tw": "紅色與半透明紙頁層疊懸浮，光帶與手寫線條自然穿行",
+    "ja": "赤と半透明の紙が重なって浮かび、光の帯と手書きの線が流れる",
+    "en": "Floating red and translucent sheets with flowing light and handwritten strokes"
+  },
+  "uwPDF 阅读界面，显示页面缩略图与浮动阅读控件": {
+    "zh-tw": "uwPDF 閱讀介面，顯示頁面縮圖與浮動閱讀控制項",
+    "ja": "ページのサムネイルとフローティングコントロールを備えた uwPDF の閲覧画面",
+    "en": "uwPDF reading view with page thumbnails and floating controls"
+  },
+  "PDF 中的文字高亮、手写笔迹与套索旋转控件": {
+    "zh-tw": "PDF 中的文字醒目提示、手寫筆跡與套索旋轉控制項",
+    "ja": "PDF 上のハイライト、手書きインク、なげなわの回転コントロール",
+    "en": "Text highlights, handwritten ink and lasso rotation controls in a PDF"
+  },
+  "Windows 离线文字识别对话框，包含已安装的识别语言选择": {
+    "zh-tw": "Windows 離線文字辨識對話方塊，包含已安裝的辨識語言選項",
+    "ja": "インストール済みの認識言語を選択できる Windows オフライン文字認識ダイアログ",
+    "en": "Windows offline text recognition dialog with installed language selection"
+  },
+  "轻巧的 Windows 原生 PDF 阅读器。专注阅读、Windows Ink 手写批注与离线 OCR，文档处理尽在本地。": {
+    "zh-tw": "輕巧的 Windows 原生 PDF 閱讀器。專注閱讀、Windows Ink 手寫註記與離線 OCR，文件處理盡在本機。",
+    "ja": "Windows のための軽快な PDF リーダー。閲覧、Windows Ink の手書き注釈、オフライン OCR をすべてデバイス上で。",
+    "en": "A lightweight, native Windows PDF reader with focused reading, Windows Ink annotations and offline OCR. Document processing stays on your device."
+  },
+  "轻巧的 Windows 原生 PDF 阅读器。阅读、手写批注与离线 OCR，尽在本地。": {
+    "zh-tw": "輕巧的 Windows 原生 PDF 閱讀器。閱讀、手寫註記與離線 OCR，盡在本機。",
+    "ja": "軽快な Windows ネイティブ PDF リーダー。閲覧、手書き注釈、オフライン OCR をローカルで。",
+    "en": "A lightweight, native Windows PDF reader. Reading, ink annotations and offline OCR, all on your device."
+  },
+  "专注阅读": {
+    "zh-tw": "專注閱讀",
+    "ja": "読むことに集中",
+    "en": "Focused reading"
+  },
+  "手写批注": {
+    "zh-tw": "手寫註記",
+    "ja": "手書き注釈",
+    "en": "Ink annotations"
+  },
+  "文字选取": {
+    "zh-tw": "文字選取",
+    "ja": "テキスト選択",
+    "en": "Text selection"
+  },
+  "文档搜索": {
+    "zh-tw": "文件搜尋",
+    "ja": "文書検索",
+    "en": "Document search"
+  },
+  "保存历史": {
+    "zh-tw": "儲存歷程",
+    "ja": "保存履歴",
+    "en": "Save history"
+  },
+  "连续翻阅、页面缩略图与浮动阅读控件。": {
+    "zh-tw": "連續翻閱、頁面縮圖與浮動閱讀控制項。",
+    "ja": "連続スクロール、ページのサムネイル、フローティングコントロール。",
+    "en": "Continuous scrolling, page thumbnails and floating reading controls."
+  },
+  "手写、高亮与套索变换，让想法自然落在页面上。": {
+    "zh-tw": "手寫、醒目提示與套索變形，讓想法自然落在頁面上。",
+    "ja": "手書き、ハイライト、なげなわによる変形で、思いのままに書き込めます。",
+    "en": "Ink, highlights and lasso transforms bring your ideas onto the page."
+  },
+  "选择、复制和高亮 PDF 中的文字。": {
+    "zh-tw": "選取、複製與醒目提示 PDF 中的文字。",
+    "ja": "PDF 内のテキストを選択・コピー・ハイライト。",
+    "en": "Select, copy and highlight text in your PDF."
+  },
+  "高亮匹配结果，在文档中快速定位。": {
+    "zh-tw": "醒目提示相符結果，在文件中快速定位。",
+    "ja": "一致するテキストをハイライトして、文書内ですばやく移動。",
+    "en": "Highlight matching results and find your place quickly."
+  },
+  "预览并恢复设备上保存的历史快照。": {
+    "zh-tw": "預覽並還原裝置上儲存的歷程快照。",
+    "ja": "デバイスに保存した履歴のスナップショットをプレビュー・復元。",
+    "en": "Preview and restore save-history snapshots on your device."
+  },
+  "实际界面": {
+    "zh-tw": "實際介面",
+    "ja": "の実際の画面",
+    "en": "interface screenshot"
+  },
+  "uwPDF — Windows PDF 阅读器、手写批注与离线 OCR": {
+    "zh-tw": "uwPDF — Windows PDF 閱讀器、手寫註記與離線 OCR",
+    "ja": "uwPDF — Windows PDF リーダー・手書き注釈・オフライン OCR",
+    "en": "uwPDF — Windows PDF Reader, Ink Annotations & Offline OCR"
+  },
+  "隐私政策": {
+    "zh-tw": "隱私權政策",
+    "ja": "プライバシーポリシー",
+    "en": "Privacy policy"
+  },
+  "Windows 原生 PDF 阅读器": {
+    "zh-tw": "Windows 原生 PDF 閱讀器",
+    "ja": "Windows ネイティブ PDF リーダー",
+    "en": "A native PDF reader for Windows"
+  },
+  "以 UWP 打造，延续经典 Microsoft Edge 的 PDF 阅读体验，带来类似 macOS「预览」的轻快感。": {
+    "zh-tw": "以 UWP 打造，延續經典 Microsoft Edge 的 PDF 閱讀體驗，帶來類似 macOS「預覽程式」的輕快感。",
+    "ja": "UWP で作られた PDF リーダー。初代 Microsoft Edge の読み心地と、macOS の「プレビュー」のような軽快さを Windows で。",
+    "en": "Built with UWP, inspired by classic Microsoft Edge, and as easy to reach for as Preview on macOS."
+  },
+  "原生 UWP": {
+    "zh-tw": "原生 UWP",
+    "ja": "ネイティブ UWP",
+    "en": "Native UWP"
+  },
+  "基于 Windows 的 UWP 和 XAML 构建。": {
+    "zh-tw": "以 Windows 的 UWP 和 XAML 打造。",
+    "ja": "Windows の UWP と XAML で構築。",
+    "en": "Built with Windows UWP and XAML."
+  },
+  "经典 Edge 阅读体验": {
+    "zh-tw": "經典 Edge 閱讀體驗",
+    "ja": "初代 Edge の読み心地",
+    "en": "Classic Edge reading experience"
+  },
+  "保留早期 Edge 简洁的 PDF 工具栏与阅读布局。": {
+    "zh-tw": "延續早期 Edge 簡潔的 PDF 工具列與閱讀配置。",
+    "ja": "初代 Edge のようなすっきりしたツールバーと閲覧レイアウト。",
+    "en": "A compact PDF toolbar and reading layout inspired by the original Edge."
+  },
+  "像「预览」一样轻快": {
+    "zh-tw": "像「預覽程式」一樣輕快",
+    "ja": "「プレビュー」のような軽快さ",
+    "en": "The ease of macOS Preview"
+  },
+  "打开 PDF 就能开始阅读，翻页时按需渲染。": {
+    "zh-tw": "開啟 PDF 就能開始閱讀，翻頁時按需繪製。",
+    "ja": "PDF を開いてすぐに読み始め、必要なページだけを描画。",
+    "en": "Open a PDF and start reading, with pages rendered on demand."
+  },
+  "适合 Surface 的触控与批注": {
+    "zh-tw": "適合 Surface 的觸控與註記",
+    "ja": "Surface でのタッチ操作と注釈",
+    "en": "Touch and simple markup on Surface"
+  },
+  "用手指滑动文档，拿起 Surface Pen 即可书写或高亮。也支持鼠标批注。": {
+    "zh-tw": "用手指滑動文件，拿起 Surface Pen 即可書寫或標示重點。也支援滑鼠註記。",
+    "ja": "指で文書をスクロールし、Surface ペンで書き込みやハイライト。マウスでも注釈を付けられます。",
+    "en": "Scroll with your fingers, then use Surface Pen to write or highlight. You can also annotate with a mouse."
+  },
+  "uwPDF — Windows 原生 UWP PDF 阅读器": {
+    "zh-tw": "uwPDF — Windows 原生 UWP PDF 閱讀器",
+    "ja": "uwPDF — Windows ネイティブ UWP PDF リーダー",
+    "en": "uwPDF — Native UWP PDF Reader for Windows"
+  },
+  "问题反馈": {
+    "zh-tw": "問題回報",
+    "ja": "問題を報告",
+    "en": "Report an issue"
+  },
+  "查看版本说明与校验文件": {
+    "zh-tw": "查看版本說明與校驗檔案",
+    "ja": "リリースノートとチェックサム",
+    "en": "Release notes and checksums"
+  }
+}

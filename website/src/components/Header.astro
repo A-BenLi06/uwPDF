@@ -1,0 +1,46 @@
+---
+import { translator, type Locale } from '../i18n';
+
+import { Image } from 'astro:assets';
+import logo from '../assets/logo.png';
+import { languages, localeUrl } from '../i18n';
+
+const { locale = "zh-cn", path = '' } = Astro.props as { locale?: Locale; path?: string };
+const t = translator(locale);
+const home = path ? localeUrl(locale) : '';
+---
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href={home + '#top'} aria-label={t("uwPDF 首页")}><Image src={logo} alt="" width={44} height={44} /><span>uwPDF</span></a>
+    <nav aria-label={t("主导航")}>
+      <a href={home + '#features'}>{t("功能")}</a><a href={home + '#screenshots'}>{t("截图")}</a>
+      <a class="github-nav" href="https://github.com/A-BenLi06/uwPDF">GitHub</a>
+      <details class="language-switch">
+        <summary aria-label={locale === 'ja' ? '言語を選択' : locale === 'en' ? 'Select language' : locale === 'zh-tw' ? '選擇語言' : '选择语言'}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><span>{languages.find(language=>language.locale===locale)?.label}</span><span class="language-chevron" aria-hidden="true">⌄</span></summary>
+        <div class="language-menu">
+          {languages.map(language=><a href={localeUrl(language.locale, path)} lang={language.lang} hreflang={language.lang} aria-current={language.locale===locale?'page':undefined}>{language.label}</a>)}
+        </div>
+      </details>
+      <span class="nav-divider" aria-hidden="true"></span><a class="nav-download" href={home + '#download'}>{t("下载")}</a>
+    </nav>
+  </div>
+</header>
+<script>
+  const switcher = document.querySelector<HTMLDetailsElement>('.language-switch');
+  switcher?.querySelectorAll<HTMLAnchorElement>('a').forEach(link => {
+    link.addEventListener('click', () => {
+      const destination = new URL(link.href);
+      destination.hash = location.hash;
+      link.href = destination.href;
+    });
+  });
+  document.addEventListener('click', event => {
+    if (switcher && event.target instanceof Node && !switcher.contains(event.target)) switcher.open = false;
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && switcher?.open) {
+      switcher.open = false;
+      switcher.querySelector('summary')?.focus();
+    }
+  });
+</script>

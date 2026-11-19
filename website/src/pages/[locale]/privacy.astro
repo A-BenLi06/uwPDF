@@ -1,0 +1,8 @@
+---
+import Privacy from '../../components/Privacy.astro';
+export function getStaticPaths() {
+  return ['zh-tw', 'ja', 'en'].map(locale => ({ params: { locale }, props: { locale } }));
+}
+const { locale } = Astro.props;
+---
+<Privacy locale={locale} />

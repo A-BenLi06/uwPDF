@@ -1,0 +1,23 @@
+---
+import { translator, type Locale } from '../i18n';
+const { locale } = Astro.props as { locale: Locale };
+const language = { 'zh-cn': 'zh-cn', 'zh-tw': 'zh-tw', ja: 'ja-jp', en: 'en-us' }[locale];
+const t = translator(locale);
+---
+<div class="store-badge">
+  <ms-store-badge productid="9PP3QW43QJ77" productname="uwPDF - Lite PDF Viewer" window-mode="direct" theme="light" size="large" language={language} animation="on"></ms-store-badge>
+  <a class="store-fallback button primary" href="https://apps.microsoft.com/detail/9PP3QW43QJ77">{t('下载 uwPDF')}</a>
+</div>
+<style>
+  .store-badge{display:inline-grid;align-items:center;vertical-align:middle;flex-shrink:0;min-height:56px}
+  .store-badge > *{grid-area:1 / 1}
+  /* Switch both controls in the same style update, even if the vendor sets a host display style. */
+  ms-store-badge:not(:defined),
+  ms-store-badge:defined + .store-fallback{display:none!important}
+  ms-store-badge{display:block;zoom:.55}
+  .store-fallback{min-height:56px}
+  @media(max-width:700px){
+    .store-badge,.store-fallback{min-height:48px}
+    ms-store-badge{zoom:.48}
+  }
+</style>
