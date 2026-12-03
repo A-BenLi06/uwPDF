@@ -10,3 +10,8 @@
 ## 2026-11-19 16:04:28 +08:00 — Restore the previous website
 
 Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft Store badge layout. Returned the website to its prior untracked state without deleting local files. The production build and SEO checks passed.
+
+## 2026-12-04 00:55:27 +08:00 — Propose the 1.0.x roadmap
+
+- Verified 1.0.15.0 as the latest GitHub release and current package version. Proposed 1.0.16 through 1.0.27 in [the roadmap](docs/roadmap.md), with rapid-scroll flicker first and explicit approval between milestones.
+- Assigned separate versions to tabs and windows, and to the primary Live Tile and individual PDF pins. Gave physical touchscreen verification its own milestone and identified the packaged Explorer thumbnail compatibility checkpoint.
