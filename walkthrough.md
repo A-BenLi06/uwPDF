@@ -15,3 +15,10 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 
 - Verified 1.0.15.0 as the latest GitHub release and current package version. Proposed 1.0.16 through 1.0.27 in [the roadmap](docs/roadmap.md), with rapid-scroll flicker first and explicit approval between milestones.
 - Assigned separate versions to tabs and windows, and to the primary Live Tile and individual PDF pins. Gave physical touchscreen verification its own milestone and identified the packaged Explorer thumbnail compatibility checkpoint.
+
+## 2026-12-04 01:07:41 +08:00 — Stabilize fast scrolling for 1.0.16.0
+
+- Keep a cached page presenter ready on each side of the viewport at normal memory pressure, including at elevated zoom. Preload only rendered pages and load their annotations once they enter the viewport. Retain the existing memory budget and constrained-mode eviction.
+- Prefetch missing pages without redrawing cached neighbors. Treat a native scrollbar thumb drag as active scrolling so visible first renders take priority over refinement and other settled work.
+- Added production-method regressions for the warm cache, the presentation margin, annotation loading, and constrained eviction. The two targeted checks failed against 1.0.15.0 as expected. The candidate passed the focused memory, scheduler, render-loop, scroll activity, raster, keyboard, zoom, startup, and search navigation checks.
+- Set both manifests to 1.0.16.0 and added release notes for the local acceptance candidate.

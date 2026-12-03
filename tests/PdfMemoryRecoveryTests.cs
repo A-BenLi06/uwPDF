@@ -70,13 +70,17 @@ namespace LitePdfViewer
         readonly List<PageView> pageViews = new List<PageView>();
         readonly HashSet<int> cachedPages = new HashSet<int>();
         readonly List<int> realizedPages = new List<int>();
+        readonly List<int> inkRestoreRequests = new List<int>();
         readonly Dictionary<int, ThumbnailItem> thumbnailItems = new Dictionary<int, ThumbnailItem>();
         readonly PdfRasterRetirement retiredRasters = new PdfRasterRetirement(32 * MiB, 4);
         readonly Windows.UI.Core.CoreDispatcher Dispatcher = new Windows.UI.Core.CoreDispatcher();
         long cachedBitmapBytes;
+        ulong activeRenderToken = 1;
         uint pageIndex = 1;
-        int wakes;
+        int wakes, firstVisiblePage = 1, lastVisiblePage = 1;
         const int RenderWindow = 2;
+        const int EvictWindow = 3;
+        const int PageRealizationMargin = 1;
         bool scrollSettled = true;
         Func<PageView, bool> needsVisibleRefinement;
         sealed class ScrollActivity { public int Direction = 1; }
@@ -84,8 +88,15 @@ namespace LitePdfViewer
         bool IsScrollSettled() { return scrollSettled; }
         bool IsZoomSettled() { return true; }
         bool VisiblePageNeedsRefinement(PageView view) { return view.NeedsRefinement; }
-        bool PageNeedsWork(PageView view, bool settled) { return !view.RenderFailed && (!view.IsRendered || (settled && view.NeedsRefinement)); }
-        void GetVisiblePageRange(out int first, out int last) { first = last = 1; }
+        void GetVisiblePageRange(out int first, out int last) { first = firstVisiblePage; last = lastVisiblePage; }
+        void RealizePage(PageView view) { view.IsRealized = true; realizedPages.Add(view.Index); }
+        Task RestoreVisibleInkAsync(PageView view, ulong token)
+        {
+            Require(token == activeRenderToken, "Ink restore did not use the current document generation.");
+            inkRestoreRequests.Add(view.Index);
+            view.IsLoadingInk = true;
+            return Task.FromResult(true);
+        }
         void WakeRenderer() { wakes++; }
         void ReleaseRetiredRenderSurfaces() { retiredRasters.Clear(); }
         void ReleasePageDetail(PageView view)
@@ -230,6 +241,59 @@ namespace LitePdfViewer
             page.pageViews[1].IsRendered = false;
             Require(page.FindNextRenderIndex() == 1, "High zoom prevented a missing visible page from drawing.");
         }
+        public static void CheckWarmCacheScheduling()
+        {
+            var page = new MainPage();
+            page.Populate();
+            foreach (var view in page.pageViews)
+            {
+                view.RenderFailed = false;
+                view.IsRendered = true;
+                view.NeedsRefinement = view.Index != page.pageIndex;
+            }
+
+            Require(page.FindNextRenderIndex() == -1, "Settled prefetch scheduled a replacement for an already rendered offscreen page.");
+            page.pageViews[3].IsRendered = false;
+            Require(page.FindNextRenderIndex() == 3, "Settled prefetch replaced a nearer warm raster before rendering a missing neighbor.");
+            page.pageViews[3].RenderFailed = true;
+            Require(page.FindNextRenderIndex() == -1, "Settled prefetch retried a failed neighbor.");
+            page.pageViews[1].NeedsRefinement = true;
+            Require(page.FindNextRenderIndex() == 1, "Skipping offscreen refinements also prevented a visible raster upgrade.");
+        }
+        public static void CheckCachedPageRealization()
+        {
+            var page = new MainPage();
+            page.Populate();
+            foreach (var view in page.pageViews)
+            {
+                page.VirtualizePage(view);
+                view.InkLoaded = false;
+            }
+            page.DocumentScroller.ZoomFactor = 2;
+
+            page.RestoreVisiblePages();
+            Require(page.realizedPages.Count == 3 && page.realizedPages.Contains(0) &&
+                page.realizedPages.Contains(1) && page.realizedPages.Contains(2),
+                "A cached adjacent page did not get a presenter before entering the viewport.");
+            Require(page.inkRestoreRequests.Count == 1 && page.inkRestoreRequests[0] == 1,
+                "Realizing the runway loaded ink for a page outside the viewport.");
+
+            page.firstVisiblePage = page.lastVisiblePage = 2;
+            page.EvictFarPages();
+            Require(page.realizedPages.Count == 2 && page.realizedPages.Contains(1) && page.realizedPages.Contains(2),
+                "High zoom discarded a presenter one step behind the viewport or retained a distant one.");
+            page.RestoreVisiblePages();
+            page.RestoreVisiblePages();
+            Require(!page.pageViews[3].IsRealized, "A missing raster caused its offscreen presenter to be created.");
+            Require(page.inkRestoreRequests.Count == 2 && page.inkRestoreRequests[1] == 2,
+                "An already realized page did not request ink exactly once after entering the viewport.");
+
+            page.memoryConstrained = true;
+            page.EvictFarPages();
+            page.RestoreVisiblePages();
+            Require(page.realizedPages.Count == 1 && page.realizedPages[0] == 2,
+                "Memory pressure kept or rebuilt an offscreen presenter.");
+        }
         static void Require(bool condition, string message) { if (!condition) throw new Exception(message); }
     }
 }
@@ -267,6 +331,8 @@ class PdfMemoryRecoveryTests
         LitePdfViewer.MainPage.CheckRecovery();
         LitePdfViewer.MainPage.CheckTrim();
         LitePdfViewer.MainPage.CheckScheduling();
-        Console.WriteLine("PASS: production memory policy/events, coalesced NewLimit, unload/reload, foreground/dirty preservation, cache eviction and uncached rendering failure recovery");
+        LitePdfViewer.MainPage.CheckWarmCacheScheduling();
+        LitePdfViewer.MainPage.CheckCachedPageRealization();
+        Console.WriteLine("PASS: production memory policy/events, coalesced NewLimit, unload/reload, foreground/dirty preservation, cache eviction, rendering failure recovery, warm-cache scheduling and cached-page realization");
     }
 }

@@ -29,6 +29,7 @@ namespace LitePdfViewer
     {
         private const int RenderWindow = 2;
         private const int EvictWindow = 3;
+        private const int PageRealizationMargin = 1;
         private const long BitmapCacheBudget = PdfMemoryBudget.MaximumBytes;
         private const double MaxRenderWidth = 2560;
         // Up to 16 MB of BGRA pixels plus a XAML surface, within the shared budget.
@@ -1033,13 +1034,13 @@ namespace LitePdfViewer
             for (var offset = 1; offset <= RenderWindow; offset++)
             {
                 var before = first - offset;
-                if (before >= 0 && PageNeedsWork(pageViews[before], zoomSettled))
+                if (before >= 0 && PageNeedsWork(pageViews[before]))
                 {
                     return before;
                 }
 
                 var after = last + offset;
-                if (after < pageViews.Count && PageNeedsWork(pageViews[after], zoomSettled))
+                if (after < pageViews.Count && PageNeedsWork(pageViews[after]))
                 {
                     return after;
                 }
@@ -1048,21 +1049,10 @@ namespace LitePdfViewer
             return -1;
         }
 
-        private bool PageNeedsWork(PageView view, bool zoomSettled)
+        private static bool PageNeedsWork(PageView view)
         {
-            // A page that threw is skipped rather than retried forever, which would
-            // otherwise spin the loop and starve every other page.
-            if (view.RenderFailed)
-            {
-                return false;
-            }
-
-            if (!view.IsRendered)
-            {
-                return true;
-            }
-
-            return zoomSettled && PageResolutionNeedsWork(view, ComputeRenderTargetWidth(view));
+            // Prefetch fills gaps. Keep sharper cached pages for scroll reversal.
+            return !view.IsRendered && !view.RenderFailed;
         }
 
         private bool VisiblePageNeedsRefinement(PageView view)
@@ -1073,10 +1063,8 @@ namespace LitePdfViewer
         private bool PageResolutionNeedsWork(PageView view, double target)
         {
             if (view.NeedsRender(target)) return true;
-            // Drop oversized overview surfaces after entering detail mode or
-            // leaving the viewport, even when the OS still reports low pressure.
-            if (view.RenderedWidth > target * 1.3 &&
-                (DocumentScroller.ZoomFactor > 1.25 || !IsPageVisible(view.Index))) return true;
+            // Entering detail mode bounds the visible overview allocation.
+            if (view.RenderedWidth > target * 1.3 && DocumentScroller.ZoomFactor > 1.25) return true;
             // Otherwise retain sharper surfaces unless the shared budget needs
             // a smaller replacement for protected visible content.
             return cachedBitmapBytes > activeBitmapCacheBudget &&
@@ -1117,7 +1105,6 @@ namespace LitePdfViewer
                 return;
             }
 
-            PageView view = null;
             PdfPageRaster pending = null;
 
             await renderGate.WaitAsync();
@@ -1129,7 +1116,7 @@ namespace LitePdfViewer
                 }
 
                 if (!PageStillWanted(index, token)) return;
-                view = pageViews[(int)index];
+                var view = pageViews[(int)index];
                 if (memoryConstrained && !IsPageVisible(index)) return;
                 // A refinement may have waited behind geometry work while input
                 // restarted. Missing pages still render during the gesture.
@@ -1171,15 +1158,6 @@ namespace LitePdfViewer
                     // into an actively moving viewport.
                     if (view.IsRendered && (!IsScrollSettled() || !IsZoomSettled())) return;
 
-                    // Only commit pages still near the viewport. Abandoned rasters
-                    // are disposed; replaced visible ones get a bounded grace period.
-                    int visibleFirst, visibleLast;
-                    GetVisiblePageRange(out visibleFirst, out visibleLast);
-                    if (index >= visibleFirst && index <= visibleLast)
-                    {
-                        RealizePage(view);
-                        UpdatePageSize(view);
-                    }
                     // Native pages retain only their GPU surface. The fallback
                     // retains CPU pixels as well and accounts for both allocations.
                     var bytes = pending.Bytes;
@@ -1206,12 +1184,7 @@ namespace LitePdfViewer
                 renderGate.Release();
             }
 
-            if (view != null && view.IsRealized && !view.InkLoaded && PageStillWanted(index, token))
-            {
-                // Disk reads must not hold up the next visible page's raster.
-                // RestoreVisibleInkAsync isolates errors from page rendering.
-                var ignored = RestoreVisibleInkAsync(view, token);
-            }
+            RestoreVisiblePages();
         }
 
         private double RenderPixelBudget(PageView view)
@@ -1307,7 +1280,8 @@ namespace LitePdfViewer
         {
             int first, last;
             GetVisiblePageRange(out first, out last);
-            var window = memoryConstrained || DocumentScroller.ZoomFactor > 1.25 ? 0 : EvictWindow;
+            var window = memoryConstrained ? 0 :
+                DocumentScroller.ZoomFactor > 1.25 ? PageRealizationMargin : EvictWindow;
             for (var i = realizedPages.Count - 1; i >= 0; i--)
             {
                 var index = realizedPages[i];

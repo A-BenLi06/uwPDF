@@ -231,18 +231,25 @@ namespace LitePdfViewer
             else await wake;
         }
 
-        private bool IsScrollSettled() { return scrollActivity.IsSettled(DateTime.UtcNow); }
+        private bool IsScrollSettled()
+        {
+            return (documentScrollIndicator == null || !documentScrollIndicator.IsDragging) &&
+                scrollActivity.IsSettled(DateTime.UtcNow);
+        }
 
         private void RestoreVisiblePages()
         {
             int first, last;
             GetVisiblePageRange(out first, out last);
-            for (var i = first; i <= last && i < pageViews.Count; i++)
+            // A prefetched raster needs a presenter before native scrolling
+            // exposes it. Keep one ready page on each side for short reversals.
+            var margin = memoryConstrained ? 0 : PageRealizationMargin;
+            for (var i = Math.Max(0, first - margin); i <= last + margin && i < pageViews.Count; i++)
             {
                 var view = pageViews[i];
-                if (view.Source == null || view.IsRealized) continue;
-                RealizePage(view);
-                if (!view.InkLoaded && !view.IsLoadingInk)
+                if (view.Source == null) continue;
+                if (!view.IsRealized) RealizePage(view);
+                if (i >= first && i <= last && !view.InkLoaded && !view.IsLoadingInk)
                 {
                     var ignored = RestoreVisibleInkAsync(view, activeRenderToken);
                 }

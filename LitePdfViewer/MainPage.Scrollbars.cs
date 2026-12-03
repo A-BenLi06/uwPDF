@@ -30,6 +30,7 @@ namespace LitePdfViewer
         {
             private readonly ScrollViewer owner;
             internal ScrollBar Bar { get; private set; }
+            internal bool IsDragging { get { return dragging; } }
             private VisualStateGroup indicators, conscious;
             private Thumb thumb;
             private bool near, dragging, applying, loaded, stateUpdateQueued;

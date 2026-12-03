@@ -12,12 +12,14 @@ function Extract-Method([string]$Source, [string]$Start, [string]$End) {
 }
 $methods = @(
     (Extract-Method $renderingSource 'private void ClearLostRenderSurfaces()' 'private void AttachDetailLayer('),
+    (Extract-Method $renderingSource 'private void RestoreVisiblePages()' 'private async Task RestoreVisibleInkAsync('),
     (Extract-Method $renderingSource 'private void TrimBitmapCache(' "`n    }"),
     (Extract-Method $pageSource 'private static void ReleaseCleanAnnotations(' 'private void MarkPageDirty('),
-    (Extract-Method $pageSource 'private int FindNextRenderIndex()' 'private bool PageNeedsWork(')
+    (Extract-Method $pageSource 'private int FindNextRenderIndex()' 'private bool VisiblePageNeedsRefinement('),
+    (Extract-Method $pageSource 'private void EvictFarPages()' 'private void ReleasePageBitmap(')
 )
 $generatedPath = Join-Path $outputRoot 'MainPage.MemoryRecovery.production.cs'
-('using System; using System.Collections.Generic; using Windows.UI.Xaml.Media.Imaging; namespace LitePdfViewer { public sealed partial class MainPage { ' + ($methods -join "`n") + ' } }') | Set-Content -LiteralPath $generatedPath -Encoding UTF8
+('using System; using System.Collections.Generic; using System.Threading.Tasks; using Windows.UI.Xaml.Media.Imaging; namespace LitePdfViewer { public sealed partial class MainPage { ' + ($methods -join "`n") + ' } }') | Set-Content -LiteralPath $generatedPath -Encoding UTF8
 $executable = Join-Path $outputRoot 'PdfMemoryRecoveryTests.exe'
 & (& (Join-Path $PSScriptRoot 'Get-TestCSharpCompiler.ps1')) /nologo /target:exe "/out:$executable" $generatedPath `
     (Join-Path $repoRoot 'LitePdfViewer/MainPage.Memory.cs') `
@@ -35,5 +37,5 @@ foreach ($relative in @('LitePdfViewer/MainPage.Rendering.cs', 'LitePdfViewer/Ma
 [PSCustomObject]@{
     completed_utc = [DateTime]::UtcNow.ToString('o')
     source_sha256 = $hashes
-    scope = 'Production memory event/controller/policy, cache trimming, failure recovery and clean annotation eviction with UWP/platform/work doubles; excludes actual OS pressure and XAML/GPU presentation'
+    scope = 'Production memory event/controller/policy, cache trimming, failure recovery, clean annotation eviction, warm-cache scheduling and cached-page realization with UWP/platform/work doubles; excludes actual OS pressure and XAML/GPU presentation'
 } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $outputRoot 'memory-recovery-result.json') -Encoding UTF8
