@@ -54,6 +54,23 @@ namespace LitePdfViewer
         {
             if (saveInProgress != null) await saveInProgress;
             if (!await ConfirmDocumentChangeAsync()) return false;
+            await ReleaseDocumentTabAsync();
+            return true;
+        }
+
+        internal async Task<bool> PrepareTabForWindowCloseAsync()
+        {
+            if (saveInProgress != null)
+            {
+                try { await saveInProgress; }
+                catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Close save: " + ex.Message); }
+            }
+            await FlushDraftAsync();
+            return !HasUnsavedChanges() || draftError == null;
+        }
+
+        internal async Task ReleaseDocumentTabAsync()
+        {
             await PauseDraftWritesAsync();
             ++activeRenderToken;
             restoreTabView = false;
@@ -67,7 +84,6 @@ namespace LitePdfViewer
             readingCopy = null;
             currentFile = null;
             await DeleteTemporaryPdfAsync(file);
-            return true;
         }
     }
 }

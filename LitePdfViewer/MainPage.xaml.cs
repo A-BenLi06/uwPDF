@@ -61,12 +61,12 @@ namespace LitePdfViewer
 
         // Brushes are immutable here, so one instance can back every page and
         // thumbnail instead of allocating a fresh brush per element per update.
-        private static readonly SolidColorBrush PageFillBrush = new SolidColorBrush(Colors.White);
-        private static readonly SolidColorBrush PageBorderBrush = new SolidColorBrush(Color.FromArgb(40, 0, 0, 0));
-        private static readonly SolidColorBrush ThumbIdleBorderBrush = new SolidColorBrush(Color.FromArgb(32, 0, 0, 0));
-        private static readonly SolidColorBrush ThumbSelectedBorderBrush = new SolidColorBrush(Color.FromArgb(255, 10, 122, 255));
-        private static readonly SolidColorBrush ThumbIdleTextBrush = new SolidColorBrush(Color.FromArgb(255, 134, 134, 139));
-        private static readonly SolidColorBrush ThumbSelectedTextBrush = new SolidColorBrush(Color.FromArgb(255, 10, 122, 255));
+        private readonly SolidColorBrush PageFillBrush = new SolidColorBrush(Colors.White);
+        private readonly SolidColorBrush PageBorderBrush = new SolidColorBrush(Color.FromArgb(40, 0, 0, 0));
+        private readonly SolidColorBrush ThumbIdleBorderBrush = new SolidColorBrush(Color.FromArgb(32, 0, 0, 0));
+        private readonly SolidColorBrush ThumbSelectedBorderBrush = new SolidColorBrush(Color.FromArgb(255, 10, 122, 255));
+        private readonly SolidColorBrush ThumbIdleTextBrush = new SolidColorBrush(Color.FromArgb(255, 134, 134, 139));
+        private readonly SolidColorBrush ThumbSelectedTextBrush = new SolidColorBrush(Color.FromArgb(255, 10, 122, 255));
 
         private readonly SemaphoreSlim renderGate = new SemaphoreSlim(1, 1);
         private readonly PdfRasterBackend rasterBackend = new PdfRasterBackend();
@@ -258,13 +258,7 @@ namespace LitePdfViewer
 
         private async Task OpenViaPickerAsync()
         {
-            var picker = new FileOpenPicker
-            {
-                SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
-                ViewMode = PickerViewMode.List
-            };
-            picker.FileTypeFilter.Add(".pdf");
-            var file = await picker.PickSingleFileAsync();
+            var file = await CreateDocumentPicker().PickSingleFileAsync();
             if (file != null) await OpenDocumentRequestAsync(file);
         }
 

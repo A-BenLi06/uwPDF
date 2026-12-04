@@ -3,6 +3,8 @@
     <Compile Include="L.cs" />
     <Compile Include="DocumentTabsHost.cs" />
     <Compile Include="MainPage.DocumentTab.cs" />
+    <Compile Include="DocumentWindowRegistry.cs" />
+    <Compile Include="MainPage.DocumentWindow.cs" />
     <Compile Include="MainPage.Tiles.cs" />
     <Compile Include="PdfOcrSource.cs" />
     <Compile Include="PdfSnapshotStore.cs" />

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Windows.Storage;
+using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Automation;
 using Windows.UI.Xaml.Controls;
@@ -16,10 +17,12 @@ namespace LitePdfViewer
         {
             public MainPage Reader;
             public StorageFile File;
+            public string LeaseKey;
             public StackPanel Header;
             public ToggleButton SwitchButton;
         }
 
+        private readonly DocumentWindowRegistry documents;
         private readonly List<DocumentTab> tabs = new List<DocumentTab>();
         private readonly SemaphoreSlim sessionChanges = new SemaphoreSlim(1, 1);
         private readonly ContentControl readerArea = new ContentControl
@@ -29,9 +32,11 @@ namespace LitePdfViewer
         };
         private readonly StackPanel strip = new StackPanel { Orientation = Orientation.Horizontal };
         private DocumentTab activeTab;
+        private bool windowClosed;
 
-        internal DocumentTabsHost()
+        internal DocumentTabsHost(DocumentWindowRegistry documents)
         {
+            this.documents = documents;
             RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             var rail = new ScrollViewer
@@ -46,7 +51,7 @@ namespace LitePdfViewer
             Children.Add(rail);
             Grid.SetRow(readerArea, 1);
             Children.Add(readerArea);
-            SelectTab(AddTab(null));
+            SelectTab(AddTab(new DocumentTab()));
         }
 
         internal MainPage ActiveReader { get { return activeTab.Reader; } }
@@ -56,20 +61,82 @@ namespace LitePdfViewer
             await sessionChanges.WaitAsync();
             try
             {
-                foreach (var tab in tabs)
-                    if (tab.File != null && tab.File.IsEqual(file))
-                    {
-                        SelectTab(tab);
-                        return;
-                    }
+                if (windowClosed) return;
+                var key = MainPage.DocumentWindowKey(file);
+                var destination = tabs.Find(tab => StringComparer.OrdinalIgnoreCase.Equals(tab.LeaseKey, key) ||
+                    (tab.File != null && tab.File.IsEqual(file)));
+                if (destination != null && destination.Reader.TabHasDocument)
+                {
+                    SelectTab(destination);
+                    return;
+                }
 
-                var destination = activeTab.File == null ? activeTab : AddTab(file);
-                destination.File = file;
-                UpdateHeader(destination);
-                SelectTab(destination);
-                await destination.Reader.LoadTabDocumentAsync(file);
+                destination = destination ?? (activeTab.File == null ? activeTab : new DocumentTab());
+                if (!documents.TryOpen(key, destination))
+                {
+                    await ActiveReader.ReportWindowProblemAsync(L.Get("DocumentAlreadyOpen"));
+                    return;
+                }
+                destination.LeaseKey = key;
+                try
+                {
+                    destination.File = file;
+                    if (destination.Reader == null) AddTab(destination);
+                    UpdateHeader(destination);
+                    SelectTab(destination);
+                    await destination.Reader.LoadTabDocumentAsync(file);
+                }
+                catch (Exception ex)
+                {
+                    await ActiveReader.ReportWindowProblemAsync(ex.Message);
+                }
+                finally
+                {
+                    if (destination.Reader == null || !destination.Reader.TabHasDocument) ReleaseLease(destination);
+                }
             }
             finally { sessionChanges.Release(); }
+        }
+
+        internal void RecoverRenderSurfaces()
+        {
+            foreach (var tab in tabs) tab.Reader.RecoverRenderSurfaces();
+        }
+
+        internal async Task<bool> CloseWindowAsync(bool keepHost)
+        {
+            await sessionChanges.WaitAsync();
+            try
+            {
+                if (windowClosed) return true;
+                // Check every draft first. A failed draft keeps all reader sessions owned.
+                foreach (var tab in tabs)
+                    if (!await tab.Reader.PrepareTabForWindowCloseAsync()) return false;
+                foreach (var tab in tabs)
+                {
+                    await tab.Reader.ReleaseDocumentTabAsync();
+                    ReleaseLease(tab);
+                }
+                readerArea.Content = null;
+                strip.Children.Clear();
+                tabs.Clear();
+                activeTab = null;
+                windowClosed = !keepHost;
+                if (keepHost) SelectTab(AddTab(new DocumentTab()));
+                return true;
+            }
+            finally { sessionChanges.Release(); }
+        }
+
+        internal void ReleaseWindowLeases()
+        {
+            foreach (var tab in tabs) ReleaseLease(tab);
+        }
+
+        private void ReleaseLease(DocumentTab tab)
+        {
+            documents.Close(tab.LeaseKey, tab);
+            tab.LeaseKey = null;
         }
 
         internal async Task FlushDraftsAsync()
@@ -82,15 +149,11 @@ namespace LitePdfViewer
             }
         }
 
-        private DocumentTab AddTab(StorageFile file)
+        private DocumentTab AddTab(DocumentTab tab)
         {
-            var tab = new DocumentTab
-            {
-                File = file,
-                Reader = new MainPage { OpenInDocumentTab = OpenAsync, TabAllowsWindowResize = tabs.Count == 0 },
-                Header = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 6, 4) },
-                SwitchButton = new ToggleButton { MaxWidth = 220, MinHeight = 32 }
-            };
+            tab.Reader = new MainPage { OpenInDocumentTab = OpenAsync, TabAllowsWindowResize = tabs.Count == 0 };
+            tab.Header = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 6, 4) };
+            tab.SwitchButton = new ToggleButton { MaxWidth = 220, MinHeight = 32 };
             tab.Reader.TabDirtyChanged += (sender, args) => UpdateHeader(tab);
             tab.SwitchButton.Click += (sender, args) =>
             {
@@ -127,7 +190,11 @@ namespace LitePdfViewer
 
         private void SelectTab(DocumentTab tab)
         {
-            if (activeTab == tab) return;
+            if (activeTab == tab)
+            {
+                ApplicationView.GetForCurrentView().Title = tab.File == null ? string.Empty : tab.File.Name;
+                return;
+            }
             if (activeTab != null)
             {
                 activeTab.Reader.SuspendDocumentTab();
@@ -138,6 +205,7 @@ namespace LitePdfViewer
             tab.SwitchButton.IsChecked = true;
             readerArea.Content = tab.Reader;
             tab.Reader.ResumeDocumentTab();
+            ApplicationView.GetForCurrentView().Title = tab.File == null ? string.Empty : tab.File.Name;
         }
 
         private async Task CloseAsync(DocumentTab tab)
@@ -155,10 +223,11 @@ namespace LitePdfViewer
                     readerArea.Content = null;
                     activeTab = null;
                 }
+                ReleaseLease(tab);
                 tabs.RemoveAt(index);
                 strip.Children.Remove(tab.Header);
                 if (activeTab == null)
-                    SelectTab(tabs.Count == 0 ? AddTab(null) : tabs[Math.Min(index, tabs.Count - 1)]);
+                    SelectTab(tabs.Count == 0 ? AddTab(new DocumentTab()) : tabs[Math.Min(index, tabs.Count - 1)]);
             }
             finally { sessionChanges.Release(); }
         }

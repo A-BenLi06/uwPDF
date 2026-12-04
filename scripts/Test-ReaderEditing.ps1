@@ -41,9 +41,9 @@ function Sync-EditingLayout {
 try {
     foreach ($editingName in @('App.xaml.cs','LitePdfViewer.Shared.projitems')) { $editingBackups[$editingName]=[IO.File]::ReadAllBytes((Join-Path $editingApp $editingName)) }
     $editingAppCode=[IO.File]::ReadAllText((Join-Path $editingApp 'App.xaml.cs'))
-    $editingMarker='            Window.Current.Activate();'
+    $editingMarker='            if (!string.IsNullOrWhiteSpace(arguments)) host.ActiveReader.OpenLaunchArguments(arguments);'
     if (-not $editingAppCode.Contains($editingMarker)) { throw 'Launch hook changed.' }
-    [IO.File]::WriteAllText((Join-Path $editingApp 'App.xaml.cs'),$editingAppCode.Replace($editingMarker,$editingMarker+"`r`n            if (launchArgs == `"reader-editing-qa`") { host.ActiveReader.RunReaderEditingQa(); return; }"))
+    [IO.File]::WriteAllText((Join-Path $editingApp 'App.xaml.cs'),$editingAppCode.Replace($editingMarker,"            if (arguments == `"reader-editing-qa`") { host.ActiveReader.RunReaderEditingQa(); return; }`r`n"+$editingMarker))
     $editingShared=[IO.File]::ReadAllText((Join-Path $editingApp 'LitePdfViewer.Shared.projitems'))
     [IO.File]::WriteAllText((Join-Path $editingApp 'LitePdfViewer.Shared.projitems'),$editingShared.Replace('<Compile Include="L.cs" />','<Compile Include="L.cs" />'+"`r`n    <Compile Include=`"..\tests\ReaderEditingQa.cs`" />"))
     Invoke-EditingBuild 'build.log'; Sync-EditingLayout

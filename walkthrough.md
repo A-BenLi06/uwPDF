@@ -1,5 +1,18 @@
+## 2026-12-04 16:58:39 +08:00 — Document tabs and windows integration
+
+- Mount a document tab host on every ApplicationView. Track original PDF ownership per tab across all windows and reuse an open tab when the same source is opened within that view.
+- Flush all tabs on view consolidation and release their leases only after the drafts are safe. Preserve the existing per-tab save prompt and marshal suspension, resume, and view events to each owning dispatcher.
+- Point native QA startup hooks at the active tab in the primary view. Retain both milestone entries and use version 1.0.24.0 for the combined session source.
+
 ## 2026-12-04 16:18:39 +08:00 — Native reader QA setup
 
+- Route the existing draft, editing, theme, and zoom smoke entry points through the primary reader window created by the session host.
+
+## 2026-12-04 16:13:34 +08:00 — 1.0.24 independent document windows
+
+- Create an ApplicationView on its own dispatcher for each new reader window. Construct separate reader, XAML brush, and document state on that view thread.
+- Claim each source PDF for one window at a time to protect its annotations and draft. Flush each view on suspension or consolidation and release its file after cleanup.
+- Added a concurrent document-ownership regression. The independent tabs and windows branches both touch app activation and should reconcile host lifetime when combined.
 - Route the existing draft, editing, theme, and zoom smoke entry points through the active tab reader created by the session host.
 
 ## 2026-12-04 16:08:44 +08:00 — 1.0.23 document tabs
