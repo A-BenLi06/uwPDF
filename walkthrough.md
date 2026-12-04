@@ -100,3 +100,9 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 
 - Finalize mouse drag and double-click selection without opening a flyout. Keep the existing right-click menu and preserve the range when the click hits selected text. Selection handles capture only the primary mouse button so a right-click can reach the context handler.
 - Use the releasing pointer type to open the menu after a touch grip drag and retain the touch hold and double-tap paths. Update the native reader checks for mouse release, touch grip release, and stale callbacks. Keep the package version at 1.0.18.0 for the revised candidate.
+
+## 2026-12-04 16:07:20 +08:00 — Update the Windows 10 Start Live Tile
+
+- Page scrolling previously reached only the lightweight page indicators and skipped the Live Tile update. Schedule the tile from the shared indicator path so page turns and document changes publish the latest state.
+- Measure cover dimensions before rasterizing, then scale the decoded pixels to the cover bounds. Keep the active cover intact while preparing the next notification, and discard stale page or document results.
+- Validate the four notification layouts, portrait and landscape cover sizing, localized progress, and file-name escaping. Windows 11 is the local build host. Start tile appearance and behavior still need Windows 10 22H2 acceptance.

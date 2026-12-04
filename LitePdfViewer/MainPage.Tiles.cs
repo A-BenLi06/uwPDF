@@ -1,9 +1,11 @@
-﻿using System;
+using System;
+using System.Globalization;
 using System.Threading.Tasks;
 using Windows.Data.Pdf;
 using Windows.Data.Xml.Dom;
 using Windows.Graphics.Imaging;
 using Windows.Storage;
+using Windows.Storage.Streams;
 using Windows.UI.Notifications;
 using Windows.UI.Xaml;
 
@@ -11,28 +13,35 @@ namespace LitePdfViewer
 {
     public sealed partial class MainPage
     {
+        private const string ReadingTileFolder = "ReadingTile";
+        private const string TileCoverSlot = "TileCoverSlot";
+        private const string TileImageBase = "ms-appdata:///local/" + ReadingTileFolder + "/";
+
         private DispatcherTimer tileTimer;
         private ulong tileDocumentToken;
         private uint tilePage = uint.MaxValue;
         private string tileCover;
         private bool tileBusy;
 
-        // Debounce scrolling; notification work never holds up the reader.
+        // Debounce page changes so notification work never holds up scrolling.
         private void ScheduleReadingTile()
         {
-            if (document == null || document.PageCount == 0) return;
+            if (document == null || document.PageCount == 0 || currentFile == null ||
+                (tileDocumentToken == activeRenderToken && tilePage == pageIndex)) return;
             if (tileTimer == null)
             {
                 tileTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(800) };
                 tileTimer.Tick += async (s, e) => { tileTimer.Stop(); await UpdateReadingTileAsync(); };
             }
-            if (tileDocumentToken == activeRenderToken && tilePage == pageIndex) return;
-            tileTimer.Stop(); tileTimer.Start();
+            tileTimer.Stop();
+            tileTimer.Start();
         }
 
         private async Task UpdateReadingTileAsync()
         {
-            if (tileBusy || document == null || document.PageCount == 0) return;
+            if (tileBusy || document == null || document.PageCount == 0 || currentFile == null ||
+                (tileDocumentToken == activeRenderToken && tilePage == pageIndex)) return;
+
             tileBusy = true;
             var token = activeRenderToken;
             var pdf = document;
@@ -40,59 +49,35 @@ namespace LitePdfViewer
             var name = currentFile.Name;
             try
             {
-                var folder = await ApplicationData.Current.LocalFolder.CreateFolderAsync("ReadingTile", CreationCollisionOption.OpenIfExists);
-                if (token != activeRenderToken) return;
-                if (tileDocumentToken != token || tileCover == null)
-                {
-                    // Alternate names so Shell does not reuse a cached previous cover.
-                    var slot = 1 - Convert.ToInt32(ApplicationData.Current.LocalSettings.Values["TileCoverSlot"] ?? 0);
-                    var cover = await folder.CreateFileAsync("cover" + slot + ".png", CreationCollisionOption.ReplaceExisting);
-                    using (var page = pdf.GetPage(0))
-                    using (var stream = new Windows.Storage.Streams.InMemoryRandomAccessStream())
-                    {
-                        var scale = Math.Min(96 / page.Size.Width, 104 / page.Size.Height);
-                        await page.RenderToStreamAsync(stream, new PdfPageRenderOptions {
-                            DestinationWidth = (uint)Math.Max(1, page.Size.Width * scale),
-                            DestinationHeight = (uint)Math.Max(1, page.Size.Height * scale) });
-                        stream.Seek(0);
-                        var decoder = await BitmapDecoder.CreateAsync(stream);
-                        var data = await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Straight, new BitmapTransform(), ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
-                        var pixels = new byte[134 * 106 * 4];
-                        var source = data.DetachPixelData();
-                        int w = (int)decoder.PixelWidth, h = (int)decoder.PixelHeight;
-                        for (int y = 0; y < h; y++)
-                            Buffer.BlockCopy(source, y * w * 4, pixels, ((y + (106 - h) / 2) * 134 + (134 - w) / 2) * 4, w * 4);
-                        await WriteTilePngAsync(cover, 134, 106, pixels);
-                    }
-                    if (token != activeRenderToken) return;
-                    tileCover = "ms-appdata:///local/ReadingTile/" + cover.Name;
-                    ApplicationData.Current.LocalSettings.Values["TileCoverSlot"] = slot;
-                }
-                // Raster progress is supported on the 14393 baseline (adaptive progress is toast-only).
-                int percent = (int)Math.Round((index + 1) * 100.0 / pdf.PageCount);
-                var barName = "progress" + percent + ".png";
-                var bar = await folder.TryGetItemAsync(barName) as StorageFile;
-                if (bar == null)
-                {
-                    bar = await folder.CreateFileAsync(barName, CreationCollisionOption.ReplaceExisting);
-                    var pixels = new byte[280 * 4 * 4];
-                    for (int p = 0; p < 280 * 4; p++)
-                    {
-                        byte value = p % 280 < 280 * percent / 100 ? (byte)255 : (byte)130;
-                        pixels[p * 4] = pixels[p * 4 + 1] = pixels[p * 4 + 2] = value;
-                        pixels[p * 4 + 3] = 255;
-                    }
-                    await WriteTilePngAsync(bar, 280, 4, pixels);
-                }
-                if (token != activeRenderToken) return;
-                var xml = new XmlDocument();
-                var progress = EscapeTileText(L.Format("TileReadingProgress", index + 1, pdf.PageCount));
-                var detail = "<text hint-style='base' hint-maxLines='1'>" + EscapeTileText(name) + "</text><text hint-style='captionSubtle'>" + progress + "</text><image src='ms-appdata:///local/ReadingTile/" + barName + "' hint-removeMargin='true'/>";
-                xml.LoadXml("<tile><visual><binding template='TileMedium' branding='none' hint-textStacking='center'><image src='" + tileCover + "' hint-align='center' hint-removeMargin='true'/><text hint-style='caption' hint-align='center'>" + EscapeTileText(L.Get("TileRecentReading")) + "</text></binding><binding template='TileWide' branding='name' hint-textStacking='bottom'>" + detail + "</binding><binding template='TileLarge' branding='name' hint-textStacking='center'><image src='" + tileCover + "' hint-align='center'/>" + detail + "</binding></visual></tile>");
                 var updater = TileUpdateManager.CreateTileUpdaterForApplication();
+                if (updater.Setting != NotificationSetting.Enabled) return;
+
+                var folder = await ApplicationData.Current.LocalFolder.CreateFolderAsync(ReadingTileFolder, CreationCollisionOption.OpenIfExists);
+                if (token != activeRenderToken || index != pageIndex) return;
+                var cover = tileCover;
+                var newSlot = -1;
+                if (tileDocumentToken != token || cover == null)
+                {
+                    // Leave the published cover available while rendering its replacement.
+                    var slotValue = ApplicationData.Current.LocalSettings.Values[TileCoverSlot];
+                    newSlot = slotValue is int && (int)slotValue == 1 ? 0 : 1;
+                    var coverName = "cover" + newSlot.ToString(CultureInfo.InvariantCulture) + ".png";
+                    if (!await WriteReadingTileCoverAsync(folder, coverName, pdf, token)) return;
+                    cover = TileImageBase + coverName;
+                }
+
+                var barName = await GetReadingTileBarAsync(folder, index, pdf.PageCount);
+                if (token != activeRenderToken || index != pageIndex) return;
+
+                var xml = new XmlDocument();
+                xml.LoadXml(ReadingTileContent.Build(name, L.Format("TileReadingProgress", index + 1, pdf.PageCount),
+                    cover, TileImageBase + barName));
                 updater.EnableNotificationQueue(false);
                 updater.Update(new TileNotification(xml) { ExpirationTime = DateTimeOffset.Now.AddDays(7) });
-                tileDocumentToken = token; tilePage = index;
+                if (newSlot >= 0) ApplicationData.Current.LocalSettings.Values[TileCoverSlot] = newSlot;
+                tileCover = cover;
+                tileDocumentToken = token;
+                tilePage = index;
             }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Reading tile: " + ex.Message); }
             finally
@@ -102,9 +87,66 @@ namespace LitePdfViewer
             }
         }
 
-        private static string EscapeTileText(string value)
+        private async Task<bool> WriteReadingTileCoverAsync(StorageFolder folder, string name, PdfDocument pdf, ulong token)
         {
-            return (value ?? "").Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;").Replace("'", "&apos;");
+            using (var rendered = new InMemoryRandomAccessStream())
+            {
+                uint width, height;
+                await renderGate.WaitAsync();
+                try
+                {
+                    if (token != activeRenderToken) return false;
+                    using (var page = pdf.GetPage(0))
+                    {
+                        ReadingTileContent.FitCover(page.Size.Width, page.Size.Height, out width, out height);
+                        await page.RenderToStreamAsync(rendered, new PdfPageRenderOptions
+                        {
+                            DestinationWidth = width,
+                            DestinationHeight = height
+                        });
+                    }
+                }
+                finally { renderGate.Release(); }
+
+                if (token != activeRenderToken) return false;
+                rendered.Seek(0);
+                var decoder = await BitmapDecoder.CreateAsync(rendered);
+                // The PDF stream may contain additional pixels on a scaled display.
+                var data = await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Straight,
+                    new BitmapTransform { ScaledWidth = width, ScaledHeight = height, InterpolationMode = BitmapInterpolationMode.Fant },
+                    ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
+                var file = await folder.CreateFileAsync(name, CreationCollisionOption.ReplaceExisting);
+                await WriteTilePngAsync(file, width, height, data.DetachPixelData());
+                return true;
+            }
+        }
+
+        private static async Task<string> GetReadingTileBarAsync(StorageFolder folder, uint index, uint pageCount)
+        {
+            const int width = 280;
+            const int height = 4;
+            var percent = (int)Math.Round((index + 1) * 100.0 / pageCount);
+            var name = "progress" + percent.ToString(CultureInfo.InvariantCulture) + ".png";
+            if (await folder.TryGetItemAsync(name) != null) return name;
+
+            // A raster bar also works on the Windows 10 1607 package baseline.
+            var pixels = new byte[width * height * 4];
+            var filled = width * percent / 100;
+            for (var pixel = 0; pixel < width * height; pixel++)
+            {
+                var brightness = (byte)(pixel % width < filled ? 255 : 130);
+                var output = pixel * 4;
+                pixels[output] = pixels[output + 1] = pixels[output + 2] = brightness;
+                pixels[output + 3] = 255;
+            }
+            var file = await folder.CreateFileAsync(name, CreationCollisionOption.ReplaceExisting);
+            try { await WriteTilePngAsync(file, width, height, pixels); }
+            catch
+            {
+                await file.DeleteAsync();
+                throw;
+            }
+            return name;
         }
 
         private static async Task WriteTilePngAsync(StorageFile file, uint width, uint height, byte[] pixels)
@@ -119,4 +161,3 @@ namespace LitePdfViewer
         }
     }
 }
-

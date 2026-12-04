@@ -2,6 +2,7 @@
   <ItemGroup>
     <Compile Include="L.cs" />
     <Compile Include="MainPage.Tiles.cs" />
+    <Compile Include="ReadingTileContent.cs" />
     <Compile Include="PdfOcrSource.cs" />
     <Compile Include="PdfSnapshotStore.cs" />
     <Compile Include="MainPage.Ocr.cs" />

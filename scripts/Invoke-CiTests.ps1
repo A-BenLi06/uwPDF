@@ -11,7 +11,7 @@ try {
     # Each process has independent Add-Type definitions and script scope.
     foreach ($test in @('Keyboard', 'MemoryRecovery', 'NativeCleanup', 'PageGeometry',
         'PreviewSizing', 'PreviewStartup', 'PrintLayout', 'RasterBackend', 'RasterQuality',
-        'RasterRetirement', 'RenderLoop', 'RenderScheduler', 'ScrollActivity', 'SearchScroll',
+        'RasterRetirement', 'ReadingTile', 'RenderLoop', 'RenderScheduler', 'ScrollActivity', 'SearchScroll',
         'TextSearch', 'TextWorkers', 'ThumbnailScroll', 'Zoom')) {
         Write-Output "Running $test regression tests"
         & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "Test-$test.ps1")
