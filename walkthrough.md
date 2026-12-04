@@ -110,3 +110,7 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 ## 2026-12-04 16:15:12 +08:00 — Use the SDK 14393 numeric input scope syntax
 
 - Set the page number field's native numeric input scope with the `TextBox.InputScope` attribute. The SDK 14393 XAML compiler requires its supported property syntax for this control.
+
+## 2026-12-04 16:17:30 +08:00 — Run the page-number regression under Windows PowerShell
+
+- Write the full-width digit fixture as a C# Unicode escape. The same test now reaches the intended character when CI invokes it through the legacy Windows PowerShell host.

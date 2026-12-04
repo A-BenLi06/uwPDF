@@ -15,7 +15,7 @@ $($parser.Value)
     {
         uint result;
         if (!TryReadPageNumber("1", 5, out result) || result != 1 ||
-            !TryReadPageNumber(" ３ ", 5, out result) || result != 3 ||
+            !TryReadPageNumber(" \uFF13 ", 5, out result) || result != 3 ||
             !TryReadPageNumber("005", 5, out result) || result != 5 ||
             !TryReadPageNumber("4294967295", uint.MaxValue, out result) || result != uint.MaxValue)
             throw new Exception("A valid page number was rejected or changed.");
