@@ -1,4 +1,4 @@
-﻿
+
 # In-process native UWP tests; no desktop input or UI automation.
 $ErrorActionPreference='Stop'
 $editingRepo=Split-Path $PSScriptRoot -Parent
@@ -30,7 +30,7 @@ try {
     $editingAppCode=[IO.File]::ReadAllText((Join-Path $editingApp 'App.xaml.cs'))
     $editingMarker='            Window.Current.Activate();'
     if (-not $editingAppCode.Contains($editingMarker)) { throw 'Launch hook changed.' }
-    [IO.File]::WriteAllText((Join-Path $editingApp 'App.xaml.cs'),$editingAppCode.Replace($editingMarker,$editingMarker+"`r`n            if (launchArgs == `"theme-qa`") { page.RunThemeQa(); return; }"))
+    [IO.File]::WriteAllText((Join-Path $editingApp 'App.xaml.cs'),$editingAppCode.Replace($editingMarker,$editingMarker+"`r`n            if (launchArgs == `"theme-qa`") { host.ActiveReader.RunThemeQa(); return; }"))
     $editingShared=[IO.File]::ReadAllText((Join-Path $editingApp 'LitePdfViewer.Shared.projitems'))
     [IO.File]::WriteAllText((Join-Path $editingApp 'LitePdfViewer.Shared.projitems'),$editingShared.Replace('<Compile Include="L.cs" />','<Compile Include="L.cs" />'+"`r`n    <Compile Include=`"..\tests\ThemeQa.cs`" />"))
     Invoke-EditingBuild 'build.log'; Sync-EditingLayout

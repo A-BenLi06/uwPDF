@@ -41,7 +41,7 @@ try {
     $draftAppSource=[IO.File]::ReadAllText((Join-Path $draftApp 'App.xaml.cs'))
     $draftMarker='            Window.Current.Activate();'
     if (!$draftAppSource.Contains($draftMarker)) { throw 'Launch hook changed.' }
-    $draftHook='            if (launchArgs == "draft-write-qa" || launchArgs == "draft-read-qa") { page.RunDraftRecoveryQa(launchArgs == "draft-write-qa"); return; }'
+    $draftHook='            if (launchArgs == "draft-write-qa" || launchArgs == "draft-read-qa") { host.ActiveReader.RunDraftRecoveryQa(launchArgs == "draft-write-qa"); return; }'
     [IO.File]::WriteAllText((Join-Path $draftApp 'App.xaml.cs'),$draftAppSource.Replace($draftMarker,$draftMarker+"`r`n"+$draftHook))
     $draftShared=[IO.File]::ReadAllText((Join-Path $draftApp 'LitePdfViewer.Shared.projitems'))
     [IO.File]::WriteAllText((Join-Path $draftApp 'LitePdfViewer.Shared.projitems'),$draftShared.Replace('<Compile Include="L.cs" />','<Compile Include="L.cs" />'+"`r`n    <Compile Include=`"..\tests\DraftRecoveryQa.cs`" />"))
