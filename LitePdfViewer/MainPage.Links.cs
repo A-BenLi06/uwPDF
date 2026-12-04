@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Threading.Tasks;
 using Windows.Devices.Input;
 using Windows.Foundation;
 using Windows.System;
@@ -23,12 +24,18 @@ namespace LitePdfViewer
         private async void PdfLinkTapped(PageView view, TappedRoutedEventArgs e)
         {
             if (e.PointerDeviceType != PointerDeviceType.Mouse || currentInkTool != InkTool.None || !HasPdfLinkModifier()) return;
+            var layer = view.SelectionLayer;
+            if (layer == null) return;
+            e.Handled = true;
+            await FollowPdfLinkAsync(view, e.GetPosition(layer));
+        }
+
+        private async Task FollowPdfLinkAsync(PageView view, Point position)
+        {
             var source = textSource;
             var layer = view.SelectionLayer;
             if (source == null || layer == null || view.LayoutWidth <= 0 || view.LayoutHeight <= 0) return;
 
-            e.Handled = true;
-            var position = e.GetPosition(layer);
             var pagePoint = new Point(position.X / view.LayoutWidth, position.Y / view.LayoutHeight);
             var token = activeRenderToken;
             var interaction = selectionInteraction;
@@ -50,8 +57,7 @@ namespace LitePdfViewer
                     }
 
                     Uri uri;
-                    if (Uri.TryCreate(link.ExternalUri, UriKind.Absolute, out uri) && !string.IsNullOrEmpty(uri.Host) &&
-                        (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp))
+                    if (TryGetPdfWebLink(link.ExternalUri, out uri))
                     {
                         await Launcher.LaunchUriAsync(uri);
                         return;
@@ -59,6 +65,12 @@ namespace LitePdfViewer
                 }
             }
             catch (Exception error) { Debug.WriteLine("PDF link: " + error.Message); }
+        }
+
+        private static bool TryGetPdfWebLink(string target, out Uri uri)
+        {
+            return Uri.TryCreate(target, UriKind.Absolute, out uri) && !string.IsNullOrEmpty(uri.Host) &&
+                (uri.Scheme == "http" || uri.Scheme == "https");
         }
     }
 }

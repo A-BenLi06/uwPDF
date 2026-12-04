@@ -106,3 +106,7 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 - Route Ctrl-modified mouse taps to link hit testing. Use normalized page geometry from the existing native document worker, and discard lookups when the document or selection interaction changes during extraction.
 - Resolve internal page destinations and their coordinates with MuPDF. Preserve the active fit behavior and pass only absolute HTTP and HTTPS URLs to the system browser. Unmodified clicks and ink tools retain their input paths.
 - Extend the shared document-core test with a cropped page, an XYZ destination and an external URL. Set both manifests to 1.0.21.0.
+
+## 2026-12-04 16:20:07 +08:00 — Compile link routing on the 14393 managed target
+
+- Import the WinRT await extensions for the projected link collection and check the HTTP schemes through the available URI API. Keep hit testing in a task separate from mouse event routing so the isolated reader can verify it against actual PDF links.
