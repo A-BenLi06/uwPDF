@@ -61,3 +61,8 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 - The 400% scan replay matched the enlarged 293-pixel overview. Offscreen native draws were sharp at the full 780-pixel output. The on-screen probe traced the difference to a native offset beyond the page extent, which made the detail scheduler treat the fully visible scan as offscreen.
 - Clamp the reported scroll coordinates to the scaled page stack before selecting visible pages and computing detail regions. Preserve in-range offsets and add a regression for a fully visible page at 400%.
 - Extend the isolated native zoom QA to check actual raster dimensions, physical density, retained bytes, layer alignment, and width-only resizing. Track the separate opening-frame probe alongside the focused zoom checks.
+
+## 2026-12-04 14:35:18 +08:00 — Keep high-DPI fallback rasters within the pixel allocation
+
+- The Windows stream renderer returned a 975×825 bitmap for a 780×660 size request on the 125% display. Convert the physical pixel target to DIPs before encoding and normalize the decoder output to the target when rounding or a display change leaves a difference.
+- Account for the decoded bitmap dimensions when retaining CPU and GPU copies. Add a regression for 125% scaling and a change in the stream renderer's device scale between planning and decoding.

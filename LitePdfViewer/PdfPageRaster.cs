@@ -8,6 +8,7 @@ using PdfSurfaceRenderer = PdfNative.PdfSurfaceRenderer;
 #endif
 using Windows.Data.Pdf;
 using Windows.Foundation;
+using Windows.Graphics.Display;
 using Windows.Graphics.Imaging;
 using Windows.Storage.Streams;
 using Windows.UI.Xaml.Media;
@@ -135,22 +136,35 @@ namespace LitePdfViewer
             {
                 using (var stream = new InMemoryRandomAccessStream())
                 {
-                    await page.RenderToStreamAsync(stream, new PdfPageRenderOptions {
-                        DestinationWidth = width, DestinationHeight = height, SourceRect = sourceRect,
-                        BitmapEncoderId = BitmapEncoder.BmpEncoderId });
+                    // The WinRT stream API takes DIPs; the surface API takes pixels.
+                    var displayScale = GetSoftwareDisplayScale();
+                    await page.RenderToStreamAsync(stream, new PdfPageRenderOptions
+                    {
+                        DestinationWidth = (uint)Math.Max(1, Math.Floor(width / displayScale)),
+                        DestinationHeight = (uint)Math.Max(1, Math.Floor(height / displayScale)),
+                        SourceRect = sourceRect,
+                        BitmapEncoderId = BitmapEncoder.BmpEncoderId
+                    });
                     if (generation != deviceGeneration) throw new OperationCanceledException("PDF device was reset during fallback rendering.");
                     stream.Seek(0);
                     var decoder = await BitmapDecoder.CreateAsync(stream);
                     if (generation != deviceGeneration) throw new OperationCanceledException("PDF device was reset while opening the bitmap decoder.");
-                    pixels = await decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied);
+                    // DIP rounding and a monitor change during the render can
+                    // move the encoded size away from the budgeted pixel size.
+                    if (decoder.PixelWidth == width && decoder.PixelHeight == height)
+                        pixels = await decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied);
+                    else
+                        pixels = await decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied,
+                            new BitmapTransform { ScaledWidth = width, ScaledHeight = height, InterpolationMode = BitmapInterpolationMode.Fant },
+                            ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
                     if (generation != deviceGeneration) throw new OperationCanceledException("PDF device was reset during bitmap decoding.");
                     source = new SoftwareBitmapSource();
                     await source.SetBitmapAsync(pixels);
                     if (generation != deviceGeneration) throw new OperationCanceledException("PDF device was reset during rendering.");
                     return new PdfPageRaster
                     {
-                        Source = source, Pixels = pixels, Bytes = (long)width * height * 8,
-                        PixelWidth = width, PixelHeight = height
+                        Source = source, Pixels = pixels, Bytes = (long)pixels.PixelWidth * pixels.PixelHeight * 8,
+                        PixelWidth = (uint)pixels.PixelWidth, PixelHeight = (uint)pixels.PixelHeight
                     };
                 }
             }
@@ -160,6 +174,17 @@ namespace LitePdfViewer
                 if (pixels != null) pixels.Dispose();
                 throw;
             }
+        }
+
+        private static double GetSoftwareDisplayScale()
+        {
+            try
+            {
+                var scale = DisplayInformation.GetForCurrentView().RawPixelsPerViewPixel;
+                if (scale >= 1 && !double.IsInfinity(scale)) return scale;
+            }
+            catch (Exception ex) { Debug.WriteLine("PDF fallback display scale: " + ex.Message); }
+            return 1;
         }
     }
 }

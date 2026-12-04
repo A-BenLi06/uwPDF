@@ -37,6 +37,19 @@ class PdfRasterBackendTests
             Require(raster.PixelWidth == 50 && raster.PixelHeight == 100 && raster.Bytes == 40000,
                 "Software detail exceeded its own pixel budget or reported the wrong density.");
         }
+        RasterBackendStubs.DisplayScale = RasterBackendStubs.EncodedScale = 1.25;
+        using (var raster = await backend.RenderAsync(new PdfPage(), 780, 660, new Windows.Foundation.Rect()))
+        {
+            Require(RasterBackendStubs.DestinationWidth == 624 && RasterBackendStubs.DestinationHeight == 528 &&
+                raster.PixelWidth == 780 && raster.PixelHeight == 660,
+                "The fallback treated physical pixels as DIPs on a high-DPI display.");
+        }
+        RasterBackendStubs.EncodedScale = 1.5;
+        using (var raster = await backend.RenderAsync(new PdfPage(), 780, 660, new Windows.Foundation.Rect(), 514800))
+        {
+            Require(raster.PixelWidth == 780 && raster.PixelHeight == 660 && raster.Bytes == 4118400,
+                "A monitor change left a larger decoded bitmap outside the retained pixel budget.");
+        }
         backend.ResetDevice(); RasterBackendStubs.Factory = null;
         await ExpectNative(backend);
         Require(RasterBackendStubs.FactoryCalls == 2, "Explicit recovery did not retry setup.");
