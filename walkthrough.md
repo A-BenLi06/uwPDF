@@ -112,3 +112,20 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 - Add a file-specific Start shortcut through the native secondary tile confirmation. Use an opaque tile token and the platform future-access list so the tile contains no file path and can reopen the PDF after the app closes.
 - Detect existing pins by the saved storage item, retain the file grant while its tile exists, and reclaim grants for tiles removed from Start. Validate launch arguments against the invoking tile ID, and use the reader's unsaved-annotation prompt before a warm activation replaces an open file.
 - Localize the pin and unpin actions and the missing-file message. Test the tile token and activation-route checks. The local Windows 11 host can verify the UWP build. Creating, opening from cold, and removing a document tile still need Windows 10 22H2 Start acceptance.
+
+## 2026-12-04 16:21:47 +08:00 — Add an optional File Explorer PDF thumbnail companion
+
+- Register the companion's own PDF association and packaged COM surrogate using the documented desktop thumbnail extension. Keep the reader's Windows and Store requirements unchanged. Installation leaves the current PDF default in place, and the companion opens selected PDFs through the reader's normal file activation.
+- Render first pages from the Shell's read-only stream in the surrogate. Limit the input length and returned bitmap dimensions and let Explorer show the file icon when rendering fails.
+- Add x86, x64, and ARM64 package builds and a native test for thumbnail pixels, bounds, stream initialization, and malformed input. On the available Windows 11 x64 host, register the companion, exercise the real packaged COM surrogate, and remove it with the existing PDF default intact. A separate Windows 10 22H2 Explorer visual acceptance pass remains open.
+- Set the two reader manifests and the companion manifest to 1.0.27.0.
+
+## 2026-12-04 16:25:30 +08:00 — Supply the selected file to the Explorer launcher
+
+- The Shell listed the packaged companion as an Open With choice, but the initial smoke test did not launch the reader. Declare the documented quoted file parameter for packaged desktop associations so a path containing spaces reaches the launcher intact.
+- Mark the companion association as accepting one file per command, matching the reader activation path.
+
+## 2026-12-04 16:56:50 +08:00 — Integrate the Windows shell milestones
+
+- Merge the Live Tile, PDF Start pinning, and optional Explorer thumbnail branches in order. Carry both focused reader regressions into CI and keep the companion in its own package.
+- Set both reader manifests to 1.0.27.0 and keep their architecture-specific Windows requirements.
