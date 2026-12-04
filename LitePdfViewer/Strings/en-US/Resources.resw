@@ -621,6 +621,12 @@
   <data name="InkRotateHandle" xml:space="preserve">
     <value>Rotate ink (Shift: 15° steps)</value>
   </data>
+  <data name="ShowInExplorerCommand.Text" xml:space="preserve">
+    <value>Show in File Explorer</value>
+  </data>
+  <data name="FileLocationUnavailable" xml:space="preserve">
+    <value>The original PDF location is unavailable. The file may have moved, been deleted, or been opened from a location File Explorer cannot access.</value>
+  </data>
   <data name="PrintCommand.Text" xml:space="preserve">
     <value>Print… (Ctrl+P)</value>
   </data>

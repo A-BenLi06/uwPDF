@@ -621,6 +621,12 @@
   <data name="InkRotateHandle" xml:space="preserve">
     <value>旋转墨迹（Shift：每次 15°）</value>
   </data>
+  <data name="ShowInExplorerCommand.Text" xml:space="preserve">
+    <value>在文件资源管理器中显示</value>
+  </data>
+  <data name="FileLocationUnavailable" xml:space="preserve">
+    <value>无法打开原始 PDF 的位置。文件可能已移动、已删除，或所在位置无法通过文件资源管理器访问。</value>
+  </data>
   <data name="PrintCommand.Text" xml:space="preserve">
     <value>打印…（Ctrl+P）</value>
   </data>

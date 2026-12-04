@@ -79,7 +79,7 @@ try {
         platforms = @('x86', 'x64', 'ARM', 'ARM64'); files = $hashes;
         restored_lock_sha256 = $restoredLockHash; resolved_packages = $resolvedPackages;
         toolchain = 'VS 2015 UWP/MSBuild 14 + VS 2026 UWP; SDK 14393/26100; repository-pinned ARM toolchains';
-        validation = 'Localization, package baselines, native architecture, source/DLL hashes, six WinRT registrations; no device runtime validation' } |
+        validation = 'Localization, package baselines, native architecture, source/DLL hashes, required WinRT registrations; no device runtime validation' } |
         ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $output 'build-info.json') -Encoding UTF8
 } finally {
     [IO.File]::WriteAllBytes($lockPath, $originalLock)

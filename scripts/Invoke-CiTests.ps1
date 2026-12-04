@@ -9,7 +9,7 @@ try {
     & python (Join-Path $repoRoot 'tests/ValidateLocalization.py')
     if ($LASTEXITCODE) { throw 'Localization validation failed.' }
     # Each process has independent Add-Type definitions and script scope.
-    foreach ($test in @('Keyboard', 'MemoryRecovery', 'NativeCleanup', 'PageGeometry', 'PageJump',
+    foreach ($test in @('Explorer', 'Keyboard', 'MemoryRecovery', 'NativeCleanup', 'PageGeometry', 'PageJump',
         'PreviewSizing', 'PreviewStartup', 'PrintLayout', 'RasterBackend', 'RasterQuality',
         'RasterRetirement', 'RenderLoop', 'RenderScheduler', 'ScrollActivity', 'SearchScroll',
         'TextSearch', 'TextWorkers', 'ThumbnailScroll', 'Zoom')) {

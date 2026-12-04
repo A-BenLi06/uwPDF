@@ -42,6 +42,6 @@ foreach ($source in ($sources | Sort-Object FullName -Unique)) { $hashes[$source
 $report=Join-Path $repoRoot $ReportPath
 New-Item -ItemType Directory -Path (Split-Path $report -Parent) -Force | Out-Null
 [pscustomobject]@{completed_utc=[DateTime]::UtcNow.ToString('o');source_sha256=$hashes;packages=$results
-    scope='Eight actual default C++/WinRT app packages: OS baselines, architecture, current native source/engine/DLL hashes, all six registrations, no legacy bridge, exact licenses; ARM64 native payload/.NET Native dependencies. Source snapshot accompanies package evidence; excludes app launch, XAML input/frame latency, total process memory and old-device runtime'} |
+    scope='Eight actual default C++/WinRT app packages: OS baselines, architecture, current native source/engine/DLL hashes, all required WinRT registrations, no legacy bridge, exact licenses; ARM64 native payload/.NET Native dependencies. Source snapshot accompanies package evidence; excludes app launch, XAML input/frame latency, total process memory and old-device runtime'} |
     ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $report -Encoding UTF8
 Write-Output "PASS: all eight default C++/WinRT application packages. Evidence: $report"

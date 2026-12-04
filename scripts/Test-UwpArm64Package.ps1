@@ -46,7 +46,7 @@ try {
         package_sha256 = (Get-FileHash -LiteralPath $PackagePath -Algorithm SHA256).Hash
         native_images = @($nativeImages)
         dependencies = $dependencies
-        scope = 'Packaged OS baseline, ARM64 native images, six WinRT registrations, current DLL hash, no duplicate document engine and .NET Native dependencies; excludes installation and device runtime'
+        scope = 'Packaged OS baseline, ARM64 native images, required WinRT registrations, current DLL hash, no duplicate document engine and .NET Native dependencies; excludes installation and device runtime'
     } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $repoRoot "artifacts/arm64-tools/package-$($Configuration.ToLowerInvariant())-result.json")
     Write-Output "PASS: full ARM64/$Configuration UWP package architecture, C++/WinRT registrations and .NET Native dependencies."
 } finally { $archive.Dispose() }

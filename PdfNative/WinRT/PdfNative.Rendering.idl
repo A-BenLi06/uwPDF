@@ -33,6 +33,12 @@ namespace PdfNative.Rendering
         Windows.Foundation.IAsyncAction WriteAsync(Windows.Storage.Streams.IRandomAccessStream stream);
     }
 
+    runtimeclass FileExplorer
+    {
+        static Windows.Foundation.IAsyncOperation<Boolean> LaunchFolderPathAsync(
+            String folderPath, Windows.System.FolderLauncherOptions options);
+    }
+
     runtimeclass PreviewDisplay
     {
         static Windows.Foundation.Size TryGetWorkArea(Windows.UI.ViewManagement.ApplicationView view);

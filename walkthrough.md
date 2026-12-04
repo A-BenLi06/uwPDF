@@ -134,3 +134,21 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 ## 2026-12-04 16:20:07 +08:00 — Compile link routing on the 14393 managed target
 
 - Import the WinRT await extensions for the projected link collection and check the HTTP schemes through the available URI API. Keep hit testing in a task separate from mouse event routing so the isolated reader can verify it against actual PDF links.
+
+## 2026-12-04 16:10:46 +08:00 — Reveal the original PDF in File Explorer
+
+- Add a localized reader command for the original document. Resolve access from its granted StorageFile, pass that same file to Explorer for selection, and preserve the current reading and annotation state.
+- Use the Windows 10 1809 path launcher through the version-checked C++/WinRT bridge when picker or file activation grants access to the PDF alone. Keep the StorageFolder launcher for older Windows and permitted parent folders. The command reports a localized message when Windows cannot find or open the original location.
+- Exercise broker and folder routes, pathless and missing files, repeat clicks, and switching documents while the location is being resolved. Set both package manifests to 1.0.22.0 and check the native class registration during packaging.
+
+## 2026-12-04 16:33:32 +08:00 — Verify the original PDF before opening its location
+
+- A signed desktop test showed that Windows retained cached file properties after the already-open original was deleted. The shell opened the remaining folder without selecting a PDF.
+- Open and immediately dispose a read stream from the granted StorageFile before launching Explorer. Use the same StorageFile and its current path so Windows can still follow a rename. Keep the existing dialog and document-switch checks.
+- Exercise readable originals and cached metadata for a missing original. Verify that the missing file shows the localized notice without an Explorer launch and that a completed probe closes its stream even after a document switch.
+
+## 2026-12-04 16:57:13 +08:00 — Integrate the reading navigation milestones
+
+- Merge the page number, search arrows, embedded links and Explorer branches in version order. Retain both page-jump and Explorer checks in CI and set both integration manifests to 1.0.22.0.
+- Keep the numeric jump's explicit target for clamped short pages. Clear that target on a link or ordinary page move. Use embedded coordinates in continuous view and retain whole-page fit when active.
+- Exercise the shared production methods for a short final page, document coordinates at 200% zoom, ordinary scrolling after a link, and numeric and link destinations in fit mode.

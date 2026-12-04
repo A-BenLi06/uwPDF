@@ -2846,6 +2846,7 @@ namespace LitePdfViewer
             TopSelectButton.IsEnabled = hasDocument;
             AnnotationToolsButton.IsEnabled = hasDocument;
             ShareButton.IsEnabled = hasDocument;
+            ShowInExplorerCommand.IsEnabled = hasDocument && currentFile != null;
             PrintCommand.IsEnabled = hasDocument && !preparingPrint && printSession == null && IsPrintingSupported();
             TopPenButton.IsEnabled = hasDocument;
             PenSettingsButton.IsEnabled = hasDocument;
