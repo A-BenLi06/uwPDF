@@ -100,3 +100,10 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 
 - Finalize mouse drag and double-click selection without opening a flyout. Keep the existing right-click menu and preserve the range when the click hits selected text. Selection handles capture only the primary mouse button so a right-click can reach the context handler.
 - Use the releasing pointer type to open the menu after a touch grip drag and retain the touch hold and double-tap paths. Update the native reader checks for mouse release, touch grip release, and stale callbacks. Keep the package version at 1.0.18.0 for the revised candidate.
+
+## 2026-12-04 16:21:47 +08:00 — Add an optional File Explorer PDF thumbnail companion
+
+- Register the companion's own PDF association and packaged COM surrogate using the documented desktop thumbnail extension. Keep the reader's Windows and Store requirements unchanged. Installation leaves the current PDF default in place, and the companion opens selected PDFs through the reader's normal file activation.
+- Render first pages from the Shell's read-only stream in the surrogate. Limit the input length and returned bitmap dimensions and let Explorer show the file icon when rendering fails.
+- Add x86, x64, and ARM64 package builds and a native test for thumbnail pixels, bounds, stream initialization, and malformed input. On the available Windows 11 x64 host, register the companion, exercise the real packaged COM surrogate, and remove it with the existing PDF default intact. A separate Windows 10 22H2 Explorer visual acceptance pass remains open.
+- Set the two reader manifests and the companion manifest to 1.0.27.0.

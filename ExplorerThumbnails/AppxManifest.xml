@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:desktop2="http://schemas.microsoft.com/appx/manifest/desktop/windows10/2"
+  xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap3 desktop2 com rescap">
+  <Identity Name="Ben.uwPDF.ExplorerThumbnails" Publisher="CN=Ben" Version="1.0.27.0" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>uwPDF Explorer thumbnails</DisplayName>
+    <PublisherDisplayName>BenLi06</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.15063.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources><Resource Language="en-us" /></Resources>
+  <Applications>
+    <Application Id="App" Executable="uwPDF.ThumbnailLauncher.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="uwPDF Explorer thumbnails" Description="PDF thumbnails and opening in uwPDF"
+        BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png" />
+      <Extensions>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap3:FileTypeAssociation Name="uwpdf-thumbnails">
+            <uap:DisplayName>uwPDF Explorer thumbnails</uap:DisplayName>
+            <uap:SupportedFileTypes><uap:FileType>.pdf</uap:FileType></uap:SupportedFileTypes>
+            <desktop2:ThumbnailHandler Clsid="a7d45c38-963e-4f2d-9e6c-8a39c218d37b" />
+          </uap3:FileTypeAssociation>
+        </uap:Extension>
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:SurrogateServer AppId="a7d45c38-963e-4f2d-9e6c-8a39c218d37b" DisplayName="uwPDF PDF thumbnail provider">
+              <com:Class Id="a7d45c38-963e-4f2d-9e6c-8a39c218d37b" Path="uwPDF.ThumbnailProvider.dll" ThreadingModel="MTA" />
+            </com:SurrogateServer>
+          </com:ComServer>
+        </com:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities><rescap:Capability Name="runFullTrust" /></Capabilities>
+</Package>
