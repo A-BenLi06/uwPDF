@@ -24,11 +24,10 @@ namespace LitePdfViewer
                 QaZoomAssert(!fitPageToViewport && Math.Abs(DocumentScroller.ZoomFactor-1)<.005 && ZoomLabel.Text=="100%",
                     "Opening inherited whole-page fit instead of the readable 100% default");
                 var view=pageViews[0];
-                var expected=ComputeRenderTargetWidth(view);
-                for(var i=0;i<100 && (view.NeedsRender(expected) || !view.IsRendered);i++) await Task.Delay(40);
-                QaZoomAssert(view.IsRendered && !view.NeedsRender(expected),"Default preview was not refined to settled resolution");
+                await QaWaitForReadingRasterAsync(view);
+                var expected=QaRenderTargetWidth(view);
                 report.AppendLine("Default: zoom="+DocumentScroller.ZoomFactor+", DPI="+dpiScale+", raster="+view.RenderedWidth+", target="+expected+", pixels="+view.RenderedWidth*view.RenderedWidth*view.Aspect);
-                QaZoomAssert(view.RenderedWidth > Math.Min(768,view.LayoutWidth*dpiScale*DocumentScroller.ZoomFactor)+20,"Default resolution did not improve over the old initial preview");
+                QaZoomAssert(view.RenderedWidth > 768,"Default resolution did not improve over the old initial preview");
                 QaZoomAssert(view.RenderedWidth*view.RenderedWidth*view.Aspect <= RenderPixelBudget(view)+4000,"Default raster exceeded pixel budget");
                 await QaZoomBitmapAsync(MainChrome,folder,"default-sharp.png");
                 PdfPageRaster comparison=null;
@@ -40,7 +39,15 @@ namespace LitePdfViewer
                     await QaZoomBitmapAsync(MainChrome,folder,"default-preview-before.png");
                 }
                 finally { view.Image.Source=view.Source; if(comparison!=null) comparison.Dispose(); }
-                report.AppendLine("PASS: visible default raster supersampled, low-resolution first preview refined, allocation remains bounded; native control renderings captured.");
+                report.AppendLine("PASS: default viewport uses the display pixel size and refines the low-resolution preview within budget.");
+                foreach (var readingZoom in new[] { .8f, 1.25f, 1.5f, 1.0f, .8f })
+                {
+                    SetZoom(readingZoom, false);
+                    await QaWaitForReadingRasterAsync(view);
+                    report.AppendLine("Reading raster at " + (readingZoom * 100) + "%: " +
+                        view.Raster.PixelWidth + "x" + view.Raster.PixelHeight);
+                }
+                report.AppendLine("PASS: ordinary zoom-in and zoom-out replace resampled cached rasters.");
 
                 foreach(var previous in new[]{.64f,.91f})
                 {
@@ -56,10 +63,9 @@ namespace LitePdfViewer
 
                 // A 768-pixel startup image used to be kept at a 900-pixel
                 // settled target because the 30% refinement threshold missed it.
-                SetZoom((float)(900 / (view.LayoutWidth*dpiScale*PdfRasterQuality.VisibleScale)),false);
-                await Task.Delay(450); expected=ComputeRenderTargetWidth(view);
-                for(var i=0;i<100 && view.NeedsRender(expected);i++) await Task.Delay(40);
-                QaZoomAssert(view.RenderedWidth>=expected-1 && view.RenderedWidth>850,"Moderately sharper target retained its startup preview");
+                SetZoom((float)(900 / (view.LayoutWidth*dpiScale)),false);
+                await QaWaitForReadingRasterAsync(view);
+                QaZoomAssert(Math.Abs(view.RenderedWidth - 900) <= 1,"Moderately sharper target retained a differently sized raster.");
                 report.AppendLine("PASS: native settled 900-pixel target upgrades the former 768-pixel preview.");
 
                 // No XAML PointerPressed: native view changes emulate the event
@@ -141,7 +147,7 @@ namespace LitePdfViewer
 
                 var originalDpi=dpiScale; var originalZoom=DocumentScroller.ZoomFactor;
                 RefreshDisplayScale(originalDpi*1.5); await Task.Delay(900);
-                expected=ComputeRenderTargetWidth(view);
+                expected=QaRenderTargetWidth(view);
                 for(var i=0;i<100 && view.NeedsRender(expected);i++) await Task.Delay(40);
                 QaZoomAssert(!view.NeedsRender(expected) && Math.Abs(DocumentScroller.ZoomFactor-originalZoom)<.005,"DPI change failed to refine without changing zoom");
                 RefreshDisplayScale(originalDpi);
@@ -196,7 +202,7 @@ namespace LitePdfViewer
                     await QaWaitForZoomDetailAsync(inkView);
                     QaCheckZoomDetail(inkView, report, "Image-heavy page with ink at 400%");
                     var heavy400=Windows.System.MemoryManager.AppMemoryUsage;
-                    var overviewTarget = ComputeRenderTargetWidth(inkView);
+                    var overviewTarget = QaRenderTargetWidth(inkView);
                     report.AppendLine("Image-heavy 400% overview width: " + heavyOverviewBefore + " → " + inkView.RenderedWidth +
                         ", target=" + overviewTarget + ", cached bytes=" + cachedBitmapBytes +
                         ", retired bytes=" + retiredRasters.Bytes + ", budget=" + activeBitmapCacheBudget);
@@ -225,6 +231,27 @@ namespace LitePdfViewer
             await FileIO.WriteTextAsync(await folder.CreateFileAsync("report.txt",CreationCollisionOption.ReplaceExisting),report.ToString());
         }
 
+        private double QaRenderTargetWidth(PageView view)
+        {
+            bool matchesDisplay;
+            return ComputeRenderTargetWidth(view, out matchesDisplay);
+        }
+
+        private async Task QaWaitForReadingRasterAsync(PageView view)
+        {
+            for (var i = 0; i < 140; i++)
+            {
+                bool matchesDisplay;
+                var target = ComputeRenderTargetWidth(view, out matchesDisplay);
+                if (matchesDisplay && IsZoomSettled() && IsScrollSettled() && view.IsRendered &&
+                    !PdfRasterQuality.NeedsReadingRaster(view.Raster.PixelWidth, view.Raster.PixelHeight, target, view.Aspect))
+                    return;
+
+                await Task.Delay(50);
+            }
+            throw new TimeoutException("No display-sized reading raster at " + (DocumentScroller.ZoomFactor * 100) + "%.");
+        }
+
         private async Task QaWaitForZoomDetailAsync(PageView view)
         {
             for (var i = 0; i < 140; i++)
@@ -233,7 +260,7 @@ namespace LitePdfViewer
                 var density = DocumentScroller.ZoomFactor * dpiScale;
                 var budget = DetailAllocationBudget(view, visible);
                 var target = GetDetailPlan(view, visible, density, budget);
-                if (IsZoomSettled() && IsScrollSettled() && !view.NeedsRender(ComputeRenderTargetWidth(view)) &&
+                if (IsZoomSettled() && IsScrollSettled() && !view.NeedsRender(QaRenderTargetWidth(view)) &&
                     view.DetailRaster != null && view.DetailRaster.Bytes <= budget && !target.IsEmpty &&
                     view.DetailPlan.Covers(visible, density) && view.DetailPlan.Density >= target.Density * 0.98)
                 {

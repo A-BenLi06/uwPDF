@@ -66,3 +66,9 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 
 - The Windows stream renderer returned a 975×825 bitmap for a 780×660 size request on the 125% display. Convert the physical pixel target to DIPs before encoding and normalize the decoder output to the target when rounding or a display change leaves a difference.
 - Account for the decoded bitmap dimensions when retaining CPU and GPU copies. Add a regression for 125% scaling and a change in the stream renderer's device scale between planning and decoding.
+
+## 2026-12-04 14:47:44 +08:00 — Render ordinary zoom at the display pixel size
+
+- The previous 100% candidate used the same 1.5x overview as 1.0.16. Offscreen native renders showed a loss of thin-rule contrast when resampling that overview at reading sizes. Chrome also displays the same nominal zoom label at a different physical size, so compare real captures at matched geometry.
+- Draw visible pages at the physical display size through the usual fit and reading magnifications when they fit the existing raster budget. Replace both larger and smaller cached samples after the view settles so the final image does not depend on zoom direction. Retain the bounded overview and viewport detail model at high zoom.
+- Cover physical target selection, exact-size reuse, the budget guard, and repeated normal-scale zoom-in and zoom-out in the raster and instrumented zoom checks.

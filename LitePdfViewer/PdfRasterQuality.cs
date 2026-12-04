@@ -47,9 +47,10 @@ namespace LitePdfViewer
 
     internal static class PdfRasterQuality
     {
-        // A modest supersample sharpens small PDF text at fit/default zoom.
-        // Allocation remains subject to per-page and shared raster budgets.
-        public const double VisibleScale = 1.5;
+        public const double OverviewScale = 1.5;
+        // Cover fit/default zoom and the first two enlargement steps while
+        // reserving high zoom for the bounded overview and detail layers.
+        private const double MaximumReadingZoom = 1.6;
         private const int MaximumDetailDimension = 4096;
         private const double PixelRoundingTolerance = 0.0000001;
 
@@ -57,6 +58,21 @@ namespace LitePdfViewer
         {
             return !visible ? 768 : zoom > 1.25 ? 1024 : 2560;
         }
+        public static bool CanRenderReadingPage(double zoom, double deviceWidth, double aspect,
+            double widthLimit, double pixelBudget)
+        {
+            var width = Math.Max(1, Math.Round(deviceWidth));
+            var height = Math.Max(1, Math.Round(deviceWidth * aspect));
+            return zoom <= MaximumReadingZoom && width <= widthLimit &&
+                height <= MaximumDetailDimension && width * height <= pixelBudget;
+        }
+
+        public static bool NeedsReadingRaster(uint pixelWidth, uint pixelHeight, double deviceWidth, double aspect)
+        {
+            return Math.Abs(pixelWidth - Math.Max(1, Math.Round(deviceWidth))) > 1 ||
+                Math.Abs(pixelHeight - Math.Max(1, Math.Round(deviceWidth * aspect))) > 1;
+        }
+
         public static bool NeedsRefinement(double renderedWidth, double targetWidth)
         {
             return targetWidth - renderedWidth > Math.Max(8, targetWidth * 0.05);

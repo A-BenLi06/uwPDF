@@ -11,10 +11,9 @@ internal static class PdfRasterQualityTests
             Check(!PdfRasterQuality.NeedsRefinement(895,900),"Subpixel rounding queued repeated native renders");
             Check(!PdfRasterQuality.NeedsRefinement(1350,900),"Sharper cached image was needlessly downgraded");
             Check(!PdfRasterQuality.NeedsRefinement(95,100),"Tiny surfaces did not retain the pixel dead band");
-            Check(PdfRasterQuality.VisibleScale==1.5,"Visible text supersampling changed unexpectedly");
             Check(PdfRasterQuality.BaseWidthLimit(4,true)==1024,"400% overview grows behind the detail patch");
-            Check(PdfRasterQuality.BaseWidthLimit(1,true)==2560,"Default text supersampling was capped too early");
             Check(PdfRasterQuality.BaseWidthLimit(4,false)==768,"Speculative page gets high zoom allocation");
+            CheckReadingRaster();
             CheckVisiblePixelsBeforePadding();
             CheckConstrainedViewport();
             CheckCropAlignmentAndCoverage();
@@ -23,6 +22,25 @@ internal static class PdfRasterQualityTests
             return 0;
         }
         catch(Exception ex) { Console.Error.WriteLine(ex); return 1; }
+    }
+
+    private static void CheckReadingRaster()
+    {
+        const double letterAspect = 792.0 / 612;
+        Check(PdfRasterQuality.CanRenderReadingPage(.8, 612, letterAspect, 2560, 4000000) &&
+            PdfRasterQuality.CanRenderReadingPage(1.25, 956.25, letterAspect, 2560, 4000000) &&
+            PdfRasterQuality.CanRenderReadingPage(1.5625, 1195.3125, letterAspect, 2560, 4000000),
+            "Fit and the first two normal zoom steps should use physical raster sizes.");
+        Check(!PdfRasterQuality.CanRenderReadingPage(4, 780, 132.0 / 156, 2560, 4000000) &&
+            !PdfRasterQuality.CanRenderReadingPage(1, 765, letterAspect, 2560, 200000),
+            "High zoom or a tight budget incorrectly selected a full-page reading raster.");
+        Check(PdfRasterQuality.NeedsReadingRaster(1148, 1486, 765, letterAspect) &&
+            PdfRasterQuality.NeedsReadingRaster(612, 792, 765, letterAspect) &&
+            PdfRasterQuality.NeedsReadingRaster(765, 1000, 765, letterAspect),
+            "Retained oversized, undersized, or differently shaped rasters prevented a device-size redraw.");
+        Check(!PdfRasterQuality.NeedsReadingRaster(765, 990, 765, letterAspect) &&
+            !PdfRasterQuality.NeedsReadingRaster(765, 989, 765, letterAspect),
+            "Single-pixel rounding difference caused needless redraws.");
     }
 
     private static void CheckVisiblePixelsBeforePadding()

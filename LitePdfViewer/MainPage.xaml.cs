@@ -1062,11 +1062,18 @@ namespace LitePdfViewer
 
         private bool VisiblePageNeedsRefinement(PageView view)
         {
-            return PageResolutionNeedsWork(view, ComputeRenderTargetWidth(view));
+            bool matchesDisplay;
+            var target = ComputeRenderTargetWidth(view, out matchesDisplay);
+            return PageResolutionNeedsWork(view, target, matchesDisplay);
         }
 
-        private bool PageResolutionNeedsWork(PageView view, double target)
+        private bool PageResolutionNeedsWork(PageView view, double target, bool matchesDisplay)
         {
+            if (!view.IsRendered) return true;
+            // At reading zoom a larger or smaller cached raster both require
+            // filtering. Use one physical target from either zoom direction.
+            if (matchesDisplay)
+                return PdfRasterQuality.NeedsReadingRaster(view.Raster.PixelWidth, view.Raster.PixelHeight, target, view.Aspect);
             if (view.NeedsRender(target)) return true;
             // Entering detail mode bounds the visible overview allocation.
             if (view.RenderedWidth > target * 1.3 && DocumentScroller.ZoomFactor > 1.25) return true;
@@ -1081,27 +1088,34 @@ namespace LitePdfViewer
             return DateTime.UtcNow >= zoomSettledAt && pendingSliderZoom == null;
         }
 
-        private double ComputeDesiredRenderWidth(PageView view, double zoom)
+        private double ComputeRenderTargetWidth(PageView view, out bool matchesDisplay)
         {
-            var quality = !memoryConstrained && IsPageVisible(view.Index) ? PdfRasterQuality.VisibleScale : 1;
-            return view.LayoutWidth * dpiScale * zoom * quality;
-        }
-
-        private double ComputeRenderTargetWidth(PageView view)
-        {
-            // High zoom uses a bounded overview plus a viewport-sized detail
-            // patch. Never allocate a 400% full page behind that patch.
-            var zoom = Math.Min(1.0, DocumentScroller.ZoomFactor);
-            var target = ComputeDesiredRenderWidth(view, zoom);
-            target = Math.Min(target, PdfRasterQuality.BaseWidthLimit(DocumentScroller.ZoomFactor, IsPageVisible(view.Index)));
+            var zoom = DocumentScroller.ZoomFactor;
+            var visible = IsPageVisible(view.Index);
             var aspect = view.Aspect > 0 ? view.Aspect : 1.4142;
             var pixelBudget = RenderPixelBudget(view);
-            var pixelCap = Math.Sqrt(pixelBudget / aspect);
-            // A cheap first surface keeps a newly exposed page readable while
-            // scrolling; the existing surface remains until its upgrade arrives.
+            var atDisplaySize = view.LayoutWidth * dpiScale * zoom;
+            matchesDisplay = !memoryConstrained && visible &&
+                PdfRasterQuality.CanRenderReadingPage(zoom, atDisplaySize, aspect, MaxRenderWidth, pixelBudget);
+            double target;
+            if (matchesDisplay)
+            {
+                target = Math.Max(1, atDisplaySize);
+            }
+            else
+            {
+                // Keep the bounded overview for high zoom, constrained memory,
+                // and pages outside the viewport. Detail draws fill in as needed.
+                var quality = !memoryConstrained && visible ? PdfRasterQuality.OverviewScale : 1;
+                var overview = view.LayoutWidth * dpiScale * Math.Min(1.0, zoom) * quality;
+                var cap = Math.Min(MaxRenderWidth, Math.Sqrt(pixelBudget / aspect));
+                var widthLimit = PdfRasterQuality.BaseWidthLimit(zoom, visible);
+                target = Math.Max(1, Math.Min(cap, Math.Max(120, Math.Min(overview, widthLimit))));
+            }
+            // Keep the cheap first surface for newly exposed pages in motion.
             if ((!IsScrollSettled() || !IsZoomSettled()) && !view.IsRendered)
                 target = Math.Min(InteractivePagePreviewWidth, target);
-            return Math.Max(1, Math.Min(Math.Min(MaxRenderWidth, pixelCap), Math.Max(120, target)));
+            return target;
         }
 
         private async Task RenderPageCoreAsync(uint index, ulong token)
@@ -1127,9 +1141,10 @@ namespace LitePdfViewer
                 // A refinement may have waited behind geometry work while input
                 // restarted. Missing pages still render during the gesture.
                 if (view.IsRendered && (!IsScrollSettled() || !IsZoomSettled())) return;
-                var target = ComputeRenderTargetWidth(view);
+                bool matchesDisplay;
+                var target = ComputeRenderTargetWidth(view, out matchesDisplay);
                 var budgetAtStart = activeBitmapCacheBudget;
-                if (!PageResolutionNeedsWork(view, target))
+                if (!PageResolutionNeedsWork(view, target, matchesDisplay))
                 {
                     return;
                 }
@@ -1140,7 +1155,7 @@ namespace LitePdfViewer
                     if (ConfirmPageAspect(view, size.Width > 0 ? size.Height / size.Width : double.NaN))
                     {
                         RefreshPageGeometry(view);
-                        target = ComputeRenderTargetWidth(view);
+                        target = ComputeRenderTargetWidth(view, out matchesDisplay);
                     }
                     var options = BuildRenderOptions(page, view, target);
                     // Evict before allocating, rather than briefly retaining the
@@ -1163,6 +1178,13 @@ namespace LitePdfViewer
                     // worker was drawing its replacement. Do not swap refinements
                     // into an actively moving viewport.
                     if (view.IsRendered && (!IsScrollSettled() || !IsZoomSettled())) return;
+                    if (view.IsRendered && matchesDisplay)
+                    {
+                        bool stillMatchesDisplay;
+                        var currentTarget = ComputeRenderTargetWidth(view, out stillMatchesDisplay);
+                        if (!stillMatchesDisplay || PdfRasterQuality.NeedsReadingRaster(pending.PixelWidth,
+                            pending.PixelHeight, currentTarget, view.Aspect)) return;
+                    }
 
                     // Native pages retain only their GPU surface. The fallback
                     // retains CPU pixels as well and accounts for both allocations.
