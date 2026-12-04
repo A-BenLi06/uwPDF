@@ -20,14 +20,14 @@ namespace LitePdfViewer
             Suspending += OnSuspending;
             Resuming += (sender, args) =>
             {
-                var page = Window.Current.Content as MainPage;
+                var page = (Window.Current.Content as DocumentTabsHost)?.ActiveReader;
                 if (page != null) page.RecoverRenderSurfaces();
             };
             Windows.UI.Xaml.Media.CompositionTarget.SurfaceContentsLost += (sender, args) =>
             {
                 // Cached native surfaces can lose their pixels even when no draw
                 // is pending to report a device error. Regenerate them on notice.
-                var page = Window.Current.Content as MainPage;
+                var page = (Window.Current.Content as DocumentTabsHost)?.ActiveReader;
                 if (page != null) page.RecoverRenderSurfaces();
             };
         }
@@ -37,19 +37,13 @@ namespace LitePdfViewer
             EnsureWindow(e.Arguments);
         }
 
-        protected override void OnFileActivated(FileActivatedEventArgs e)
+        protected override async void OnFileActivated(FileActivatedEventArgs e)
         {
             EnsureWindow(null);
-
-            var page = Window.Current.Content as MainPage;
-            if (page != null && e.Files.Count > 0)
-            {
-                var file = e.Files[0] as Windows.Storage.StorageFile;
-                if (file != null)
-                {
-                    page.OpenActivatedFile(file);
-                }
-            }
+            var host = Window.Current.Content as DocumentTabsHost;
+            if (host == null) return;
+            foreach (var item in e.Files)
+                if (item is Windows.Storage.StorageFile) await host.OpenAsync((Windows.Storage.StorageFile)item);
         }
 
         protected override void OnActivated(IActivatedEventArgs args)
@@ -59,7 +53,7 @@ namespace LitePdfViewer
             if (args.Kind == ActivationKind.Protocol)
             {
                 var protocolArgs = args as ProtocolActivatedEventArgs;
-                var page = Window.Current.Content as MainPage;
+                var page = (Window.Current.Content as DocumentTabsHost)?.ActiveReader;
                 if (page != null && protocolArgs != null)
                 {
                     page.OpenLaunchArguments(protocolArgs.Uri.AbsoluteUri);
@@ -69,18 +63,18 @@ namespace LitePdfViewer
 
         private static void EnsureWindow(string launchArgs)
         {
-            var page = Window.Current.Content as MainPage;
-            if (page == null)
+            var host = Window.Current.Content as DocumentTabsHost;
+            if (host == null)
             {
-                page = new MainPage();
-                Window.Current.Content = page;
+                host = new DocumentTabsHost();
+                Window.Current.Content = host;
             }
 
             Window.Current.Activate();
 
             if (!string.IsNullOrWhiteSpace(launchArgs))
             {
-                page.OpenLaunchArguments(launchArgs);
+                host.ActiveReader.OpenLaunchArguments(launchArgs);
             }
         }
 
@@ -89,12 +83,8 @@ namespace LitePdfViewer
             var deferral = e.SuspendingOperation.GetDeferral();
             try
             {
-                var page = Window.Current.Content as MainPage;
-                if (page != null)
-                {
-                    page.ReleaseRetiredRenderSurfaces();
-                    await page.FlushDraftAsync();
-                }
+                var host = Window.Current.Content as DocumentTabsHost;
+                if (host != null) await host.FlushDraftsAsync();
             }
             finally { deferral.Complete(); }
         }

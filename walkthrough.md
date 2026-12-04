@@ -1,3 +1,8 @@
+## 2026-12-04 16:08:44 +08:00 — 1.0.23 document tabs
+
+- Host one reader session per PDF. Switch the active XAML reader while retaining annotations, page geometry, and an explicit scroller position. Suspend inactive render workers and detach view-level event handlers.
+- Reuse the existing Save, Don't Save, and Cancel flow before closing a document tab. Flush every session draft on app suspension and route repeated opens to the existing session.
+
 
 ## 2026-11-19 15:47:58 +08:00 — Website positioning and Microsoft Store controls
 
