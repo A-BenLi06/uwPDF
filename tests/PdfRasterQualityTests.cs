@@ -15,10 +15,86 @@ internal static class PdfRasterQualityTests
             Check(PdfRasterQuality.BaseWidthLimit(4,true)==1024,"400% overview grows behind the detail patch");
             Check(PdfRasterQuality.BaseWidthLimit(1,true)==2560,"Default text supersampling was capped too early");
             Check(PdfRasterQuality.BaseWidthLimit(4,false)==768,"Speculative page gets high zoom allocation");
-            Console.WriteLine("PASS: initial preview upgrades, device-pixel refinement tolerance, stable rounding and sharper-cache retention.");
+            CheckVisiblePixelsBeforePadding();
+            CheckConstrainedViewport();
+            CheckCropAlignmentAndCoverage();
+            Console.WriteLine("PASS: raster refinement, device-density viewport planning, budget and dimension limits, crop alignment and cached coverage.");
             return 0;
         }
         catch(Exception ex) { Console.Error.WriteLine(ex); return 1; }
     }
+
+    private static void CheckVisiblePixelsBeforePadding()
+    {
+        var visible = new PdfRasterRegion(400, 700, 2300, 1200);
+        var padded = new PdfRasterRegion(300, 600, 2500, 1400);
+        var required = PdfRasterQuality.PlanDetail(visible, padded, 5000, 6000, 1.6, 8000000);
+        Check(required.PixelWidth == 3680 && required.PixelHeight == 1920 && required.Density >= 1.6 - 0.000001,
+            "A near-4K viewport lost physical pixels to padding.");
+        Check(required.Region.X == visible.X && required.Region.Y == visible.Y && required.Covers(visible, 1.6),
+            "An oversized padded crop was kept or the visible area was clipped.");
+
+        var optional = PdfRasterQuality.PlanDetail(visible, padded, 5000, 6000, 1.6, 9000000);
+        Check(optional.PixelWidth == 4000 && optional.PixelHeight == 2240 && optional.Region.X == padded.X,
+            "Padding that fit at physical density was discarded.");
+        var incomplete = new PdfRasterRegion(1000, 700, 500, 300);
+        var complete = PdfRasterQuality.PlanDetail(visible, incomplete, 5000, 6000, 1.6, 9000000);
+        Check(complete.PixelWidth == required.PixelWidth && complete.Covers(visible, 1.6),
+            "An incomplete padded crop replaced a fully visible patch.");
+    }
+
+    private static void CheckConstrainedViewport()
+    {
+        var visible = new PdfRasterRegion(100, 100, 800, 600);
+        var padded = new PdfRasterRegion(0, 0, 1200, 900);
+        const long lowBudget = 400000;
+        var reduced = PdfRasterQuality.PlanDetail(visible, padded, 1300, 1500, 2, lowBudget);
+        var repeated = PdfRasterQuality.PlanDetail(visible, padded, 1300, 1500, 2, lowBudget);
+        var achievableDensity = Math.Sqrt(lowBudget / (visible.Width * visible.Height));
+        Check(reduced.Region.X == visible.X && reduced.Region.Y == visible.Y && reduced.Covers(visible, 2),
+            "A constrained patch abandoned part of the viewport or spent pixels outside it.");
+        Check((long)reduced.PixelWidth * reduced.PixelHeight <= lowBudget &&
+            reduced.Density <= achievableDensity && achievableDensity - reduced.Density < 1 / visible.Height,
+            "Budgeted sampling did not use the available pixels at a uniform scale.");
+        Check(repeated.PixelWidth == reduced.PixelWidth && repeated.PixelHeight == reduced.PixelHeight && repeated.Density == reduced.Density,
+            "An unchanged constrained viewport produced a different request.");
+
+        var wide = new PdfRasterRegion(0, 0, 8000, 2000);
+        var capped = PdfRasterQuality.PlanDetail(wide, wide, 8000, 2000, 1, 50000000);
+        Check(capped.PixelWidth == 4096 && capped.PixelHeight == 1024, "A bounded wide patch exceeded the surface limit or distorted the crop.");
+
+        var thin = new PdfRasterRegion(0, 0, 7000, 0.01);
+        var minimum = PdfRasterQuality.PlanDetail(thin, thin, 7000, 1, 2, 1);
+        Check(minimum.PixelWidth == 1 && minimum.PixelHeight == 1, "Minimum cropped dimensions escaped a tiny allocation budget.");
+    }
+
+    private static void CheckCropAlignmentAndCoverage()
+    {
+        var visible = new PdfRasterRegion(100.12, 70.29, 69.91, 99.92);
+        var aligned = PdfRasterQuality.PlanDetail(visible, visible, 595, 842, 2, 200000);
+        Check(aligned.Region.X == 100 && aligned.Region.Y == 70 && aligned.Region.Right == 170.5 && aligned.Region.Bottom == 170.5,
+            "Fractional cropping did not snap outward on the physical pixel grid.");
+        Check(aligned.PixelWidth == 141 && aligned.PixelHeight == 201 && aligned.Covers(visible, 2),
+            "Snapped crop sampled a different region or resolution.");
+        var withinOnePixel = new PdfRasterRegion(99.5, 70, 70, 100);
+        var beyondOnePixel = new PdfRasterRegion(99.49, 70, 70, 100);
+        Check(aligned.Covers(withinOnePixel, 2) && !aligned.Covers(beyondOnePixel, 2),
+            "Cached crop coverage did not honor the physical-pixel tolerance.");
+
+        // A sliver of an adjacent page receives only its clipped height, including its own last edge.
+        var adjacent = new PdfRasterRegion(-10, 789.75, 620, 20.5);
+        var edge = PdfRasterQuality.PlanDetail(adjacent, adjacent, 600, 800, 1.5, 20000);
+        Check(edge.Region.X == 0 && edge.Region.Right == 600 && edge.Region.Bottom == 800,
+            "The snapped crop extended into the adjacent page gap.");
+        Check(edge.PixelWidth == 900 && edge.PixelHeight == 16 && edge.Density >= 1.5 - 0.000001,
+            "An adjacent page sliver did not retain its own physical-pixel resolution.");
+
+        var outside = new PdfRasterRegion(0, 801, 600, 10);
+        Check(PdfRasterQuality.PlanDetail(outside, outside, 600, 800, 1.5, 20000).IsEmpty &&
+            PdfRasterQuality.PlanDetail(visible, visible, 600, 800, double.NaN, 20000).IsEmpty &&
+            PdfRasterQuality.PlanDetail(visible, visible, 600, 800, 1.5, 0).IsEmpty,
+            "A nonvisible crop or invalid sampling request produced an allocation.");
+    }
+
     private static void Check(bool condition,string message) { if(!condition) throw new Exception(message); }
 }

@@ -42,13 +42,21 @@ namespace LitePdfViewer
             {
                 view.RenderFailed = false;
                 view.DetailFailed = false;
+                view.DetailUsesSoftware = false;
             }
             foreach (var item in thumbnailItems.Values) item.RenderFailed = false;
         }
         private void AttachDetailLayer(PageView view)
         {
-            view.DetailLayer = new Canvas { IsHitTestVisible = false };
-            view.DetailImage = new Image { Stretch = Stretch.Fill, IsHitTestVisible = false };
+            // These coordinates describe a physical pixel grid after ScrollViewer zoom.
+            // Rounding before the zoom magnifies fractions into multiple screen pixels.
+            view.DetailLayer = new Canvas { IsHitTestVisible = false, UseLayoutRounding = false };
+            view.DetailImage = new Image
+            {
+                Stretch = Stretch.Fill,
+                IsHitTestVisible = false,
+                UseLayoutRounding = false
+            };
             view.DetailLayer.Children.Add(view.DetailImage);
             // Keep PDF detail below highlights, ink, and the selection overlay.
             view.Host.Children.Insert(1, view.DetailLayer);
@@ -60,52 +68,92 @@ namespace LitePdfViewer
             if (view.DetailLayer == null) return;
             view.DetailLayer.Width = view.LayoutWidth;
             view.DetailLayer.Height = view.LayoutHeight;
-            var region = view.DetailRegion;
-            view.DetailImage.Width = region.Width * view.LayoutWidth;
-            view.DetailImage.Height = region.Height * view.LayoutHeight;
-            Canvas.SetLeft(view.DetailImage, region.X * view.LayoutWidth);
-            Canvas.SetTop(view.DetailImage, region.Y * view.LayoutHeight);
+            var region = view.DetailPlan.Region;
+            view.DetailImage.Width = region.Width;
+            view.DetailImage.Height = region.Height;
+            Canvas.SetLeft(view.DetailImage, region.X);
+            Canvas.SetTop(view.DetailImage, region.Y);
             view.DetailImage.Source = view.DetailRaster == null ? null : view.DetailRaster.Source;
         }
 
-        private Rect VisiblePageRegion(PageView view, double padding)
+        private PdfRasterRegion VisiblePageRegion(PageView view, double padding)
         {
             var zoom = Math.Max(0.01, DocumentScroller.ZoomFactor);
-            var left = DocumentScroller.HorizontalOffset / zoom;
+            var left = DocumentScroller.HorizontalOffset / zoom - PageBorderThickness;
             var top = DocumentScroller.VerticalOffset / zoom - pageTops[(int)view.Index] - PageBorderThickness;
-            var width = DocumentScroller.ViewportWidth / zoom;
-            var height = DocumentScroller.ViewportHeight / zoom;
-            // Include a small runway so slow panning doesn't redraw each pixel.
+            var right = Math.Min(view.LayoutWidth, left + DocumentScroller.ViewportWidth / zoom + padding);
+            var bottom = Math.Min(view.LayoutHeight, top + DocumentScroller.ViewportHeight / zoom + padding);
             left = Math.Max(0, left - padding);
-            var right = Math.Min(view.LayoutWidth, DocumentScroller.HorizontalOffset / zoom + width + padding);
-            var bottom = Math.Min(view.LayoutHeight, top + height + padding);
             top = Math.Max(0, top - padding);
-            if (right <= left || bottom <= top) return new Rect();
-            return new Rect(left / view.LayoutWidth, top / view.LayoutHeight,
-                (right - left) / view.LayoutWidth, (bottom - top) / view.LayoutHeight);
+            return new PdfRasterRegion(left, top, Math.Max(0, right - left), Math.Max(0, bottom - top));
+        }
+
+        private long DetailAllocationBudget(PageView view, PdfRasterRegion visible)
+        {
+            int first, last;
+            GetVisiblePageRange(out first, out last);
+            var area = 0.0;
+            long overviewBytes = 0;
+            for (var i = first; i <= last && i < pageViews.Count; i++)
+            {
+                var page = pageViews[i];
+                var region = i == view.Index ? visible : VisiblePageRegion(page, 0);
+                area += region.Width * region.Height;
+                if (page.Raster != null) overviewBytes += page.Raster.Bytes;
+            }
+
+            if (area <= 0) return 0;
+            // Keep room for both the displayed patch and its replacement. Split
+            // that space by the area actually onscreen, including partial pages.
+            return (long)(Math.Max(0, activeBitmapCacheBudget - overviewBytes) *
+                0.5 * visible.Width * visible.Height / area);
+        }
+
+        private PdfRasterDetailPlan GetDetailPlan(PageView view, PdfRasterRegion visible, double density,
+            long allocationBytes)
+        {
+            // Use more of the pixel budget on the native path, which retains only
+            // a GPU surface. The software fallback is bounded independently.
+            var bytesPerPixel = view.Source is SurfaceImageSource && !view.DetailUsesSoftware ? 4 : 8;
+            var runway = Math.Min(256, Math.Max(96, DocumentScroller.ViewportHeight * 0.25));
+            var padded = VisiblePageRegion(view, runway / DocumentScroller.ZoomFactor);
+            return PdfRasterQuality.PlanDetail(visible, padded, view.LayoutWidth, view.LayoutHeight,
+                density, allocationBytes / bytesPerPixel);
         }
 
         private PageView FindNextDetailPage()
         {
             if (memoryConstrained || !IsScrollSettled() || !IsZoomSettled()) return null;
+            var density = DocumentScroller.ZoomFactor * dpiScale;
             int first, last;
             GetVisiblePageRange(out first, out last);
             for (var i = first; i <= last && i < pageViews.Count; i++)
             {
                 var view = pageViews[i];
-                var scale = ComputeDesiredRenderWidth(view, DocumentScroller.ZoomFactor);
-                if (!PdfRasterQuality.NeedsRefinement(view.RenderedWidth, scale))
+                if (!view.IsRendered || !view.IsRealized) continue;
+                if (view.RenderedWidth >= density * view.LayoutWidth - 1)
                 {
                     ReleasePageDetail(view);
                     continue;
                 }
-                if (!view.IsRendered || !view.IsRealized || view.DetailFailed) continue;
-                var region = VisiblePageRegion(view, 0);
-                if (region.Width <= 0 || region.Height <= 0) continue;
-                var old = view.DetailRegion;
-                if (view.DetailRaster == null || scale > view.DetailScale * 1.2 ||
-                    region.X < old.X - 0.001 || region.Y < old.Y - 0.001 ||
-                    region.Right > old.Right + 0.001 || region.Bottom > old.Bottom + 0.001) return view;
+
+                if (view.DetailFailed) continue;
+                var visible = VisiblePageRegion(view, 0);
+                if (visible.IsEmpty) continue;
+                var budget = DetailAllocationBudget(view, visible);
+                var plan = GetDetailPlan(view, visible, density, budget);
+                if (plan.IsEmpty || plan.Density <= view.RenderedWidth / view.LayoutWidth)
+                {
+                    ReleasePageDetail(view);
+                    continue;
+                }
+
+                var previous = view.DetailPlan;
+                // Compare the actual scale of the cached crop with achievable
+                // resolution. Budget recovery and modest DPI/zoom changes refine it.
+                if (view.DetailRaster == null || view.DetailRaster.Bytes > budget ||
+                    !previous.Covers(visible, density) || previous.Density < plan.Density * 0.98)
+                    return view;
             }
             return null;
         }
@@ -118,45 +166,47 @@ namespace LitePdfViewer
             {
                 if (memoryConstrained || !PageStillWanted(view.Index, token) || !view.IsRealized ||
                     !IsScrollSettled() || !IsZoomSettled()) return;
-                // A quarter-viewport runway avoids redrawing for every small
-                // settled scroll, while its allocation still obeys the pixel cap.
-                var runway = Math.Min(256, Math.Max(96, DocumentScroller.ViewportHeight * 0.25));
-                var region = VisiblePageRegion(view, runway / DocumentScroller.ZoomFactor);
-                if (region.Width <= 0 || region.Height <= 0) return;
-                var scale = ComputeDesiredRenderWidth(view, DocumentScroller.ZoomFactor);
-                var width = scale * region.Width;
-                var height = scale * view.Aspect * region.Height;
-                int first, last;
-                GetVisiblePageRange(out first, out last);
-                // Reserve a bounded portion for detail; account for the fallback's
-                // CPU and GPU copies as well. No full-page 400%-scale allocation.
-                var maxPixels = Math.Min(2000000, activeBitmapCacheBudget / 8.0 * 0.25 / Math.Max(1, last - first + 1));
-                var shrink = Math.Min(1, Math.Sqrt(maxPixels / (width * height)));
-                TrimBitmapCache(view, view.BitmapBytes + (long)(width * shrink) * (long)(height * shrink) * 8);
+                var visible = VisiblePageRegion(view, 0);
+                if (visible.IsEmpty) return;
+                var density = DocumentScroller.ZoomFactor * dpiScale;
+                var layoutWidth = view.LayoutWidth;
+                var layoutHeight = view.LayoutHeight;
+                var budget = DetailAllocationBudget(view, visible);
+                var plan = GetDetailPlan(view, visible, density, budget);
+                if (plan.IsEmpty || plan.Density <= view.RenderedWidth / layoutWidth) return;
+                var region = plan.Region;
+                var reserve = Math.Min(budget, (long)plan.PixelWidth * plan.PixelHeight * 8);
+                TrimBitmapCache(view, view.BitmapBytes + reserve);
                 using (var page = document.GetPage(view.Index))
                 {
                     var size = page.Size;
-                    var source = new Rect(region.X * size.Width, region.Y * size.Height,
-                        region.Width * size.Width, region.Height * size.Height);
-                    pending = await rasterBackend.RenderAsync(page, (uint)Math.Max(1, width * shrink),
-                        (uint)Math.Max(1, height * shrink), source);
+                    var xScale = size.Width / layoutWidth;
+                    var yScale = size.Height / layoutHeight;
+                    var source = new Rect(region.X * xScale, region.Y * yScale,
+                        region.Width * xScale, region.Height * yScale);
+                    pending = await rasterBackend.RenderAsync(page, plan.PixelWidth, plan.PixelHeight, source,
+                        Math.Max(1, budget / 8));
                 }
                 if (memoryConstrained || !PageStillWanted(view.Index, token) || !view.IsRealized ||
-                    !IsScrollSettled() || !IsZoomSettled()) return;
-                var bytes = view.BitmapBytes - (view.DetailRaster == null ? 0 : view.DetailRaster.Bytes) + pending.Bytes;
+                    !IsScrollSettled() || !IsZoomSettled() ||
+                    Math.Abs(density - DocumentScroller.ZoomFactor * dpiScale) > 0.001 ||
+                    layoutWidth != view.LayoutWidth || layoutHeight != view.LayoutHeight) return;
+
+                var currentVisible = VisiblePageRegion(view, 0);
+                if (!plan.Covers(currentVisible, density) ||
+                    pending.Bytes > DetailAllocationBudget(view, currentVisible)) return;
+
+                view.DetailUsesSoftware = !(pending.Source is SurfaceImageSource);
+                var rendered = new PdfRasterDetailPlan(region, pending.PixelWidth, pending.PixelHeight);
+                if (rendered.Density <= view.RenderedWidth / layoutWidth) return;
                 var previousRaster = view.DetailRaster;
-                // Count the old patch until its presentation grace period ends.
-                TrimBitmapCache(view, bytes + (previousRaster == null ? 0 : previousRaster.Bytes));
                 var previousBytes = previousRaster == null ? 0 : previousRaster.Bytes;
-                view.BitmapBytes -= previousBytes;
-                cachedBitmapBytes -= previousBytes;
+                // The old crop counts until its presentation grace period ends.
+                TrimBitmapCache(view, view.BitmapBytes + pending.Bytes);
                 view.DetailRaster = pending;
-                view.DetailRegion = region;
-                // Store the requested scale to avoid repeatedly refining a patch
-                // whose resolution was deliberately capped by the pixel budget.
-                view.DetailScale = scale;
-                view.BitmapBytes += pending.Bytes;
-                cachedBitmapBytes += pending.Bytes;
+                view.DetailPlan = rendered;
+                view.BitmapBytes += pending.Bytes - previousBytes;
+                cachedBitmapBytes += pending.Bytes - previousBytes;
                 pending = null;
                 UpdateDetailLayer(view);
                 RetireRaster(previousRaster, true);
@@ -176,8 +226,7 @@ namespace LitePdfViewer
             view.BitmapBytes -= view.DetailRaster.Bytes;
             view.DetailRaster.Dispose();
             view.DetailRaster = null;
-            view.DetailRegion = new Rect();
-            view.DetailScale = 0;
+            view.DetailPlan = new PdfRasterDetailPlan();
         }
 
         private void WakeRenderer()

@@ -859,6 +859,7 @@ namespace LitePdfViewer
             view.InkLayer.Width = view.LayoutWidth;
             view.InkLayer.Height = view.LayoutHeight;
             RedrawTextLayers(view);
+            ReleasePageDetail(view);
             UpdateDetailLayer(view);
         }
 
@@ -1167,15 +1168,16 @@ namespace LitePdfViewer
                     // retains CPU pixels as well and accounts for both allocations.
                     var bytes = pending.Bytes;
                     var previousRaster = view.Raster;
-                    TrimBitmapCache(view, bytes + (view.IsRealized && previousRaster != null ? previousRaster.Bytes : 0));
-                    // Attach the replacement without an intermediate null Source.
+                    var detailBytes = view.DetailRaster == null ? 0 : view.DetailRaster.Bytes;
+                    var retainedBytes = detailBytes + (view.IsRealized && previousRaster != null ? previousRaster.Bytes : 0);
+                    TrimBitmapCache(view, bytes + retainedBytes);
+                    // Attach the overview without interrupting the existing detail crop.
                     if (view.Image != null) view.Image.Source = pending.Source;
-                    ReleasePageDetail(view);
                     cachedBitmapBytes -= view.BitmapBytes;
                     view.Raster = pending;
                     pending = null;
-                    view.BitmapBytes = bytes;
-                    cachedBitmapBytes += bytes;
+                    view.BitmapBytes = bytes + detailBytes;
+                    cachedBitmapBytes += view.BitmapBytes;
                     cachedPages.Add((int)view.Index);
                     RetireRaster(previousRaster, view.IsRealized);
 
@@ -2755,8 +2757,8 @@ namespace LitePdfViewer
             public PdfPageRaster DetailRaster { get; set; }
             public Canvas DetailLayer { get; set; }
             public Image DetailImage { get; set; }
-            public Rect DetailRegion { get; set; }
-            public double DetailScale { get; set; }
+            public PdfRasterDetailPlan DetailPlan { get; set; }
+            public bool DetailUsesSoftware { get; set; }
             public bool DetailFailed { get; set; }
             public InkCanvas InkLayer { get; set; }
             public double LayoutWidth { get; set; }

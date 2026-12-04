@@ -20,6 +20,7 @@ namespace LitePdfViewer
         public ImageSource Source;
         public SoftwareBitmap Pixels;
         public long Bytes;
+        public uint PixelWidth, PixelHeight;
         public void Dispose()
         {
             ReleaseSource(Source);
@@ -49,7 +50,8 @@ namespace LitePdfViewer
         public event Action DeviceLost;
         internal long RenderRequestCount { get; private set; }
         public void ResetDevice() { renderer = null; nativeUnavailable = false; deviceGeneration++; }
-        public async Task<PdfPageRaster> RenderAsync(PdfPage page, uint width, uint height, Rect sourceRect)
+        public async Task<PdfPageRaster> RenderAsync(PdfPage page, uint width, uint height, Rect sourceRect,
+            long maxSoftwarePixels = long.MaxValue)
         {
             RenderRequestCount++;
             SurfaceImageSource surface = null;
@@ -79,7 +81,10 @@ namespace LitePdfViewer
                     }
                     if (generation != deviceGeneration) throw new OperationCanceledException("PDF device was reset during rendering.");
                     Debug.WriteLine("PDF surface: " + width + "x" + height + " " + timer.ElapsedMilliseconds + "ms");
-                    return new PdfPageRaster { Source = surface, Bytes = (long)width * height * 4 };
+                    return new PdfPageRaster
+                    {
+                        Source = surface, Bytes = (long)width * height * 4, PixelWidth = width, PixelHeight = height
+                    };
                 }
                 catch (OperationCanceledException)
                 {
@@ -116,6 +121,14 @@ namespace LitePdfViewer
             }
 
             generation = deviceGeneration;
+            // A software bitmap retains CPU pixels and a GPU copy. Bound it
+            // before allocating either copy when a native detail draw fails.
+            if ((long)width * height > maxSoftwarePixels)
+            {
+                var scale = Math.Sqrt(maxSoftwarePixels / ((double)width * height));
+                width = (uint)Math.Max(1, Math.Min(maxSoftwarePixels, Math.Floor(width * scale)));
+                height = (uint)Math.Max(1, Math.Min(maxSoftwarePixels / width, Math.Floor(height * scale)));
+            }
             SoftwareBitmap pixels = null;
             SoftwareBitmapSource source = null;
             try
@@ -134,7 +147,11 @@ namespace LitePdfViewer
                     source = new SoftwareBitmapSource();
                     await source.SetBitmapAsync(pixels);
                     if (generation != deviceGeneration) throw new OperationCanceledException("PDF device was reset during rendering.");
-                    return new PdfPageRaster { Source = source, Pixels = pixels, Bytes = (long)width * height * 8 };
+                    return new PdfPageRaster
+                    {
+                        Source = source, Pixels = pixels, Bytes = (long)width * height * 8,
+                        PixelWidth = width, PixelHeight = height
+                    };
                 }
             }
             catch

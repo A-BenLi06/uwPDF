@@ -44,3 +44,10 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 ## 2026-12-04 13:49:15 +08:00 — Align thumbnail layers in short documents
 
 - The short-document smoke test exposed an extra paper silhouette above the first thumbnail when the native scroller centered the rows. Set the height on the shared extent so both canvases receive the same placement in short and long documents. The viewport regression now checks which element owns that height.
+
+## 2026-12-04 14:05:26 +08:00 — Prioritize visible raster density for 1.0.17.0
+
+- Replace the fixed detail pixel limit with a visible crop planned in device pixels. Include padding only when it fits at the requested density, and share the existing cache budget by actual visible page area. Round interior crop boundaries on the pixel grid.
+- Track achieved patch density and coverage so resizing, DPI changes, small zoom adjustments, and budget recovery refine the visible crop when needed. Keep the overview and the existing detail crop attached while work runs, and discard a stale completion.
+- Cap the software fallback before allocation to account for its CPU and GPU copies. Preserve the native renderer, document coordinates, and the existing 64 MiB maximum raster cache policy.
+- Add raster budget, rounding, clipped-page and fallback checks. Bump both package manifests and add 1.0.17.0 release notes.

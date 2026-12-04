@@ -32,9 +32,19 @@ class PdfRasterBackendTests
         for (var i = 0; i < 8; i++)
             using (var raster = await Render(backend)) Require(raster.Source is SoftwareBitmapSource, "Setup rejection lost the bitmap fallback.");
         Require(RasterBackendStubs.FactoryCalls == 1 && RasterBackendStubs.FallbackCalls == 8, "Rejected device setup was repeated for every page.");
+        using (var raster = await backend.RenderAsync(new PdfPage(), 100, 200, new Windows.Foundation.Rect(), 5000))
+        {
+            Require(raster.PixelWidth == 50 && raster.PixelHeight == 100 && raster.Bytes == 40000,
+                "Software detail exceeded its own pixel budget or reported the wrong density.");
+        }
         backend.ResetDevice(); RasterBackendStubs.Factory = null;
         await ExpectNative(backend);
         Require(RasterBackendStubs.FactoryCalls == 2, "Explicit recovery did not retry setup.");
+        using (var raster = await backend.RenderAsync(new PdfPage(), 100, 200, new Windows.Foundation.Rect(), 5000))
+        {
+            Require(raster.Source is SurfaceImageSource && raster.PixelWidth == 100 && raster.PixelHeight == 200,
+                "The software detail limit reduced the native output.");
+        }
 
         RasterBackendStubs.Reset(); backend = new PdfRasterBackend();
         RasterBackendStubs.Surface = () => { throw new RasterBackendStubs.NativeError(Rejected); };

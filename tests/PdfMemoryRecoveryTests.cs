@@ -63,7 +63,7 @@ namespace LitePdfViewer
             public int Index;
             public bool RenderFailed { get; set; }
             public bool IsRendered { get; set; }
-            public bool DetailFailed, TextFailed = true, IsRealized, Dirty, IsLoadingInk, InkLoaded = true, HighlightsLoaded = true, NeedsRefinement;
+            public bool DetailFailed, DetailUsesSoftware, TextFailed = true, IsRealized, Dirty, IsLoadingInk, InkLoaded = true, HighlightsLoaded = true, NeedsRefinement;
             public long BitmapBytes;
             public Raster Raster, DetailRaster;
             public Strokes Strokes = new Strokes();
