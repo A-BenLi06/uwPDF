@@ -265,22 +265,12 @@ namespace LitePdfViewer
             if (file != null) await OpenDocumentRequestAsync(file);
         }
 
-        private async Task OpenDocumentRequestAsync(StorageFile file)
-        {
-            if (OpenInDocumentTab != null)
-            {
-                await OpenInDocumentTab(file);
-                return;
-            }
-            if (await ConfirmDocumentChangeAsync()) await LoadDocumentAsync(file);
-        }
-
         private async Task<bool> ConfirmDocumentChangeAsync()
         {
             if (!HasUnsavedChanges()) return true;
             var token = activeRenderToken;
             var result = await PromptSaveUnsavedChangesAsync();
-            if (token != activeRenderToken || result == SavePromptResult.Cancel) return false;
+            if (readerWindowClosed || token != activeRenderToken || result == SavePromptResult.Cancel) return false;
             if (result == SavePromptResult.Save) return await SaveCurrentAnnotationsWithFeedbackAsync();
 
             try { await DiscardDraftAsync(); }
@@ -938,7 +928,7 @@ namespace LitePdfViewer
                 {
                     return;
                 }
-                if (!documentTabActive || !Window.Current.Visible)
+                if (!Window.Current.Visible)
                 {
                     await WaitForRenderWorkAsync();
                     continue;
@@ -1933,7 +1923,6 @@ namespace LitePdfViewer
             }
 
             TryApplyInitialView();
-            RestoreDocumentTabView();
 
             RestoreLayoutAnchor();
             UpdateSearchFocus();
@@ -2034,7 +2023,6 @@ namespace LitePdfViewer
             }
 
             lastDirtyShown = dirty;
-            TabDirtyChanged?.Invoke(this, EventArgs.Empty);
 
             if (SaveButton != null)
             {

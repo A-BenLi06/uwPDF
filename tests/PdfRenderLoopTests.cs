@@ -20,7 +20,6 @@ namespace LitePdfViewer
         readonly List<PageView> pageViews = new List<PageView> { new PageView() };
         object document = new object();
         ulong activeRenderToken = 1;
-        bool documentTabActive = true;
         DateTime thumbnailSettledAt = DateTime.MinValue;
         TaskCompletionSource<bool> wake;
         public bool ScrollSettled = true, ZoomSettled, MissingPage, ThumbnailPending = true, TextPending = true;

@@ -161,13 +161,13 @@ namespace LitePdfViewer
 
         private async Task ApplyPreviewWindowSizeAsync(ulong token, bool hasIntrinsicSize)
         {
-            if (token != activeRenderToken || userSized || !documentTabActive || !TabAllowsWindowResize) return;
+            if (token != activeRenderToken || userSized) return;
             // A manual resize while the work-area query is pending must win.
             previewSizeInitialized = true;
             try
             {
                 var workArea = await ReadWorkAreaAsync();
-                if (token != activeRenderToken || userSized || !documentTabActive || !TabAllowsWindowResize) return;
+                if (token != activeRenderToken || userSized) return;
                 var size = PreviewSizing.Calculate(hasIntrinsicSize ? firstPageSize.Width : 0,
                     hasIntrinsicSize ? firstPageSize.Height : 0, thumbsRequested, workArea.Width, workArea.Height);
                 applyingPreviewSizeToken = token;

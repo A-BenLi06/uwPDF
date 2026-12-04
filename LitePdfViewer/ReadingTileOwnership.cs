@@ -7,34 +7,22 @@ namespace LitePdfViewer
     internal sealed class ReadingTileOwnership
     {
         private readonly object ownerGate = new object();
-        private object activeWindow;
         private object activeReader;
         private long generation;
 
         internal SemaphoreSlim UpdateGate { get; } = new SemaphoreSlim(1, 1);
 
-        internal bool ActivateWindow(object window, object reader)
+        internal bool ActivateWindow(object reader)
         {
             lock (ownerGate)
-            {
-                activeWindow = window;
                 return SetReader(reader);
-            }
         }
 
-        internal bool SelectReader(object window, object reader)
-        {
-            lock (ownerGate)
-                return ReferenceEquals(window, activeWindow) && SetReader(reader);
-        }
-
-        internal void CloseWindow(object window)
+        internal void CloseWindow(object reader)
         {
             lock (ownerGate)
             {
-                if (!ReferenceEquals(window, activeWindow)) return;
-                activeWindow = null;
-                SetReader(null);
+                if (ReferenceEquals(reader, activeReader)) SetReader(null);
             }
         }
 

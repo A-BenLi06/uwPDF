@@ -218,3 +218,10 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 ## 2026-12-04 17:08:28 +08:00 — Keep reader QA launch hooks compatible with the session host
 
 - Update the isolated draft, editing, theme, and zoom launch scripts to match the integrated app's null-safe launch routing. Return the existing tab host from each injected QA path, the same return type as normal launch startup.
+
+## 2026-12-04 17:17:31 +08:00 — Restore one PDF per reader window
+
+- Remove the document tab host and its UI resources. Each Windows view owns one PDF reader. Keep the separate-window command and open additional PDFs from a multi-file activation in their own windows.
+- Use the same replacement transaction for the picker, file activation, and pinned PDFs. Check the document lease and honor the annotation save prompt before changing files. Flush drafts when a window closes or the app suspends.
+- Ignore pending prompt results after a view closes, and reject queued open requests once a secondary window finishes writing its draft for close.
+- Keep the primary Live Tile tied to the last activated window and reject stale updates. Update the isolated reader launch hooks and focused tile tests for the single-reader window.
