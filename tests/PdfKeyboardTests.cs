@@ -3,11 +3,12 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Windows.System;
 using Windows.UI.Xaml;
+using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Input;
 
 namespace Windows.System
 {
-    public enum VirtualKey { Menu=18, Control=17, F=70, O=79, P=80, S=83, C=67, A=65,
+    public enum VirtualKey { Menu=18, Control=17, Shift=16, Enter=13, F=70, O=79, P=80, S=83, C=67, A=65,
         Escape=27, Space=32, PageDown=34, Right=39, Down=40, Back=8, PageUp=33,
         Left=37, Up=38, Home=36, End=35, Add=107, Subtract=109, Number0=48, NumberPad0=96 }
 }
@@ -16,9 +17,9 @@ namespace Windows.UI.Core
     [Flags] public enum CoreVirtualKeyStates { None=0, Down=1 }
     public sealed class CoreWindow
     {
-        public bool Alt, Control;
+        public bool Alt, Control, Shift;
         public CoreVirtualKeyStates GetKeyState(VirtualKey key)
-        { return (key==VirtualKey.Menu ? Alt : key==VirtualKey.Control && Control) ? CoreVirtualKeyStates.Down : CoreVirtualKeyStates.None; }
+        { return (key==VirtualKey.Menu ? Alt : key==VirtualKey.Control ? Control : key==VirtualKey.Shift && Shift) ? CoreVirtualKeyStates.Down : CoreVirtualKeyStates.None; }
     }
 }
 namespace Windows.UI.Xaml
@@ -47,13 +48,37 @@ namespace LitePdfViewer
         private enum InkTool { None }
         private InkTool currentInkTool;
         public int Navigations, Searches, Saves, Opens, Prints, Copies, Selections, Fits, Zooms;
+        private bool searchTextComposing;
+        public readonly List<bool> MatchDirections = new List<bool>();
+        public int SearchCloses;
         public uint Page { get { return pageIndex; } }
         public bool Send(VirtualKey key, bool alt=false, bool control=false, object original=null, bool alreadyHandled=false)
         {
             Window.Current.CoreWindow.Alt=alt; Window.Current.CoreWindow.Control=control;
+            Window.Current.CoreWindow.Shift=false;
             var e=new KeyRoutedEventArgs { Key=key, OriginalSource=original, Handled=alreadyHandled };
             Page_KeyDown(this,e); return e.Handled;
         }
+        public bool SendSearch(VirtualKey key, bool alt=false, bool control=false, bool shift=false,
+            bool composing=false, bool alreadyHandled=false)
+        {
+            Window.Current.CoreWindow.Alt=alt;
+            Window.Current.CoreWindow.Control=control;
+            Window.Current.CoreWindow.Shift=shift;
+            searchTextComposing=composing;
+            var e=new KeyRoutedEventArgs { Key=key, OriginalSource=new TextBox(), Handled=alreadyHandled };
+            SearchTextBox_KeyDown(e.OriginalSource,e);
+            Page_KeyDown(this,e);
+            return e.Handled;
+        }
+
+        private Task FindTextAsync(bool forward, bool restart)
+        {
+            if (restart) throw new InvalidOperationException("A match shortcut restarted search.");
+            MatchDirections.Add(forward);
+            return Task.FromResult(true);
+        }
+        private void ResetSearch() { SearchCloses++; }
         public void SelectText() { selectedTextPage=new object(); }
         private bool HasUnsavedChanges() { return false; }
         private void ShowSearch() { Searches++; }
@@ -99,7 +124,25 @@ internal static class PdfKeyboardTests
             Check(!page.Send(VirtualKey.Space,original:new Windows.UI.Xaml.Controls.TextBox()) && page.Page==0,"TextBox Space escaped into page navigation");
             page.SelectText(); Check(page.Send(VirtualKey.C,control:true) && page.Copies==1,"Ctrl+C stopped copying selected text");
             Check(!page.Send(VirtualKey.C,alt:true,control:true) && page.Copies==1,"Ctrl+Alt+C copied selection unexpectedly");
-            Console.WriteLine("PASS: actual keyboard handler leaves Alt shortcuts to the system and retains reader/text shortcuts"); return 0;
+            Check(page.SendSearch(VirtualKey.Up, alreadyHandled:true) && page.MatchDirections.Count==1 &&
+                !page.MatchDirections[0] && page.Page==0, "Search Up did not request the previous match");
+            Check(page.SendSearch(VirtualKey.Down) && page.MatchDirections.Count==2 &&
+                page.MatchDirections[1] && page.Page==0, "Search Down did not request the next match");
+            Check(page.SendSearch(VirtualKey.Enter) && page.MatchDirections.Count==3 &&
+                page.MatchDirections[2], "Search Enter stopped requesting the next match");
+            Check(page.SendSearch(VirtualKey.Enter,shift:true) && page.MatchDirections.Count==4 &&
+                !page.MatchDirections[3], "Search Shift+Enter stopped requesting the previous match");
+            Check(!page.SendSearch(VirtualKey.Left) && !page.SendSearch(VirtualKey.Right) &&
+                !page.SendSearch(VirtualKey.Up,shift:true) && !page.SendSearch(VirtualKey.Down,control:true) &&
+                !page.SendSearch(VirtualKey.Up,alt:true) && !page.SendSearch(VirtualKey.Down,composing:true) &&
+                !page.SendSearch(VirtualKey.Enter,composing:true) && page.MatchDirections.Count==4 && page.Page==0,
+                "Search intercepted caret movement, a modified arrow or an IME key");
+            Check(page.SendSearch(VirtualKey.Escape) && page.SearchCloses==1, "Search Escape stopped closing the panel");
+            Check(page.Send(VirtualKey.Down) && page.Page==1 &&
+                page.Send(VirtualKey.Up) && page.Page==0 && page.MatchDirections.Count==4,
+                "Reader arrows stopped changing pages");
+            Console.WriteLine("PASS: search arrows and Enter navigate matches, text input retains caret and IME keys, and reader shortcuts remain available");
+            return 0;
         }
         catch(Exception error) { Console.Error.WriteLine(error.Message); return 1; }
     }
