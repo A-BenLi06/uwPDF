@@ -72,3 +72,9 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 - The previous 100% candidate used the same 1.5x overview as 1.0.16. Offscreen native renders showed a loss of thin-rule contrast when resampling that overview at reading sizes. Chrome also displays the same nominal zoom label at a different physical size, so compare real captures at matched geometry.
 - Draw visible pages at the physical display size through the usual fit and reading magnifications when they fit the existing raster budget. Replace both larger and smaller cached samples after the view settles so the final image does not depend on zoom direction. Retain the bounded overview and viewport detail model at high zoom.
 - Cover physical target selection, exact-size reuse, the budget guard, and repeated normal-scale zoom-in and zoom-out in the raster and instrumented zoom checks.
+
+## 2026-12-04 14:53:49 +08:00 — Align reading detail with the screen pixel grid
+
+- The first device-sized reading build improved thin strokes at 100%. Its 125% replay still looked soft because native zoom places the page and its image at fractional physical pixels. Keep the full-page raster as a continuous underlay and express the sharper crop on the actual device grid.
+- Use the realized page's position in the root visual to align both crop boundaries without moving PDF geometry, notes, or ink. Keep fractional page edges within the source bounds. Reuse the crop through whole-pixel movement and redraw it after a change in subpixel phase or raster density.
+- Check fractional origins, alignment after zoom and panning, and reading raster limits alongside the existing high-zoom tests.

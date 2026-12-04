@@ -58,12 +58,14 @@ namespace LitePdfViewer
         {
             return !visible ? 768 : zoom > 1.25 ? 1024 : 2560;
         }
+        public static bool IsReadingZoom(double zoom) { return zoom <= MaximumReadingZoom; }
+
         public static bool CanRenderReadingPage(double zoom, double deviceWidth, double aspect,
             double widthLimit, double pixelBudget)
         {
             var width = Math.Max(1, Math.Round(deviceWidth));
             var height = Math.Max(1, Math.Round(deviceWidth * aspect));
-            return zoom <= MaximumReadingZoom && width <= widthLimit &&
+            return IsReadingZoom(zoom) && width <= widthLimit &&
                 height <= MaximumDetailDimension && width * height <= pixelBudget;
         }
 
@@ -112,6 +114,51 @@ namespace LitePdfViewer
             pixelWidth = (uint)Math.Min(pixelWidth, maxPixels);
             pixelHeight = (uint)Math.Min(pixelHeight, maxPixels / pixelWidth);
             return new PdfRasterDetailPlan(visible, pixelWidth, pixelHeight);
+        }
+
+        public static PdfRasterDetailPlan PlanReadingDetail(PdfRasterRegion visible, PdfRasterRegion preferred,
+            double pageWidth, double pageHeight, double density, long maxPixels, double originX, double originY)
+        {
+            var snappedVisible = AlignToDeviceGrid(visible, pageWidth, pageHeight, density, originX, originY);
+            if (snappedVisible.IsEmpty) return default(PdfRasterDetailPlan);
+            var snappedPreferred = AlignToDeviceGrid(preferred, pageWidth, pageHeight, density, originX, originY);
+            PdfRasterDetailPlan plan;
+            if (snappedPreferred.Covers(snappedVisible, 0.000001) &&
+                TryFullDetail(snappedPreferred, density, maxPixels, out plan)) return plan;
+            return TryFullDetail(snappedVisible, density, maxPixels, out plan) ? plan : default(PdfRasterDetailPlan);
+        }
+
+        public static bool MatchesDeviceGrid(PdfRasterDetailPlan plan, double density, double originX, double originY)
+        {
+            const double tolerance = 0.05;
+            var x = originX + plan.Region.X * density;
+            var y = originY + plan.Region.Y * density;
+            return !plan.IsEmpty && Math.Abs(plan.PixelWidth - plan.Region.Width * density) <= tolerance &&
+                Math.Abs(plan.PixelHeight - plan.Region.Height * density) <= tolerance &&
+                Math.Abs(x - Math.Round(x)) <= tolerance && Math.Abs(y - Math.Round(y)) <= tolerance;
+        }
+
+        private static PdfRasterRegion AlignToDeviceGrid(PdfRasterRegion region, double pageWidth,
+            double pageHeight, double density, double originX, double originY)
+        {
+            var left = Math.Max(0, region.X);
+            var top = Math.Max(0, region.Y);
+            var right = Math.Min(pageWidth, region.Right);
+            var bottom = Math.Min(pageHeight, region.Bottom);
+            if (!(left < right && top < bottom)) return default(PdfRasterRegion);
+
+            // Keep the source crop inside the PDF. At a fractional page edge,
+            // the overview covers the side of the outermost physical pixel.
+            var x0 = Math.Max(Math.Ceiling(originX - PixelRoundingTolerance),
+                Math.Floor(originX + left * density + PixelRoundingTolerance));
+            var y0 = Math.Max(Math.Ceiling(originY - PixelRoundingTolerance),
+                Math.Floor(originY + top * density + PixelRoundingTolerance));
+            var x1 = Math.Min(Math.Floor(originX + pageWidth * density + PixelRoundingTolerance),
+                Math.Ceiling(originX + right * density - PixelRoundingTolerance));
+            var y1 = Math.Min(Math.Floor(originY + pageHeight * density + PixelRoundingTolerance),
+                Math.Ceiling(originY + bottom * density - PixelRoundingTolerance));
+            return new PdfRasterRegion(Math.Max(0, (x0 - originX) / density), Math.Max(0, (y0 - originY) / density),
+                Math.Max(0, x1 - x0) / density, Math.Max(0, y1 - y0) / density);
         }
 
         private static bool TryFullDetail(PdfRasterRegion region, double density, long maxPixels, out PdfRasterDetailPlan plan)

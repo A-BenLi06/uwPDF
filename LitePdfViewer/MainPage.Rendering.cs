@@ -125,6 +125,42 @@ namespace LitePdfViewer
                 density, allocationBytes / bytesPerPixel);
         }
 
+        private Point PageDeviceOrigin(PageView view)
+        {
+            var origin = view.Host.TransformToVisual(null).TransformPoint(new Point());
+            return new Point(origin.X * dpiScale, origin.Y * dpiScale);
+        }
+
+        private PdfRasterDetailPlan SelectDetailPlan(PageView view, PdfRasterRegion visible, double density,
+            long budget, out bool screenAligned, out Point origin)
+        {
+            screenAligned = false;
+            origin = new Point();
+            if (PdfRasterQuality.IsReadingZoom(DocumentScroller.ZoomFactor))
+            {
+                origin = PageDeviceOrigin(view);
+                var pageRegion = new PdfRasterRegion(0, 0, view.LayoutWidth, view.LayoutHeight);
+                var fullPage = new PdfRasterDetailPlan(pageRegion, view.Raster.PixelWidth, view.Raster.PixelHeight);
+                if (PdfRasterQuality.MatchesDeviceGrid(fullPage, density, origin.X, origin.Y))
+                    return default(PdfRasterDetailPlan);
+
+                var bytesPerPixel = view.Source is SurfaceImageSource && !view.DetailUsesSoftware ? 4 : 8;
+                var runway = Math.Min(256, Math.Max(96, DocumentScroller.ViewportHeight * 0.25));
+                var preferred = VisiblePageRegion(view, runway / DocumentScroller.ZoomFactor);
+                var plan = PdfRasterQuality.PlanReadingDetail(visible, preferred, view.LayoutWidth,
+                    view.LayoutHeight, density, budget / bytesPerPixel, origin.X, origin.Y);
+                if (!plan.IsEmpty)
+                {
+                    screenAligned = true;
+                    return plan;
+                }
+            }
+
+            return view.RenderedWidth >= density * view.LayoutWidth - 1
+                ? default(PdfRasterDetailPlan)
+                : GetDetailPlan(view, visible, density, budget);
+        }
+
         private PageView FindNextDetailPage()
         {
             if (memoryConstrained || !IsScrollSettled() || !IsZoomSettled()) return null;
@@ -135,18 +171,13 @@ namespace LitePdfViewer
             {
                 var view = pageViews[i];
                 if (!view.IsRendered || !view.IsRealized) continue;
-                if (view.RenderedWidth >= density * view.LayoutWidth - 1)
-                {
-                    ReleasePageDetail(view);
-                    continue;
-                }
-
-                if (view.DetailFailed) continue;
                 var visible = VisiblePageRegion(view, 0);
                 if (visible.IsEmpty) continue;
                 var budget = DetailAllocationBudget(view, visible);
-                var plan = GetDetailPlan(view, visible, density, budget);
-                if (plan.IsEmpty || plan.Density <= view.RenderedWidth / view.LayoutWidth)
+                bool screenAligned;
+                Point origin;
+                var plan = SelectDetailPlan(view, visible, density, budget, out screenAligned, out origin);
+                if (plan.IsEmpty || (!screenAligned && plan.Density <= view.RenderedWidth / view.LayoutWidth))
                 {
                     ReleasePageDetail(view);
                     continue;
@@ -155,8 +186,12 @@ namespace LitePdfViewer
                 var previous = view.DetailPlan;
                 // Compare the actual scale of the cached crop with achievable
                 // resolution. Budget recovery and modest DPI/zoom changes refine it.
+                if (view.DetailFailed) continue;
+                var matchesDensity = screenAligned
+                    ? PdfRasterQuality.MatchesDeviceGrid(previous, density, origin.X, origin.Y)
+                    : previous.Density >= plan.Density * 0.98;
                 if (view.DetailRaster == null || view.DetailRaster.Bytes > budget ||
-                    !previous.Covers(visible, density) || previous.Density < plan.Density * 0.98)
+                    !previous.Covers(visible, density) || !matchesDensity)
                     return view;
             }
             return null;
@@ -176,8 +211,11 @@ namespace LitePdfViewer
                 var layoutWidth = view.LayoutWidth;
                 var layoutHeight = view.LayoutHeight;
                 var budget = DetailAllocationBudget(view, visible);
-                var plan = GetDetailPlan(view, visible, density, budget);
-                if (plan.IsEmpty || plan.Density <= view.RenderedWidth / layoutWidth) return;
+                if (!view.IsRendered || view.Raster == null) return;
+                bool screenAligned;
+                Point origin;
+                var plan = SelectDetailPlan(view, visible, density, budget, out screenAligned, out origin);
+                if (plan.IsEmpty || (!screenAligned && plan.Density <= view.RenderedWidth / layoutWidth)) return;
                 var region = plan.Region;
                 var reserve = Math.Min(budget, (long)plan.PixelWidth * plan.PixelHeight * 8);
                 TrimBitmapCache(view, view.BitmapBytes + reserve);
@@ -202,7 +240,12 @@ namespace LitePdfViewer
 
                 view.DetailUsesSoftware = !(pending.Source is SurfaceImageSource);
                 var rendered = new PdfRasterDetailPlan(region, pending.PixelWidth, pending.PixelHeight);
-                if (rendered.Density <= view.RenderedWidth / layoutWidth) return;
+                if (screenAligned)
+                {
+                    origin = PageDeviceOrigin(view);
+                    if (!PdfRasterQuality.MatchesDeviceGrid(rendered, density, origin.X, origin.Y)) return;
+                }
+                else if (rendered.Density <= view.RenderedWidth / layoutWidth) return;
                 var previousRaster = view.DetailRaster;
                 var previousBytes = previousRaster == null ? 0 : previousRaster.Bytes;
                 // The old crop counts until its presentation grace period ends.
