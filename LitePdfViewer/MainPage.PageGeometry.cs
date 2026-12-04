@@ -22,26 +22,37 @@ namespace LitePdfViewer
             // The compositor can reveal a page before a ViewChanged callback.
             // Give the whole extent page-shaped placeholders without creating
             // a separate XAML control or a bitmap for each unvisited page.
-            for (var start = 0; start < pageViews.Count; start += PageBackdropBatchSize)
+            UpdatePaperBackdrops(PageBackdrops, pageViews.Count, PageBackdropBounds);
+        }
+
+        private Rect PageBackdropBounds(int index)
+        {
+            var page = pageViews[index];
+            return new Rect(0, pageTops[index], page.LayoutWidth + 2 * PageBorderThickness,
+                page.LayoutHeight + 2 * PageBorderThickness);
+        }
+
+        private static void UpdatePaperBackdrops(Canvas layer, int count, Func<int, Rect> bounds)
+        {
+            for (var start = 0; start < count; start += PageBackdropBatchSize)
             {
                 var batchIndex = start / PageBackdropBatchSize;
                 Path path;
-                if (batchIndex == PageBackdrops.Children.Count)
+                if (batchIndex == layer.Children.Count)
                 {
                     path = new Path { Data = new GeometryGroup(), Fill = PendingPageBrush };
-                    PageBackdrops.Children.Add(path);
+                    layer.Children.Add(path);
                 }
-                else path = (Path)PageBackdrops.Children[batchIndex];
+                else path = (Path)layer.Children[batchIndex];
 
-                var top = pageTops[start];
+                var top = bounds(start).Y;
                 if (Canvas.GetTop(path) != top) Canvas.SetTop(path, top);
                 var shapes = ((GeometryGroup)path.Data).Children;
-                var end = Math.Min(start + PageBackdropBatchSize, pageViews.Count);
+                var end = Math.Min(start + PageBackdropBatchSize, count);
                 for (var index = start; index < end; index++)
                 {
-                    var page = pageViews[index];
-                    var rect = new Rect(0, pageTops[index] - top,
-                        page.LayoutWidth + 2 * PageBorderThickness, page.LayoutHeight + 2 * PageBorderThickness);
+                    var rect = bounds(index);
+                    rect.Y -= top;
                     var offset = index - start;
                     if (offset == shapes.Count) shapes.Add(new RectangleGeometry { Rect = rect });
                     else

@@ -55,6 +55,7 @@ namespace LitePdfViewer
         private readonly Document document = new Document();
         private readonly Scroller ThumbnailScroller = new Scroller();
         private readonly Panel ThumbnailPanel = new Panel();
+        private readonly Panel ThumbnailExtent = new Panel();
         private readonly ScrollIndicator thumbnailScrollIndicator = new ScrollIndicator();
         private readonly List<object> pageViews = new List<object>();
         private readonly Dictionary<int, ThumbnailItem> thumbnailItems = new Dictionary<int, ThumbnailItem>();
@@ -84,10 +85,11 @@ namespace LitePdfViewer
         }
 
         private void WakeRenderer() { }
+        private void EnsureThumbnailBackdrops() { }
 
         private double OffsetInside(int row)
         {
-            return row * ThumbnailRowHeight + ThumbnailPanel.Margin.Top + 20;
+            return row * ThumbnailRowHeight + ThumbnailExtent.Margin.Top + 20;
         }
 
         private void ShowFrame(int row, bool intermediate)

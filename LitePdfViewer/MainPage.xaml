@@ -256,12 +256,12 @@
         <Style x:Key="ThumbCardStyle" TargetType="Button">
             <Setter Property="Padding" Value="6" />
             <Setter Property="Margin" Value="0,0,0,10" />
-            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Background" Value="{ThemeResource ReaderSurfaceBrush}" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Grid Background="Transparent">
+                        <Grid Background="{TemplateBinding Background}">
                             <Rectangle x:Name="HoverRect" RadiusY="6" Fill="{ThemeResource ReaderHoverBrush}" Opacity="0" />
                             <Rectangle x:Name="PressedRect" RadiusY="6" Fill="{ThemeResource ReaderPressedBrush}" Opacity="0" />
                             <ContentPresenter
@@ -407,7 +407,10 @@
                         VerticalScrollBarVisibility="Auto"
                         ViewChanging="ThumbnailScroller_ViewChanging"
                         ViewChanged="ThumbnailScroller_ViewChanged" SizeChanged="ThumbnailScroller_SizeChanged">
-                        <Canvas x:Name="ThumbnailPanel" Width="94" Margin="6,10,6,20" />
+                        <Grid x:Name="ThumbnailExtent" Width="94" Margin="6,10,6,20">
+                            <Canvas x:Name="ThumbnailBackdrops" IsHitTestVisible="False" />
+                            <Canvas x:Name="ThumbnailPanel" />
+                        </Grid>
                     </ScrollViewer>
                 </Grid>
             </Border>

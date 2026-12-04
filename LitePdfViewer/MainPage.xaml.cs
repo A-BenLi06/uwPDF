@@ -1244,16 +1244,16 @@ namespace LitePdfViewer
                 using (var page = document.GetPage(index))
                 {
                     var size = page.Size;
-                    var scale = size.Width > 0 && size.Height > 0 ? Math.Min(ThumbWidth / size.Width, 112 / size.Height) : 1;
+                    var scale = size.Width > 0 && size.Height > 0 ? Math.Min(ThumbWidth / size.Width, ThumbnailPreviewHeightLimit / size.Height) : 1;
                     var width = (uint)Math.Max(1, Math.Round(size.Width * scale));
-                    var height = (uint)Math.Max(1, Math.Min(112, Math.Round(size.Height * scale)));
+                    var height = (uint)Math.Max(1, Math.Min(ThumbnailPreviewHeightLimit, Math.Round(size.Height * scale)));
                     pending = await rasterBackend.RenderAsync(page, width, height, new Rect());
 
                     ThumbnailItem current;
                     if (!memoryConstrained && token == activeRenderToken && thumbsRequested &&
                         thumbnailItems.TryGetValue((int)index, out current) && ReferenceEquals(current, item))
                     {
-                        item.Image.Height = Math.Min(112, ThumbWidth * height / Math.Max(1.0, width));
+                        item.Image.Height = Math.Min(ThumbnailPreviewHeightLimit, ThumbWidth * height / Math.Max(1.0, width));
                         var previousRaster = item.Raster;
                         item.Raster = pending;
                         item.Image.Source = pending.Source;

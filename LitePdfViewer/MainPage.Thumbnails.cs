@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Windows.Foundation;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Automation;
 using Windows.UI.Xaml.Controls;
@@ -12,6 +13,9 @@ namespace LitePdfViewer
     public sealed partial class MainPage
     {
         private const double ThumbnailRowHeight = 156;
+        private const double ThumbnailButtonHeight = 148;
+        private const double ThumbnailPreviewHeightLimit = 112;
+        private const double ThumbnailCaptionSpace = 20;
         private const int ThumbnailRowBuffer = 2;
         private double? nextThumbnailOffset;
         private DateTime thumbnailWheelQuietAt;
@@ -39,6 +43,7 @@ namespace LitePdfViewer
             nextThumbnailOffset = null;
             thumbnailSettledAt = thumbnailWheelQuietAt = DateTime.MinValue;
             ThumbnailPanel.Children.Clear();
+            ThumbnailBackdrops.Children.Clear();
             ThumbnailPanel.Height = 0;
             ThumbnailScroller.ChangeView(null, 0, null, true);
         }
@@ -57,6 +62,7 @@ namespace LitePdfViewer
                 ThumbnailPanel.Children.Clear();
                 return;
             }
+            EnsureThumbnailBackdrops();
             int first, last, nextFirst, nextLast;
             GetThumbnailRows(ThumbnailScroller.VerticalOffset, ThumbnailRowBuffer, out first, out last);
             nextFirst = first;
@@ -92,7 +98,7 @@ namespace LitePdfViewer
 
         private void GetThumbnailRows(double offset, int buffer, out int first, out int last)
         {
-            var top = offset - ThumbnailPanel.Margin.Top;
+            var top = offset - ThumbnailExtent.Margin.Top;
             var bottom = top + Math.Max(1, ThumbnailScroller.ViewportHeight);
             var finalRow = pageViews.Count - 1;
             first = Math.Min(finalRow, Math.Max(0, (int)Math.Floor(top / ThumbnailRowHeight) - buffer));
@@ -107,7 +113,7 @@ namespace LitePdfViewer
 
         private void AddThumbnailPlaceholder(int index)
         {
-            var image = new Image { Width = ThumbWidth, Height = Math.Min(112, ThumbWidth * pageViews[index].Aspect), Stretch = Stretch.Uniform };
+            var image = new Image { Width = ThumbWidth, Height = ThumbnailPreviewHeight(index), Stretch = Stretch.Uniform };
             var card = new Border { Child = image, Background = PageFillBrush,
                 BorderBrush = index == (int)pageIndex ? ThumbSelectedBorderBrush : ThumbIdleBorderBrush,
                 BorderThickness = new Thickness(1) };
@@ -118,12 +124,33 @@ namespace LitePdfViewer
             stack.Children.Add(card);
             stack.Children.Add(number);
             var button = new Button { Content = stack, Tag = (uint)index, Style = (Style)Resources["ThumbCardStyle"],
-                Width = 94, Height = 148 };
+                Width = ThumbnailExtent.Width, Height = ThumbnailButtonHeight };
             button.Click += ThumbnailButton_Click;
             AutomationProperties.SetName(button, L.Format("ThumbnailAccessible", index + 1));
             Canvas.SetTop(button, index * ThumbnailRowHeight);
             thumbnailItems.Add(index, new ThumbnailItem { Button = button, Card = card, Number = number, Image = image });
             ThumbnailPanel.Children.Add(button);
+        }
+
+        private double ThumbnailPreviewHeight(int index)
+        {
+            return Math.Min(ThumbnailPreviewHeightLimit, ThumbWidth * pageViews[index].Aspect);
+        }
+
+        private void EnsureThumbnailBackdrops()
+        {
+            // These card silhouettes scroll with the extent even when native
+            // motion gets ahead of the XAML callbacks that realize numbered rows.
+            if (ThumbnailBackdrops.Children.Count == 0)
+                UpdatePaperBackdrops(ThumbnailBackdrops, pageViews.Count, ThumbnailBackdropBounds);
+        }
+
+        private Rect ThumbnailBackdropBounds(int index)
+        {
+            var height = ThumbnailPreviewHeight(index);
+            var left = (ThumbnailExtent.Width - ThumbWidth) / 2;
+            var top = index * ThumbnailRowHeight + (ThumbnailButtonHeight - ThumbnailCaptionSpace - height) / 2;
+            return new Rect(left, top, ThumbWidth, height);
         }
 
         private static void ReleaseThumbnail(ThumbnailItem item)

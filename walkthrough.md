@@ -34,3 +34,9 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 - A captured right-pane wheel run lost all cards and page labels for about 267 ms. Keep the current and upcoming thumbnail ranges mounted during the native view change. Add the destination cards before evicting old rows and retire their rasters through the existing frame queue.
 - Render visible thumbnail images during independent sidebar scrolling while the document render scheduler retains priority. Buffer rows wait for sidebar motion to settle. An asynchronous render or failure may update only the thumbnail instance that requested it in the current document.
 - Keep the user's sidebar viewport during wheel, touch, or thumb input. Prepare rows before a programmatic follow jump. Add a production-source regression for intermediate realization, bounded preparation, eviction order, and raster eligibility.
+
+## 2026-12-04 13:45:49 +08:00 — Cover the thumbnail extent during compositor-only scrolling
+
+- The viewport callbacks improved the distant thumb drag. The repeated wheel replay still exposed an empty sidebar for about 267 ms while the compositor moved between XAML callbacks.
+- Reuse the batched paper geometry for a continuous layer of thumbnail card silhouettes sized from page aspect ratios. Realized buttons paint over the silhouettes on the same theme surface. The scrolling extent and thumbnail input still come from the native `ScrollViewer`.
+- Keep numbered row visuals and image rasters virtualized. Verify the cold wheel replay separately from the thumb drag and the document-driven sidebar jump.
