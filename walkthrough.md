@@ -40,3 +40,7 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 - The viewport callbacks improved the distant thumb drag. The repeated wheel replay still exposed an empty sidebar for about 267 ms while the compositor moved between XAML callbacks.
 - Reuse the batched paper geometry for a continuous layer of thumbnail card silhouettes sized from page aspect ratios. Realized buttons paint over the silhouettes on the same theme surface. The scrolling extent and thumbnail input still come from the native `ScrollViewer`.
 - Keep numbered row visuals and image rasters virtualized. Verify the cold wheel replay separately from the thumb drag and the document-driven sidebar jump.
+
+## 2026-12-04 13:49:15 +08:00 — Align thumbnail layers in short documents
+
+- The short-document smoke test exposed an extra paper silhouette above the first thumbnail when the native scroller centered the rows. Set the height on the shared extent so both canvases receive the same placement in short and long documents. The viewport regression now checks which element owns that height.

@@ -110,6 +110,8 @@ namespace LitePdfViewer
         {
             var page = new MainPage();
             page.ShowFrame(11, false);
+            Require(page.ThumbnailExtent.Height == page.document.PageCount * ThumbnailRowHeight && page.ThumbnailPanel.Height == 0,
+                "The live rows and the placeholder layer must share the outer scroll extent.");
             page.RequireRows(9, 14, "Initial viewport did not get exactly two buffered rows on each side.");
             var outgoing = new Raster();
             page.thumbnailItems[9].Raster = outgoing;

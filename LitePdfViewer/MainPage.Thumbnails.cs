@@ -44,7 +44,7 @@ namespace LitePdfViewer
             thumbnailSettledAt = thumbnailWheelQuietAt = DateTime.MinValue;
             ThumbnailPanel.Children.Clear();
             ThumbnailBackdrops.Children.Clear();
-            ThumbnailPanel.Height = 0;
+            ThumbnailExtent.Height = 0;
             ThumbnailScroller.ChangeView(null, 0, null, true);
         }
 
@@ -52,7 +52,9 @@ namespace LitePdfViewer
         {
             if (document == null || pageViews.Count == 0) return;
             var extent = document.PageCount * ThumbnailRowHeight;
-            if (ThumbnailPanel.Height != extent) ThumbnailPanel.Height = extent;
+            // Both canvases share the same arrangement, including when the
+            // native scroller centers a short list in a taller viewport.
+            if (ThumbnailExtent.Height != extent) ThumbnailExtent.Height = extent;
             if (!thumbsRequested)
             {
                 nextThumbnailOffset = null;
