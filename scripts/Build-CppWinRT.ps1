@@ -81,6 +81,7 @@ try {
         'PdfNative/WinRT/PdfSurfaceRenderer.cpp', 'PdfNative/WinRT/Exports.def',
         'PdfNative/InkOutlineCore.h', 'PdfNative/InkOutlineCore.cpp',
         'PdfNative/WinRT/InkOutlineExporter.h', 'PdfNative/WinRT/InkOutlineExporter.cpp',
+        'PdfNative/WinRT/FileExplorer.h', 'PdfNative/WinRT/FileExplorer.cpp',
         'PdfNative/PreviewDisplayCore.h', 'PdfNative/WinRT/PreviewDisplay.h', 'PdfNative/WinRT/PreviewDisplay.cpp',
         'PdfNative/PdfDocumentCore.h', 'PdfNative/PdfDocumentCore.cpp', 'PdfNative/PdfAnnotationJson.cpp',
         'PdfNative/WinRT/PdfTextPage.h', 'PdfNative/WinRT/PdfTextDocument.h', 'PdfNative/WinRT/PdfTextDocument.cpp',
@@ -123,7 +124,7 @@ try {
     $optimization = if ($Configuration -eq 'Debug') { @('/Od', '/Zi', '/MTd') } else { @('/O2', '/DNDEBUG', '/MT') }
     # MSBuild invokes architecture builds from the same working directory.
     # Keep the compiler PDB beside its objects instead of sharing vc140.pdb.
-    & $compiler /nologo /std:c++20 /EHsc /W4 /external:anglebrackets /external:W0 /permissive- /bigobj /guard:cf /DWINAPI_FAMILY=WINAPI_FAMILY_APP /DNOMINMAX @optimization "/I$componentRoot" "/I$generated" "/I$repoRoot/artifacts/mupdf-source/include" "/Fo$outputRoot/" "/Fd$outputRoot/PdfNative.Rendering.compiler.pdb" "/Fe$outputRoot/PdfNative.Rendering.dll" (Join-Path $componentRoot 'PdfSurfaceRenderer.cpp') (Join-Path $componentRoot 'InkOutlineExporter.cpp') (Join-Path $componentRoot 'PreviewDisplay.cpp') (Join-Path $componentRoot 'PdfTextDocument.cpp') (Join-Path $componentRoot 'PdfAnnotationWriter.cpp') (Join-Path $repoRoot 'PdfNative/PdfRenderDevice.cpp') (Join-Path $repoRoot 'PdfNative/InkOutlineCore.cpp') (Join-Path $repoRoot 'PdfNative/PdfDocumentCore.cpp') (Join-Path $repoRoot 'PdfNative/PdfAnnotationJson.cpp') (Join-Path $generated 'module.g.cpp') /link /DLL /APPCONTAINER /SUBSYSTEM:WINDOWS /DYNAMICBASE /NXCOMPAT /OPT:REF /OPT:ICF "/DEF:$componentRoot/Exports.def" "$outputRoot/DocumentEngine/MuPdfCore.lib" windowsapp.lib windows.data.pdf.lib d3d11.lib d2d1.lib bcrypt.lib
+    & $compiler /nologo /std:c++20 /EHsc /W4 /external:anglebrackets /external:W0 /permissive- /bigobj /guard:cf /DWINAPI_FAMILY=WINAPI_FAMILY_APP /DNOMINMAX @optimization "/I$componentRoot" "/I$generated" "/I$repoRoot/artifacts/mupdf-source/include" "/Fo$outputRoot/" "/Fd$outputRoot/PdfNative.Rendering.compiler.pdb" "/Fe$outputRoot/PdfNative.Rendering.dll" (Join-Path $componentRoot 'PdfSurfaceRenderer.cpp') (Join-Path $componentRoot 'InkOutlineExporter.cpp') (Join-Path $componentRoot 'PreviewDisplay.cpp') (Join-Path $componentRoot 'FileExplorer.cpp') (Join-Path $componentRoot 'PdfTextDocument.cpp') (Join-Path $componentRoot 'PdfAnnotationWriter.cpp') (Join-Path $repoRoot 'PdfNative/PdfRenderDevice.cpp') (Join-Path $repoRoot 'PdfNative/InkOutlineCore.cpp') (Join-Path $repoRoot 'PdfNative/PdfDocumentCore.cpp') (Join-Path $repoRoot 'PdfNative/PdfAnnotationJson.cpp') (Join-Path $generated 'module.g.cpp') /link /DLL /APPCONTAINER /SUBSYSTEM:WINDOWS /DYNAMICBASE /NXCOMPAT /OPT:REF /OPT:ICF "/DEF:$componentRoot/Exports.def" "$outputRoot/DocumentEngine/MuPdfCore.lib" windowsapp.lib windows.data.pdf.lib d3d11.lib d2d1.lib bcrypt.lib
     if ($LASTEXITCODE) { throw 'C++/WinRT component compilation failed.' }
     [pscustomobject]@{
         completed_utc = [DateTime]::UtcNow.ToString('o')

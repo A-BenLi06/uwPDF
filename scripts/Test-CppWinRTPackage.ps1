@@ -17,7 +17,7 @@ try {
     $identity = $manifest.SelectSingleNode("/*[local-name()='Package']/*[local-name()='Identity']")
     if ($identity.ProcessorArchitecture -ne $Platform) { throw "Package architecture is $($identity.ProcessorArchitecture), expected $Platform." }
     $serverPath = 'PdfNative.Rendering.dll'
-    foreach ($className in @('PdfSurfaceRenderer','InkOutlineExporter','PreviewDisplay','PdfTextDocument','PdfTextPage','PdfAnnotationWriter')) {
+    foreach ($className in @('PdfSurfaceRenderer','InkOutlineExporter','PreviewDisplay','PdfTextDocument','PdfTextPage','PdfAnnotationWriter','FileExplorer')) {
         $classes = $manifest.SelectNodes("//*[local-name()='ActivatableClass'][@ActivatableClassId='PdfNative.Rendering.$className']")
         if ($classes.Count -ne 1 -or $classes[0].ParentNode.SelectSingleNode("*[local-name()='Path']").InnerText -ne $serverPath) {
             throw "Expected exactly one C++/WinRT registration in $serverPath : $className"
@@ -35,6 +35,6 @@ try {
     finally { $sha.Dispose(); $dllStream.Dispose() }
     $builtHash = (Get-FileHash -LiteralPath $componentPath -Algorithm SHA256).Hash
     if ($packagedHash -ne $builtHash) { throw 'The package contains a stale or different renderer DLL.' }
-    Write-Output "PASS: $Platform/$Configuration package has all six C++/WinRT registrations, the exact built DLL and no legacy bridge."
+    Write-Output "PASS: $Platform/$Configuration package has all required C++/WinRT registrations, the exact built DLL and no legacy bridge."
 }
 finally { $archive.Dispose() }

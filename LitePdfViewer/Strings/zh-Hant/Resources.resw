@@ -621,6 +621,12 @@
   <data name="InkRotateHandle" xml:space="preserve">
     <value>旋轉筆跡（Shift：每次 15°）</value>
   </data>
+  <data name="ShowInExplorerCommand.Text" xml:space="preserve">
+    <value>在檔案總管中顯示</value>
+  </data>
+  <data name="FileLocationUnavailable" xml:space="preserve">
+    <value>無法開啟原始 PDF 的位置。檔案可能已移動、已刪除，或檔案總管無法存取該位置。</value>
+  </data>
   <data name="PrintCommand.Text" xml:space="preserve">
     <value>列印…（Ctrl+P）</value>
   </data>

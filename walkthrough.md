@@ -100,3 +100,9 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 
 - Finalize mouse drag and double-click selection without opening a flyout. Keep the existing right-click menu and preserve the range when the click hits selected text. Selection handles capture only the primary mouse button so a right-click can reach the context handler.
 - Use the releasing pointer type to open the menu after a touch grip drag and retain the touch hold and double-tap paths. Update the native reader checks for mouse release, touch grip release, and stale callbacks. Keep the package version at 1.0.18.0 for the revised candidate.
+
+## 2026-12-04 16:10:46 +08:00 — Reveal the original PDF in File Explorer
+
+- Add a localized reader command for the original document. Resolve access from its granted StorageFile, pass that same file to Explorer for selection, and preserve the current reading and annotation state.
+- Use the Windows 10 1809 path launcher through the version-checked C++/WinRT bridge when picker or file activation grants access to the PDF alone. Keep the StorageFolder launcher for older Windows and permitted parent folders. The command reports a localized message when Windows cannot find or open the original location.
+- Exercise broker and folder routes, pathless and missing files, repeat clicks, and switching documents while the location is being resolved. Set both package manifests to 1.0.22.0 and check the native class registration during packaging.

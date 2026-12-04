@@ -347,6 +347,7 @@
                         <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE712;" />
                         <Button.Flyout>
                             <MenuFlyout>
+                                <MenuFlyoutItem x:Uid="ShowInExplorerCommand" x:Name="ShowInExplorerCommand" Click="ShowInExplorerCommand_Click" />
                                 <MenuFlyoutItem x:Uid="PrintCommand" x:Name="PrintCommand" Click="PrintCommand_Click" />
                                 <MenuFlyoutItem x:Uid="HistoryCommand" Click="HistoryButton_Click" />
                                 <MenuFlyoutItem x:Uid="OcrCommand" Click="OcrButton_Click" />
