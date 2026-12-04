@@ -107,3 +107,8 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 - Render first pages from the Shell's read-only stream in the surrogate. Limit the input length and returned bitmap dimensions and let Explorer show the file icon when rendering fails.
 - Add x86, x64, and ARM64 package builds and a native test for thumbnail pixels, bounds, stream initialization, and malformed input. On the available Windows 11 x64 host, register the companion, exercise the real packaged COM surrogate, and remove it with the existing PDF default intact. A separate Windows 10 22H2 Explorer visual acceptance pass remains open.
 - Set the two reader manifests and the companion manifest to 1.0.27.0.
+
+## 2026-12-04 16:25:30 +08:00 — Supply the selected file to the Explorer launcher
+
+- The Shell listed the packaged companion as an Open With choice, but the initial smoke test did not launch the reader. Declare the documented quoted file parameter for packaged desktop associations so a path containing spaces reaches the launcher intact.
+- Mark the companion association as accepting one file per command, matching the reader activation path.
