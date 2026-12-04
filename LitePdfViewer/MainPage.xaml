@@ -637,13 +637,7 @@
                                 <StackPanel Width="212" Padding="4">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBox x:Uid="PageNumberInput" x:Name="PageNumberInput" Width="118"
-                                            FontSize="14" KeyDown="PageNumberInput_KeyDown">
-                                            <TextBox.InputScope>
-                                                <InputScope>
-                                                    <InputScopeName NameValue="Number" />
-                                                </InputScope>
-                                            </TextBox.InputScope>
-                                        </TextBox>
+                                            FontSize="14" InputScope="Number" KeyDown="PageNumberInput_KeyDown" />
                                         <Button x:Uid="PageJumpGoButton" Margin="8,0,0,0" MinWidth="48"
                                             VerticalAlignment="Bottom" Click="PageJumpGoButton_Click" />
                                     </StackPanel>

@@ -106,3 +106,7 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 - Add a page-number flyout to the existing HUD counter. Accept decimal page numbers and keep the current view while showing the valid range after invalid input. Scope the dialog to the document that was open when it appeared.
 - Reuse the existing page and zoom navigation. Retain an explicit target when native scrolling clamps its top edge, so short ending pages still select their own counter and thumbnail.
 - Add localized strings in all four app languages, validate input boundaries, and set both manifests to 1.0.19.0.
+
+## 2026-12-04 16:15:12 +08:00 — Use the SDK 14393 numeric input scope syntax
+
+- Set the page number field's native numeric input scope with the `TextBox.InputScope` attribute. The SDK 14393 XAML compiler requires its supported property syntax for this control.
