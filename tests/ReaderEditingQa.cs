@@ -292,7 +292,7 @@ namespace LitePdfViewer
             ClearTextSelection(); await Task.Delay(200);
             selectedTextPage=view; selectionAnchor=selectionEnd=index; selectionEndPage=null;
             var click=view.SelectionLayer.TransformToVisual(DocumentScroller).TransformPoint(point);
-            await CompleteTextDragAsync(click,textSelectionVersion,++selectionInteraction,activeRenderToken);
+            await CompleteTextDragAsync(click,textSelectionVersion,++selectionInteraction,activeRenderToken,showTouchMenu:false);
             QaEditingAssert(textMenu==null,"A plain cursor click must not open a menu before double-click selection");
             ClearTextSelection();
             selectedTextPage=view; selectionAnchor=selectionEnd=index; selectionEndPage=null;
@@ -300,13 +300,17 @@ namespace LitePdfViewer
             var endGlyph=view.Glyphs[end]; var endPoint=new Point((endGlyph.X+endGlyph.Width*.5)*view.LayoutWidth,(endGlyph.Y+endGlyph.Height*.5)*view.LayoutHeight);
             var viewport=view.SelectionLayer.TransformToVisual(DocumentScroller).TransformPoint(endPoint);
             var version=textSelectionVersion;
-            await CompleteTextDragAsync(viewport,version,++selectionInteraction,activeRenderToken); await Task.Delay(200);
-            QaEditingAssert(selectionEnd==end && textSelectionVersion!=version && textMenuOpen && ((MenuFlyoutItem)textMenu.Items[0]).IsEnabled,
-                "Final drag endpoint revision does not suppress the automatic copy menu");
+            await CompleteTextDragAsync(viewport,version,++selectionInteraction,activeRenderToken,showTouchMenu:false);
+            QaEditingAssert(selectionEnd==end && textSelectionVersion!=version && textMenu==null && !textMenuOpen,
+                "A mouse drag keeps its final range and waits for a right-click");
+            version=textSelectionVersion;
+            await CompleteTextDragAsync(click,version,++selectionInteraction,activeRenderToken,showTouchMenu:true); await Task.Delay(200);
+            QaEditingAssert(selectionEnd==index && textSelectionVersion!=version && textMenuOpen && ((MenuFlyoutItem)textMenu.Items[0]).IsEnabled,
+                "Final touch grip endpoint revision does not suppress the Copy menu");
             ClearTextSelection(); await Task.Delay(200);
-            await CompleteTextDragAsync(viewport,textSelectionVersion,selectionInteraction-1,activeRenderToken);
+            await CompleteTextDragAsync(viewport,textSelectionVersion,selectionInteraction-1,activeRenderToken,showTouchMenu:true);
             QaEditingAssert(textMenu==null && !textMenuOpen,"A stale release cannot reopen a cleared selection menu");
-            report.AppendLine("PASS: native flyout opens after touch word-selection and drag finalization, keeps an extended range when held, enables Copy, rejects stale release, and preserves touch-panning ownership; physical touch gesture recognition requires device acceptance.");
+            report.AppendLine("PASS: mouse drag finalizes without a flyout; touch hold and grip release open the native Copy menu, preserve an extended range on hold, and reject stale release. Physical touch recognition requires device acceptance.");
         }
         private async Task QaPrintSnapshotAsync(PageView view,StorageFolder output,System.Text.StringBuilder report)
         {

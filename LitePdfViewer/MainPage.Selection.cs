@@ -21,7 +21,6 @@ namespace LitePdfViewer
         private int selectionScrollDirection;
         private int selectionInteraction, textHoldRequest;
         private TextHold? pendingTextHold;
-        private bool selectionMenuOnRelease;
         private ManipulationModes? textViewportManipulation;
         private PageView SelectionEndpoint { get { return selectionEndPage ?? selectedTextPage; } }
 
@@ -87,7 +86,6 @@ namespace LitePdfViewer
             textMenuOpen=false;
             if (!DocumentScroller.CapturePointer(e.Pointer)) return false;
             CancelTextHold();
-            selectionMenuOnRelease=selectedTextPage!=null && selectionAnchor>=0;
             selectionInteraction++;
             if(e.Pointer.PointerDeviceType==Windows.Devices.Input.PointerDeviceType.Touch)
             {
@@ -166,16 +164,14 @@ namespace LitePdfViewer
             ShowSelectionMenu(layer.TransformToVisual(DocumentScroller).TransformPoint(point));
         }
 
-        private async Task CompleteTextDragAsync(Point viewport,int version,int interaction,ulong token)
+        private async Task CompleteTextDragAsync(Point viewport,int version,int interaction,ulong token,bool showTouchMenu)
         {
             await UpdateSelectionFromViewportAsync(viewport,version,token,true);
             // Finalizing an endpoint can increment textSelectionVersion. Use the
             // gesture identity, not the range revision, to reject stale releases.
             if(interaction!=selectionInteraction || token!=activeRenderToken || selectionPointer!=null || currentInkTool!=InkTool.None) return;
             RedrawSelectionPages();
-            // A plain mouse click must leave double-click word selection usable.
-            // Grip releases and actual extended selections open the touch menu.
-            if(selectionMenuOnRelease || selectedTextPage!=SelectionEndpoint || selectionAnchor!=selectionEnd) ShowSelectionMenu(viewport);
+            if (showTouchMenu) ShowSelectionMenu(viewport);
         }
 
         private void ShowSelectionMenu(Point viewport)

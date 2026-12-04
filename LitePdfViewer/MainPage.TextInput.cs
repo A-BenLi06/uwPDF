@@ -22,7 +22,9 @@ namespace LitePdfViewer
                 Windows.UI.Xaml.Automation.AutomationProperties.SetName(handle,L.Get("TextSelectionHandle"));
                 handle.PointerPressed+=(s,e)=>
                 {
-                    if(e.Pointer.PointerDeviceType==Windows.Devices.Input.PointerDeviceType.Pen) { ActivatePenInput(); return; }
+                    var device = e.Pointer.PointerDeviceType;
+                    if (device == Windows.Devices.Input.PointerDeviceType.Pen) { ActivatePenInput(); return; }
+                    if (device == Windows.Devices.Input.PointerDeviceType.Mouse && !e.GetCurrentPoint(handle).Properties.IsLeftButtonPressed) return;
                     if(currentInkTool!=InkTool.None || !CaptureTextPointer(e)) return;
                     if(anchor)
                     {

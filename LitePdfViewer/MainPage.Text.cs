@@ -71,10 +71,12 @@ namespace LitePdfViewer
             view.SelectionLayer.DoubleTapped += (s, e) =>
             {
                 if (e.PointerDeviceType == Windows.Devices.Input.PointerDeviceType.Pen || currentInkTool != InkTool.None) return;
-                var hit = HitGlyph(view, e.GetPosition(view.SelectionLayer), false);
+                var point = e.GetPosition(view.SelectionLayer);
+                var hit = HitGlyph(view, point, false);
                 if (hit < 0) return;
                 SelectWord(view, hit);
-                ShowSelectionMenu(view.SelectionLayer.TransformToVisual(DocumentScroller).TransformPoint(e.GetPosition(view.SelectionLayer)));
+                if (e.PointerDeviceType == Windows.Devices.Input.PointerDeviceType.Touch)
+                    ShowSelectionMenu(view.SelectionLayer.TransformToVisual(DocumentScroller).TransformPoint(point));
                 e.Handled = true;
             };
             RedrawTextLayers(view);
@@ -155,7 +157,6 @@ namespace LitePdfViewer
             if (selectionAnchor < 0) return;
             var hit = HitGlyph(view,point,true);
             if (hit < 0 || (SelectionEndpoint == view && selectionEnd == hit)) return;
-            selectionMenuOnRelease=true;
             selectionEndPage = view; selectionEnd = hit; textSelectionVersion++; RedrawSelectionPages();
         }
         private void UpdateSelectionScroll()
@@ -182,10 +183,11 @@ namespace LitePdfViewer
             var viewport=e.GetCurrentPoint(DocumentScroller).Position;
             var version=textSelectionVersion; var token=activeRenderToken;
             var interaction=selectionInteraction;
+            var showTouchMenu = e.Pointer.PointerDeviceType == Windows.Devices.Input.PointerDeviceType.Touch;
             selectionPointer=null; StopSelectionScroll();
             DocumentScroller.ReleasePointerCapture(e.Pointer); e.Handled=true;
             RestoreTextManipulation();
-            try { await CompleteTextDragAsync(viewport,version,interaction,token); }
+            try { await CompleteTextDragAsync(viewport,version,interaction,token,showTouchMenu); }
             catch(Exception ex) { System.Diagnostics.Debug.WriteLine("Selection release: "+ex.Message); }
         }
 
@@ -252,7 +254,6 @@ namespace LitePdfViewer
         private void ClearTextSelection()
         {
             CancelTextHold(); selectionInteraction++;
-            selectionMenuOnRelease=false;
             RestoreTextManipulation();
             if(textMenu!=null) { textMenu.Hide(); textMenu=null; }
             textMenuOpen=false;

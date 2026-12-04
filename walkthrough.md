@@ -95,3 +95,8 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 - The isolated UWP reader reproduced a selected word and a native Copy menu remaining open after `Holding.Canceled`. At the start of a hold, remember the candidate word location. Commit selection and open the menu only when Windows completes the same hold. Invalidate the pending hold when another input or a document change supersedes it.
 - Extend the reader editing harness to cover canceled and completed holds and preservation of an existing text range. The harness exercises the production hold handler and XAML flyout with a synthetic PDF.
 - Set both manifests to 1.0.18.0 and add release notes. The local Windows 11 host exposes a virtual touchscreen. Flick and reversal, pinch, text selection, and finger panning in ink mode still require physical Windows 10 22H2 verification.
+
+## 2026-12-04 15:51:19 +08:00 — Open the mouse selection menu on right-click
+
+- Finalize mouse drag and double-click selection without opening a flyout. Keep the existing right-click menu and preserve the range when the click hits selected text. Selection handles capture only the primary mouse button so a right-click can reach the context handler.
+- Use the releasing pointer type to open the menu after a touch grip drag and retain the touch hold and double-tap paths. Update the native reader checks for mouse release, touch grip release, and stale callbacks. Keep the package version at 1.0.18.0 for the revised candidate.
