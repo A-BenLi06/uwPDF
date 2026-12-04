@@ -100,3 +100,21 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 
 - Finalize mouse drag and double-click selection without opening a flyout. Keep the existing right-click menu and preserve the range when the click hits selected text. Selection handles capture only the primary mouse button so a right-click can reach the context handler.
 - Use the releasing pointer type to open the menu after a touch grip drag and retain the touch hold and double-tap paths. Update the native reader checks for mouse release, touch grip release, and stale callbacks. Keep the package version at 1.0.18.0 for the revised candidate.
+
+## 2026-12-04 16:07:35 +08:00 — Jump directly to a page number
+
+- Add a page-number flyout to the existing HUD counter. Accept decimal page numbers and keep the current view while showing the valid range after invalid input. Scope the dialog to the document that was open when it appeared.
+- Reuse the existing page and zoom navigation. Retain an explicit target when native scrolling clamps its top edge, so short ending pages still select their own counter and thumbnail.
+- Add localized strings in all four app languages, validate input boundaries, and set both manifests to 1.0.19.0.
+
+## 2026-12-04 16:15:12 +08:00 — Use the SDK 14393 numeric input scope syntax
+
+- Set the page number field's native numeric input scope with the `TextBox.InputScope` attribute. The SDK 14393 XAML compiler requires its supported property syntax for this control.
+
+## 2026-12-04 16:17:30 +08:00 — Run the page-number regression under Windows PowerShell
+
+- Write the full-width digit fixture as a C# Unicode escape. The same test now reaches the intended character when CI invokes it through the legacy Windows PowerShell host.
+
+## 2026-12-04 16:25:56 +08:00 — Exercise the page-jump reset in the zoom harness
+
+- Include the page target in the isolated zoom model and verify that reopening a document discards an earlier numeric jump. The native reader replay covered invalid input, fit mode and a short last page.

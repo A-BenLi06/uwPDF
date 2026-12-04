@@ -19,8 +19,8 @@ namespace LitePdfViewer
             {
                 var root = popup.Child as FrameworkElement;
                 if (root == null) continue;
-                // The HUD and its zoom editor are intentionally dark in either theme.
-                if (ZoomInputBox != null && IsPopupAncestor(root, ZoomInputBox))
+                // The HUD input flyouts follow the HUD theme.
+                if (IsPopupAncestor(root, ZoomInputBox) || IsPopupAncestor(root, PageNumberInput))
                     root.RequestedTheme = ElementTheme.Dark;
                 else BindReaderTheme(root);
             }
@@ -59,6 +59,7 @@ namespace LitePdfViewer
                 PenFlyout.Opened += (s, e) => ApplyOpenPopupThemes();
                 HighlighterFlyout.Opened += (s, e) => ApplyOpenPopupThemes();
                 ZoomInputFlyout.Opened += (s, e) => ApplyOpenPopupThemes();
+                PageNumberFlyout.Opened += (s, e) => ApplyOpenPopupThemes();
                 ReaderMoreButton.Flyout.Opened += (s, e) => ApplyOpenPopupThemes();
                 InkMoreButton.Flyout.Opened += (s, e) => ApplyOpenPopupThemes();
             }

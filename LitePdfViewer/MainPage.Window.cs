@@ -67,6 +67,8 @@ namespace LitePdfViewer
             HudBar.LostFocus += (s, e) => RevealHud();
             ZoomInputFlyout.Opened += (s, e) => { hudFlyoutOpen = true; RevealHud(); };
             ZoomInputFlyout.Closed += (s, e) => { hudFlyoutOpen = false; RevealHud(); };
+            PageNumberFlyout.Opened += (s, e) => { hudFlyoutOpen = true; RevealHud(); };
+            PageNumberFlyout.Closed += (s, e) => { hudFlyoutOpen = false; RevealHud(); };
             Loaded += (s, e) => RevealHud();
             Unloaded += (s, e) => { hudIdleTimer.Stop(); if (hudFade != null) hudFade.Stop(); };
         }

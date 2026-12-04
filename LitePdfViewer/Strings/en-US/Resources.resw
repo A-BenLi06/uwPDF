@@ -728,4 +728,19 @@ https://github.com/A-BenLi06/uwPDF/issues</value>
   <data name="AnnotationSourceChanged" xml:space="preserve">
     <value>This PDF changed outside uwPDF. Earlier local annotations and drafts were retained separately.</value>
   </data>
+  <data name="PageJumpButton.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Go to page</value>
+  </data>
+  <data name="PageJumpButton.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Go to page</value>
+  </data>
+  <data name="PageNumberInput.Header" xml:space="preserve">
+    <value>Page number</value>
+  </data>
+  <data name="PageJumpGoButton.Content" xml:space="preserve">
+    <value>Go</value>
+  </data>
+  <data name="PageNumberOutOfRange" xml:space="preserve">
+    <value>Enter a page from 1 to {0}.</value>
+  </data>
 </root>

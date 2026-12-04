@@ -109,6 +109,8 @@ namespace LitePdfViewer
         private StorageFile currentFile;
         private uint pageIndex;
         private ulong activeRenderToken;
+        private ulong pageNumberDocumentToken;
+        private uint? pageNumberJumpTarget;
         private double dpiScale = 1;
         private float? programmaticZoomTarget;
         private double lastColumnWidth;
@@ -1483,7 +1485,7 @@ namespace LitePdfViewer
             }
         }
 
-        private void GoToPage(uint nextIndex)
+        private void GoToPage(uint nextIndex, bool jumpByNumber = false)
         {
             initialReadingViewPending = false;
             if (document == null || nextIndex >= document.PageCount)
@@ -1491,12 +1493,79 @@ namespace LitePdfViewer
                 return;
             }
 
+            pageNumberJumpTarget = jumpByNumber ? (uint?)nextIndex : null;
             pageIndex = nextIndex;
-            if (fitPageToViewport) FitToWindow(true);
-            else ScrollToPage(nextIndex, true);
+            if (fitPageToViewport) FitToWindow(!jumpByNumber);
+            else ScrollToPage(nextIndex, !jumpByNumber);
             UpdateThumbnailSelection();
             EvictFarPages();
             UpdateUi();
+        }
+
+        private void PageNumberFlyout_Opened(object sender, object e)
+        {
+            pageNumberDocumentToken = activeRenderToken;
+            PageNumberError.Visibility = Visibility.Collapsed;
+            PageNumberInput.Text = (pageIndex + 1).ToString(CultureInfo.CurrentCulture);
+            PageNumberInput.Focus(FocusState.Programmatic);
+            PageNumberInput.SelectAll();
+        }
+
+        private void PageNumberInput_KeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (e.Key == Windows.System.VirtualKey.Enter)
+            {
+                e.Handled = true;
+                ApplyPageNumber();
+            }
+            else if (e.Key == Windows.System.VirtualKey.Escape)
+            {
+                e.Handled = true;
+                PageNumberFlyout.Hide();
+            }
+        }
+
+        private void PageJumpGoButton_Click(object sender, RoutedEventArgs e)
+        {
+            ApplyPageNumber();
+        }
+
+        private void ApplyPageNumber()
+        {
+            if (document == null || pageNumberDocumentToken != activeRenderToken)
+            {
+                PageNumberFlyout.Hide();
+                return;
+            }
+
+            uint number;
+            if (!TryReadPageNumber(PageNumberInput.Text, document.PageCount, out number))
+            {
+                PageNumberError.Text = L.Format("PageNumberOutOfRange", document.PageCount);
+                PageNumberError.Visibility = Visibility.Visible;
+                PageNumberInput.Focus(FocusState.Programmatic);
+                PageNumberInput.SelectAll();
+                return;
+            }
+
+            PageNumberFlyout.Hide();
+            GoToPage(number - 1, jumpByNumber: true);
+        }
+
+        private static bool TryReadPageNumber(string input, uint pageCount, out uint number)
+        {
+            number = 0;
+            ulong value = 0;
+            foreach (var character in input.Trim())
+            {
+                var digit = character - '0';
+                if (character >= '\uff10' && character <= '\uff19') digit = character - '\uff10';
+                if (digit < 0 || digit > 9) return false;
+                value = value * 10 + (uint)digit;
+                if (value > pageCount) return false;
+            }
+            number = (uint)value;
+            return number != 0;
         }
 
         private void FitToWindow()
@@ -1538,6 +1607,7 @@ namespace LitePdfViewer
         private bool initialReadingViewPending;
         private void ResetInitialView()
         {
+            pageNumberJumpTarget = null;
             CancelPendingSliderZoom();
             pendingLayoutAnchor = null;
             // Opening a file is a reading operation. Whole-page fit is explicit;
@@ -1887,6 +1957,15 @@ namespace LitePdfViewer
             var leading = PageAtOffset(top);
             var anchor = top + Math.Min(viewportHeight / zoom * 0.1, pageViews[leading].LayoutHeight * 0.25);
             var lo = PageAtOffset(anchor);
+            if (pageNumberJumpTarget.HasValue)
+            {
+                // The last pages can be visible without reaching the top of the viewport.
+                // Retain the requested page until the viewport moves away from its target.
+                var target = pageNumberJumpTarget.Value;
+                var offset = Math.Min(TopOfPage(target, zoom), DocumentScroller.ScrollableHeight);
+                if (Math.Abs(DocumentScroller.VerticalOffset - offset) <= 1) lo = (int)target;
+                else pageNumberJumpTarget = null;
+            }
             if ((uint)lo != pageIndex)
             {
                 pageIndex = (uint)lo;
@@ -1905,8 +1984,9 @@ namespace LitePdfViewer
             var hasDocument = document != null && pageViews.Count > 0;
             PreviousButton.IsEnabled = hasDocument && pageIndex > 0;
             NextButton.IsEnabled = hasDocument && pageIndex + 1 < document.PageCount;
+            PageJumpButton.IsEnabled = hasDocument;
             PageStatusText.Text = hasDocument
-                ? string.Format(CultureInfo.InvariantCulture, "{0} / {1}", pageIndex + 1, document.PageCount)
+                ? string.Format(CultureInfo.CurrentCulture, "{0} / {1}", pageIndex + 1, document.PageCount)
                 : "0 / 0";
         }
 
@@ -2730,8 +2810,6 @@ namespace LitePdfViewer
         {
             ScheduleReadingTile();
             var hasDocument = document != null && pageViews.Count > 0;
-            var hasPrevious = hasDocument && pageIndex > 0;
-            var hasNext = hasDocument && pageIndex + 1 < document.PageCount;
 
             if (!hasDocument)
             {
@@ -2746,8 +2824,7 @@ namespace LitePdfViewer
             {
                 InkControlsPanel.Visibility = hasDocument ? Visibility.Visible : Visibility.Collapsed;
             }
-            PreviousButton.IsEnabled = hasPrevious;
-            NextButton.IsEnabled = hasNext;
+            UpdatePageIndicators();
             ZoomInButton.IsEnabled = hasDocument;
             ZoomOutButton.IsEnabled = hasDocument;
             ZoomPercentButton.IsEnabled = hasDocument;
@@ -2777,9 +2854,6 @@ namespace LitePdfViewer
             SetThumbsVisible(hasDocument && thumbsRequested);
             EmptyState.Visibility = hasDocument ? Visibility.Collapsed : Visibility.Visible;
 
-            PageStatusText.Text = hasDocument
-                ? string.Format(CultureInfo.InvariantCulture, "{0} / {1}", pageIndex + 1, document.PageCount)
-                : "0 / 0";
         }
 
         private sealed class PageView : IPdfRenderState

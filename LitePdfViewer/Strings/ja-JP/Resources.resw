@@ -728,4 +728,19 @@ https://github.com/A-BenLi06/uwPDF/issues</value>
   <data name="AnnotationSourceChanged" xml:space="preserve">
     <value>PDF が他のアプリで変更されました。以前のローカル注釈と下書きは別に保持されています。</value>
   </data>
+  <data name="PageJumpButton.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>ページへ移動</value>
+  </data>
+  <data name="PageJumpButton.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>ページへ移動</value>
+  </data>
+  <data name="PageNumberInput.Header" xml:space="preserve">
+    <value>ページ番号</value>
+  </data>
+  <data name="PageJumpGoButton.Content" xml:space="preserve">
+    <value>移動</value>
+  </data>
+  <data name="PageNumberOutOfRange" xml:space="preserve">
+    <value>1 から {0} までのページ番号を入力してください。</value>
+  </data>
 </root>

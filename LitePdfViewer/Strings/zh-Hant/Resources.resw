@@ -728,4 +728,19 @@ https://github.com/A-BenLi06/uwPDF/issues</value>
   <data name="AnnotationSourceChanged" xml:space="preserve">
     <value>PDF 已在其他應用程式中變更；先前的本機註記和草稿已另外保留。</value>
   </data>
+  <data name="PageJumpButton.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>跳至頁碼</value>
+  </data>
+  <data name="PageJumpButton.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>跳至頁碼</value>
+  </data>
+  <data name="PageNumberInput.Header" xml:space="preserve">
+    <value>頁碼</value>
+  </data>
+  <data name="PageJumpGoButton.Content" xml:space="preserve">
+    <value>跳至</value>
+  </data>
+  <data name="PageNumberOutOfRange" xml:space="preserve">
+    <value>請輸入 1 到 {0} 之間的頁碼。</value>
+  </data>
 </root>
