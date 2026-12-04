@@ -106,3 +106,9 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 - Page scrolling previously reached only the lightweight page indicators and skipped the Live Tile update. Schedule the tile from the shared indicator path so page turns and document changes publish the latest state.
 - Measure cover dimensions before rasterizing, then scale the decoded pixels to the cover bounds. Keep the active cover intact while preparing the next notification, and discard stale page or document results.
 - Validate the four notification layouts, portrait and landscape cover sizing, localized progress, and file-name escaping. Windows 11 is the local build host. Start tile appearance and behavior still need Windows 10 22H2 acceptance.
+
+## 2026-12-04 16:10:41 +08:00 — Pin individual PDFs to Start
+
+- Add a file-specific Start shortcut through the native secondary tile confirmation. Use an opaque tile token and the platform future-access list so the tile contains no file path and can reopen the PDF after the app closes.
+- Detect existing pins by the saved storage item, retain the file grant while its tile exists, and reclaim grants for tiles removed from Start. Validate launch arguments against the invoking tile ID, and use the reader's unsaved-annotation prompt before a warm activation replaces an open file.
+- Localize the pin and unpin actions and the missing-file message. Test the tile token and activation-route checks. The local Windows 11 host can verify the UWP build. Creating, opening from cold, and removing a document tile still need Windows 10 22H2 Start acceptance.

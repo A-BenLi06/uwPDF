@@ -346,10 +346,11 @@
                     <Button x:Uid="ReaderMoreButton" x:Name="ReaderMoreButton" Style="{StaticResource ReaderButtonStyle}">
                         <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE712;" />
                         <Button.Flyout>
-                            <MenuFlyout>
+                            <MenuFlyout Opening="ReaderMoreFlyout_Opening">
                                 <MenuFlyoutItem x:Uid="PrintCommand" x:Name="PrintCommand" Click="PrintCommand_Click" />
                                 <MenuFlyoutItem x:Uid="HistoryCommand" Click="HistoryButton_Click" />
                                 <MenuFlyoutItem x:Uid="OcrCommand" Click="OcrButton_Click" />
+                                <MenuFlyoutItem x:Name="PinDocumentCommand" Click="PinDocumentCommand_Click" />
                                 <MenuFlyoutSeparator />
                                 <MenuFlyoutItem x:Uid="PrivacyCommand" Click="PrivacyCommand_Click" />
                             </MenuFlyout>

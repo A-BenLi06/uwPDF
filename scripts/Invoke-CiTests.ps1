@@ -10,7 +10,7 @@ try {
     if ($LASTEXITCODE) { throw 'Localization validation failed.' }
     # Each process has independent Add-Type definitions and script scope.
     foreach ($test in @('Keyboard', 'MemoryRecovery', 'NativeCleanup', 'PageGeometry',
-        'PreviewSizing', 'PreviewStartup', 'PrintLayout', 'RasterBackend', 'RasterQuality',
+        'PinnedPdfTile', 'PreviewSizing', 'PreviewStartup', 'PrintLayout', 'RasterBackend', 'RasterQuality',
         'RasterRetirement', 'ReadingTile', 'RenderLoop', 'RenderScheduler', 'ScrollActivity', 'SearchScroll',
         'TextSearch', 'TextWorkers', 'ThumbnailScroll', 'Zoom')) {
         Write-Output "Running $test regression tests"

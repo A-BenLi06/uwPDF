@@ -728,4 +728,9 @@ https://github.com/A-BenLi06/uwPDF/issues</value>
   <data name="AnnotationSourceChanged" xml:space="preserve">
     <value>PDF が他のアプリで変更されました。以前のローカル注釈と下書きは別に保持されています。</value>
   </data>
+  <data name="PinPdfToStart" xml:space="preserve"><value>PDF をスタートにピン留め</value></data>
+  <data name="UnpinPdfFromStart" xml:space="preserve"><value>PDF のピン留めをスタートから外す</value></data>
+  <data name="PinPdfFailed" xml:space="preserve"><value>Windows でこの PDF をスタートにピン留めできませんでした。</value></data>
+  <data name="UnpinPdfFailed" xml:space="preserve"><value>Windows でこの PDF のピン留めをスタートから外せませんでした。</value></data>
+  <data name="PinnedPdfUnavailable" xml:space="preserve"><value>ピン留めされた PDF にアクセスできません。ファイルが削除されたか、アクセス権が変更された可能性があります。PDF を探して開き直し、リーダーからピン留めしてください。</value></data>
 </root>
