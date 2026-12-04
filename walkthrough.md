@@ -1,3 +1,7 @@
+## 2026-12-04 16:18:39 +08:00 — Native reader QA setup
+
+- Route the existing draft, editing, theme, and zoom smoke entry points through the primary reader window created by the session host.
+
 ## 2026-12-04 16:13:34 +08:00 — 1.0.24 independent document windows
 
 - Create an ApplicationView on its own dispatcher for each new reader window. Construct separate reader, XAML brush, and document state on that view thread.
