@@ -1,5 +1,14 @@
 namespace PdfNative.Rendering
 {
+    struct PdfPageLink
+    {
+        Windows.Foundation.Rect Bounds;
+        Int32 DestinationPage;
+        Single DestinationX;
+        Single DestinationY;
+        String ExternalUri;
+    };
+
     runtimeclass PdfTextPage
     {
         PdfTextPage();
@@ -11,6 +20,7 @@ namespace PdfNative.Rendering
     {
         static Windows.Foundation.IAsyncOperation<PdfTextDocument> OpenAsync(Windows.Storage.Streams.IRandomAccessStream stream);
         Windows.Foundation.IAsyncOperation<PdfTextPage> ReadPageAsync(UInt32 pageIndex);
+        Windows.Foundation.IAsyncOperation<Windows.Foundation.Collections.IVectorView<PdfPageLink> > ReadPageLinksAsync(UInt32 pageIndex);
         static Windows.Foundation.IAsyncAction ExportAsync(Windows.Storage.Streams.IRandomAccessStream input,
             Windows.Storage.Streams.IRandomAccessStream output, String annotations);
     }

@@ -10,6 +10,7 @@
     <Compile Include="MainPage.History.cs" />
     <Compile Include="MainPage.Text.cs" />
     <Compile Include="MainPage.TextInput.cs" />
+    <Compile Include="MainPage.Links.cs" />
     <Compile Include="MainPage.Selection.cs" />
     <Compile Include="PdfSelectionScroll.cs" />
     <Compile Include="MainPage.Search.cs" />
@@ -35,6 +36,7 @@
     <Compile Include="MainPage.Thumbnails.cs" />
     <Compile Include="PreviewSizing.cs" />
     <Compile Include="PdfTextSource.cs" />
+    <Compile Include="PdfTextSource.Links.cs" />
     <Compile Include="PdfTextSearch.cs" />
     <Compile Include="PdfPageRaster.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

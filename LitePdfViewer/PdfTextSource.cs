@@ -23,7 +23,7 @@ namespace LitePdfViewer
 
     // A native auxiliary engine reads a seekable file stream on a worker.
     // Windows.Data.Pdf remains the only page renderer.
-    internal sealed class PdfTextSource : IDisposable
+    internal sealed partial class PdfTextSource : IDisposable
     {
         // Common glyphs share immutable strings across pages/searches.
         private static readonly string[] AsciiGlyphText = CreateAsciiGlyphText();

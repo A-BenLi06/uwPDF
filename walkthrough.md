@@ -124,3 +124,13 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 - Route vertical keys from the focused search textbox through the shared previous and next match commands. Register for handled textbox events so native caret handling cannot swallow the shortcut. Leave modified arrows and in-progress IME composition with text input.
 - Preserve Enter, Shift+Enter, Escape, and document navigation outside the search textbox. Reuse the existing asynchronous match navigation, including cross-page movement and wraparound.
 - Extend the keyboard handler regression and run the existing text-search and search-scroll checks. Set both package manifests to 1.0.20.0 and add release notes.
+
+## 2026-12-04 16:16:53 +08:00 — Follow embedded PDF links with Ctrl+click
+
+- Route Ctrl-modified mouse taps to link hit testing. Use normalized page geometry from the existing native document worker, and discard lookups when the document or selection interaction changes during extraction.
+- Resolve internal page destinations and their coordinates with MuPDF. Preserve the active fit behavior and pass only absolute HTTP and HTTPS URLs to the system browser. Unmodified clicks and ink tools retain their input paths.
+- Extend the shared document-core test with a cropped page, an XYZ destination and an external URL. Set both manifests to 1.0.21.0.
+
+## 2026-12-04 16:20:07 +08:00 — Compile link routing on the 14393 managed target
+
+- Import the WinRT await extensions for the projected link collection and check the HTTP schemes through the available URI API. Keep hit testing in a task separate from mouse event routing so the isolated reader can verify it against actual PDF links.

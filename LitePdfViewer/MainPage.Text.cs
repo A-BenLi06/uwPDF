@@ -68,9 +68,11 @@ namespace LitePdfViewer
                 if (e.PointerDeviceType != Windows.Devices.Input.PointerDeviceType.Pen) ShowTextMenu(view, e);
             };
             view.SelectionLayer.Holding += (s, e) => TextHolding(view, e);
+            view.SelectionLayer.Tapped += (s, e) => PdfLinkTapped(view, e);
             view.SelectionLayer.DoubleTapped += (s, e) =>
             {
                 if (e.PointerDeviceType == Windows.Devices.Input.PointerDeviceType.Pen || currentInkTool != InkTool.None) return;
+                if (e.PointerDeviceType == Windows.Devices.Input.PointerDeviceType.Mouse && HasPdfLinkModifier()) return;
                 var point = e.GetPosition(view.SelectionLayer);
                 var hit = HitGlyph(view, point, false);
                 if (hit < 0) return;
@@ -127,7 +129,7 @@ namespace LitePdfViewer
             }
             if (point.PointerDevice.PointerDeviceType == Windows.Devices.Input.PointerDeviceType.Pen)
             { ActivatePenInput(); return; }
-            if (!point.Properties.IsLeftButtonPressed) return;
+            if (!point.Properties.IsLeftButtonPressed || HasPdfLinkModifier()) return;
             ClearInkSelection(); ClearTextSelection();
             if (!CaptureTextPointer(e)) return;
             selectedTextPage = view;
