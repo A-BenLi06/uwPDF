@@ -157,7 +157,7 @@
             </Setter>
         </Style>
 
-        <!-- HUD text button style (for clickable zoom percentage) -->
+        <!-- HUD text button style -->
         <Style x:Key="HudTextButtonStyle" TargetType="Button">
             <Setter Property="Height" Value="28" />
             <Setter Property="Padding" Value="4,0" />
@@ -627,15 +627,32 @@
                         Click="PreviousButton_Click">
                         <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE76B;" FontSize="16" />
                     </Button>
-                    <TextBlock
-                        x:Name="PageStatusText"
-                        MinWidth="52"
-                        Margin="4,0"
-                        VerticalAlignment="Center"
-                        FontSize="12"
-                        Foreground="{ThemeResource ReaderHudTextBrush}"
-                        Text="0 / 0"
-                        TextAlignment="Center" />
+                    <Button x:Uid="PageJumpButton" x:Name="PageJumpButton"
+                        Style="{StaticResource HudTextButtonStyle}">
+                        <TextBlock x:Name="PageStatusText" MinWidth="52" VerticalAlignment="Center"
+                            FontSize="12" Foreground="{ThemeResource ReaderHudTextBrush}"
+                            Text="0 / 0" TextAlignment="Center" />
+                        <Button.Flyout>
+                            <Flyout x:Name="PageNumberFlyout" Placement="Top" Opened="PageNumberFlyout_Opened">
+                                <StackPanel Width="212" Padding="4">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBox x:Uid="PageNumberInput" x:Name="PageNumberInput" Width="118"
+                                            FontSize="14" KeyDown="PageNumberInput_KeyDown">
+                                            <TextBox.InputScope>
+                                                <InputScope>
+                                                    <InputScopeName NameValue="Number" />
+                                                </InputScope>
+                                            </TextBox.InputScope>
+                                        </TextBox>
+                                        <Button x:Uid="PageJumpGoButton" Margin="8,0,0,0" MinWidth="48"
+                                            VerticalAlignment="Bottom" Click="PageJumpGoButton_Click" />
+                                    </StackPanel>
+                                    <TextBlock x:Name="PageNumberError" Margin="0,6,0,0" TextWrapping="Wrap"
+                                        Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
                     <Button x:Uid="NextButton"
                         x:Name="NextButton"
                         Style="{StaticResource HudButtonStyle}"

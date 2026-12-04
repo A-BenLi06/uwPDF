@@ -100,3 +100,9 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 
 - Finalize mouse drag and double-click selection without opening a flyout. Keep the existing right-click menu and preserve the range when the click hits selected text. Selection handles capture only the primary mouse button so a right-click can reach the context handler.
 - Use the releasing pointer type to open the menu after a touch grip drag and retain the touch hold and double-tap paths. Update the native reader checks for mouse release, touch grip release, and stale callbacks. Keep the package version at 1.0.18.0 for the revised candidate.
+
+## 2026-12-04 16:07:35 +08:00 — Jump directly to a page number
+
+- Add a page-number flyout to the existing HUD counter. Accept decimal page numbers and keep the current view while showing the valid range after invalid input. Scope the dialog to the document that was open when it appeared.
+- Reuse the existing page and zoom navigation. Retain an explicit target when native scrolling clamps its top edge, so short ending pages still select their own counter and thumbnail.
+- Add localized strings in all four app languages, validate input boundaries, and set both manifests to 1.0.19.0.
