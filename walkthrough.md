@@ -114,3 +114,7 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 ## 2026-12-04 16:17:30 +08:00 — Run the page-number regression under Windows PowerShell
 
 - Write the full-width digit fixture as a C# Unicode escape. The same test now reaches the intended character when CI invokes it through the legacy Windows PowerShell host.
+
+## 2026-12-04 16:25:56 +08:00 — Exercise the page-jump reset in the zoom harness
+
+- Include the page target in the isolated zoom model and verify that reopening a document discards an earlier numeric jump. The native reader replay covered invalid input, fit mode and a short last page.

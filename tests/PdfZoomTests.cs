@@ -47,6 +47,7 @@ namespace LitePdfViewer
         private readonly ZoomSliderStub ZoomSlider = new ZoomSliderStub();
         private readonly ZoomCanvasStub PageStack = new ZoomCanvasStub();
         private bool initialReadingViewPending;
+        private uint? pageNumberJumpTarget;
         private bool isUpdatingZoomSlider;
         private double lastColumnWidth = 612;
         private const double PageBorderThickness = 1;
@@ -87,7 +88,7 @@ namespace LitePdfViewer
                 DocumentScroller.ViewportWidth=viewport[0]; DocumentScroller.ViewportHeight=viewport[1];
                 DocumentScroller.ZoomFactor=previous; DocumentScroller.VerticalOffset=400;
                 DocumentScroller.MinZoomFactor=.08f; fitPageToViewport=true;
-                pendingSliderZoom=.64f; sliderZoomTimer.Running=true;
+                pendingSliderZoom=.64f; sliderZoomTimer.Running=true; pageNumberJumpTarget=4;
                 var before=DocumentScroller.Requests;
                 ResetInitialView();
                 Check(DocumentScroller.ZoomFactor==1 && !fitPageToViewport && DocumentScroller.Requests==before+1 &&
@@ -95,6 +96,7 @@ namespace LitePdfViewer
                     "Opening did not reset directly to a stable 100% at the document start.");
                 Check(pendingSliderZoom==null && !sliderZoomTimer.Running && DocumentScroller.MinZoomFactor==.25f &&
                     ZoomSlider.Minimum==25 && !isUpdatingZoomSlider,"Previous fit/slider state leaked into a newly opened document.");
+                Check(!pageNumberJumpTarget.HasValue, "The previous document's jump target survived reopening.");
                 TryApplyInitialView();
                 Check(!initialReadingViewPending,"A settled initial view retained startup ownership");
             }
