@@ -43,6 +43,14 @@ namespace Windows.UI.Xaml
     }
 }
 namespace Windows.UI.Xaml.Media.Imaging { public sealed class SurfaceImageSource { } }
+namespace Windows.UI.Xaml.Controls
+{
+    public sealed class ScrollViewerView
+    {
+        public float ZoomFactor = 1;
+        public double VerticalOffset;
+    }
+}
 namespace LitePdfViewer
 {
     public sealed partial class MainPage
@@ -65,8 +73,9 @@ namespace LitePdfViewer
             public object Source { get { return Raster == null ? null : Raster.Source; } }
         }
         sealed class ThumbnailItem { public Raster Raster = new Raster(); public bool IsRendered = true, RenderFailed = true; }
-        sealed class Scroller { public double ZoomFactor = 1; }
+        sealed class Scroller { public double ZoomFactor = 1, ViewportHeight = 80; }
         readonly Scroller DocumentScroller = new Scroller();
+        readonly object document = new object();
         readonly List<PageView> pageViews = new List<PageView>();
         readonly HashSet<int> cachedPages = new HashSet<int>();
         readonly List<int> realizedPages = new List<int>();
@@ -76,6 +85,7 @@ namespace LitePdfViewer
         readonly Windows.UI.Core.CoreDispatcher Dispatcher = new Windows.UI.Core.CoreDispatcher();
         long cachedBitmapBytes;
         ulong activeRenderToken = 1;
+        readonly double[] pageTops = { 0, 100, 200, 300 };
         uint pageIndex = 1;
         int wakes, firstVisiblePage = 1, lastVisiblePage = 1;
         const int RenderWindow = 2;
@@ -89,6 +99,7 @@ namespace LitePdfViewer
         bool IsZoomSettled() { return true; }
         bool VisiblePageNeedsRefinement(PageView view) { return view.NeedsRefinement; }
         void GetVisiblePageRange(out int first, out int last) { first = firstVisiblePage; last = lastVisiblePage; }
+        int PageAtOffset(double offset) { return Math.Min(pageTops.Length - 1, (int)(offset / 100)); }
         void RealizePage(PageView view) { view.IsRealized = true; realizedPages.Add(view.Index); }
         Task RestoreVisibleInkAsync(PageView view, ulong token)
         {
@@ -294,6 +305,24 @@ namespace LitePdfViewer
             Require(page.realizedPages.Count == 1 && page.realizedPages[0] == 2,
                 "Memory pressure kept or rebuilt an offscreen presenter.");
         }
+        public static void CheckNextViewportRealization()
+        {
+            var page = new MainPage(); page.Populate();
+            page.VirtualizePage(page.pageViews[2]);
+            page.VirtualizePage(page.pageViews[3]);
+            var next = new Windows.UI.Xaml.Controls.ScrollViewerView { VerticalOffset = 240, ZoomFactor = 2 };
+
+            page.AttachCachedPagesForNextView(next);
+            Require(!page.pageViews[2].IsRealized, "A zoom transition created a speculative presenter.");
+            next.ZoomFactor = 1;
+            page.memoryConstrained = true;
+            page.AttachCachedPagesForNextView(next);
+            Require(!page.pageViews[2].IsRealized, "Prediction bypassed memory pressure.");
+            page.memoryConstrained = false;
+            page.AttachCachedPagesForNextView(next);
+            Require(page.pageViews[2].IsRealized && !page.pageViews[3].IsRealized && page.inkRestoreRequests.Count == 0,
+                "An upcoming viewport failed to attach its cached raster, or speculatively loaded a cold page or ink.");
+        }
         static void Require(bool condition, string message) { if (!condition) throw new Exception(message); }
     }
 }
@@ -333,6 +362,7 @@ class PdfMemoryRecoveryTests
         LitePdfViewer.MainPage.CheckScheduling();
         LitePdfViewer.MainPage.CheckWarmCacheScheduling();
         LitePdfViewer.MainPage.CheckCachedPageRealization();
+        LitePdfViewer.MainPage.CheckNextViewportRealization();
         Console.WriteLine("PASS: production memory policy/events, coalesced NewLimit, unload/reload, foreground/dirty preservation, cache eviction, rendering failure recovery, warm-cache scheduling and cached-page realization");
     }
 }

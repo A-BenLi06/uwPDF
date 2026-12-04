@@ -67,6 +67,7 @@ namespace LitePdfViewer
         private void MarkZoomChanging() { changing++; }
         private void UpdateCurrentPageFromScroll() { }
         private void RestoreVisiblePages() { }
+        private void AttachCachedPagesForNextView(Windows.UI.Xaml.Controls.ScrollViewerView next) { }
         private void UpdateZoomControls() { }
         private void UpdateSearchFocus() { }
         private void FollowCurrentThumbnail() { }

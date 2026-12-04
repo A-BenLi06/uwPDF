@@ -1,14 +1,57 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Windows.Foundation;
+using Windows.UI;
+using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Media;
+using Windows.UI.Xaml.Shapes;
 
 namespace LitePdfViewer
 {
     public sealed partial class MainPage
     {
+        private const int PageBackdropBatchSize = 16;
+        private static readonly SolidColorBrush PendingPageBrush = new SolidColorBrush(Color.FromArgb(255, 232, 232, 232));
         private PdfViewportAnchor? pendingLayoutAnchor;
         private ulong layoutAnchorToken;
         private uint fitReferencePage;
+
+        private void UpdatePageBackdrops()
+        {
+            // The compositor can reveal a page before a ViewChanged callback.
+            // Give the whole extent page-shaped placeholders without creating
+            // a separate XAML control or a bitmap for each unvisited page.
+            for (var start = 0; start < pageViews.Count; start += PageBackdropBatchSize)
+            {
+                var batchIndex = start / PageBackdropBatchSize;
+                Path path;
+                if (batchIndex == PageBackdrops.Children.Count)
+                {
+                    path = new Path { Data = new GeometryGroup(), Fill = PendingPageBrush };
+                    PageBackdrops.Children.Add(path);
+                }
+                else path = (Path)PageBackdrops.Children[batchIndex];
+
+                var top = pageTops[start];
+                if (Canvas.GetTop(path) != top) Canvas.SetTop(path, top);
+                var shapes = ((GeometryGroup)path.Data).Children;
+                var end = Math.Min(start + PageBackdropBatchSize, pageViews.Count);
+                for (var index = start; index < end; index++)
+                {
+                    var page = pageViews[index];
+                    var rect = new Rect(0, pageTops[index] - top,
+                        page.LayoutWidth + 2 * PageBorderThickness, page.LayoutHeight + 2 * PageBorderThickness);
+                    var offset = index - start;
+                    if (offset == shapes.Count) shapes.Add(new RectangleGeometry { Rect = rect });
+                    else
+                    {
+                        var shape = (RectangleGeometry)shapes[offset];
+                        if (!shape.Rect.Equals(rect)) shape.Rect = rect;
+                    }
+                }
+            }
+        }
 
         private void CaptureLayoutAnchor()
         {

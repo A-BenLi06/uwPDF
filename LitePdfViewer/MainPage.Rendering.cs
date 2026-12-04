@@ -186,7 +186,7 @@ namespace LitePdfViewer
             renderWakeQueued = true;
             // Run after the input/layout callback has finished. Completing a TCS
             // inline can otherwise re-enter the scheduler halfway through a jump.
-            var ignored = Dispatcher.RunAsync(Windows.UI.Core.CoreDispatcherPriority.Low, () =>
+            var ignored = Dispatcher.RunAsync(Windows.UI.Core.CoreDispatcherPriority.Normal, () =>
             {
                 renderWakeQueued = false;
                 var previous = renderWake;
@@ -253,6 +253,25 @@ namespace LitePdfViewer
                 {
                     var ignored = RestoreVisibleInkAsync(view, activeRenderToken);
                 }
+            }
+        }
+
+        private void AttachCachedPagesForNextView(ScrollViewerView next)
+        {
+            if (document == null || memoryConstrained || pageViews.Count == 0 || pageTops.Length != pageViews.Count ||
+                Math.Abs(next.ZoomFactor - DocumentScroller.ZoomFactor) > 0.001f) return;
+
+            // Attach cached content before the native viewport exposes it.
+            // Cold pages keep their geometry's backdrop until their first raster.
+            var zoom = Math.Max(0.01, next.ZoomFactor);
+            var top = next.VerticalOffset / zoom;
+            var bottom = top + Math.Max(1, DocumentScroller.ViewportHeight) / zoom;
+            var first = PageAtOffset(top);
+            var last = PageAtOffset(bottom);
+            for (var i = first; i <= last; i++)
+            {
+                var view = pageViews[i];
+                if (view.Source != null && !view.IsRealized) RealizePage(view);
             }
         }
 

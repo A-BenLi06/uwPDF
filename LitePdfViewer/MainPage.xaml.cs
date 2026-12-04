@@ -30,6 +30,7 @@ namespace LitePdfViewer
         private const int RenderWindow = 2;
         private const int EvictWindow = 3;
         private const int PageRealizationMargin = 1;
+        private const double InteractivePagePreviewWidth = 512;
         private const long BitmapCacheBudget = PdfMemoryBudget.MaximumBytes;
         private const double MaxRenderWidth = 2560;
         // Up to 16 MB of BGRA pixels plus a XAML surface, within the shared budget.
@@ -665,9 +666,9 @@ namespace LitePdfViewer
             }
         }
 
-        // Unseen pages are metadata only. An absolute Canvas maintains the full
-        // scroll extent; page controls exist only around the viewport. Strokes
-        // outlive those controls, so eviction never discards unsaved annotations.
+        // An absolute Canvas maintains the full scroll extent. Page controls
+        // exist only around the viewport. Strokes outlive those controls, so
+        // eviction never discards unsaved annotations.
         private PageView CreatePageView(uint index, double layoutWidth, double layoutHeight)
         {
             return new PageView
@@ -881,6 +882,7 @@ namespace LitePdfViewer
             realizedPages.Clear();
             cachedPages.Clear();
             PageStack.Children.Clear();
+            PageBackdrops.Children.Clear();
             pageTops = new double[0];
             aspectProbedCount = 0;
             dirtyCount = 0;
@@ -911,6 +913,7 @@ namespace LitePdfViewer
             PageStack.Width = lastColumnWidth + 2 * PageBorderThickness;
             PageStack.Height = Math.Max(0, top - pageGap.Bottom);
             foreach (var index in realizedPages) Canvas.SetTop(pageViews[index].Chrome, pageTops[index]);
+            UpdatePageBackdrops();
         }
 
         // ============================== Render scheduler ==============================
@@ -1094,7 +1097,8 @@ namespace LitePdfViewer
             var pixelCap = Math.Sqrt(pixelBudget / aspect);
             // A cheap first surface keeps a newly exposed page readable while
             // scrolling; the existing surface remains until its upgrade arrives.
-            if ((!IsScrollSettled() || !IsZoomSettled()) && !view.IsRendered) target = Math.Min(768, target);
+            if ((!IsScrollSettled() || !IsZoomSettled()) && !view.IsRendered)
+                target = Math.Min(InteractivePagePreviewWidth, target);
             return Math.Max(1, Math.Min(Math.Min(MaxRenderWidth, pixelCap), Math.Max(120, target)));
         }
 
@@ -1601,6 +1605,7 @@ namespace LitePdfViewer
         private void DocumentScroller_ViewChanging(object sender, ScrollViewerViewChangingEventArgs e)
         {
             ObserveNativeZoom(e.NextView.ZoomFactor, e.FinalView.ZoomFactor);
+            AttachCachedPagesForNextView(e.NextView);
         }
 
         private void ZoomSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)

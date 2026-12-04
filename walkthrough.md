@@ -22,3 +22,9 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 - Prefetch missing pages without redrawing cached neighbors. Treat a native scrollbar thumb drag as active scrolling so visible first renders take priority over refinement and other settled work.
 - Added production-method regressions for the warm cache, the presentation margin, annotation loading, and constrained eviction. The two targeted checks failed against 1.0.15.0 as expected. The candidate passed the focused memory, scheduler, render-loop, scroll activity, raster, keyboard, zoom, startup, and search navigation checks.
 - Set both manifests to 1.0.16.0 and added release notes for the local acceptance candidate.
+
+## 2026-12-04 13:09:03 +08:00 — Fix remaining flashes for the second 1.0.16.0 candidate
+
+- The original capture showed the compact scrollbar losing contrast for about 233 ms during reverse wheel scrolling. Resolve native indicator and track states at the scrollbar template boundary so a conflicting storyboard cannot hide the thumb between updates.
+- Use the document's page geometry to keep pending page outlines present when the native viewport moves ahead of rendering. Batch the outlines into lightweight paths. Attach available rasters for the next viewport, wake the renderer at normal priority, and use a smaller first raster during active input.
+- Extend the production-method regression to cover attaching cached rasters for the next viewport, the pressure and zoom guards, and annotation loading on viewport entry. Keep the version at 1.0.16.0 and stage the revised candidate separately.

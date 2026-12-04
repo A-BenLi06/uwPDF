@@ -1,6 +1,5 @@
 using Windows.Devices.Input;
 using Windows.Foundation;
-using Windows.UI.Core;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Controls.Primitives;
@@ -31,10 +30,9 @@ namespace LitePdfViewer
             private readonly ScrollViewer owner;
             internal ScrollBar Bar { get; private set; }
             internal bool IsDragging { get { return dragging; } }
-            private VisualStateGroup indicators, conscious;
+            private ScrollBarVisualStates visualStates;
             private Thumb thumb;
-            private bool near, dragging, applying, loaded, stateUpdateQueued;
-            private string expandedState = "MouseIndicator";
+            private bool near, dragging, loaded;
 
             internal NativeScrollIndicator(ScrollViewer scroller, FrameworkElement proximityRoot)
             {
@@ -57,11 +55,8 @@ namespace LitePdfViewer
                 owner.ApplyTemplate();
                 Bar = FindNativeVerticalScrollBar(owner);
                 if (Bar == null) return;
-                indicators = FindGroup(owner, "ScrollingIndicatorStates");
-                expandedState = HasState(indicators, "MouseIndicatorFull") ? "MouseIndicatorFull" : "MouseIndicator";
-                conscious = FindGroup(Bar, "ConsciousStates");
-                if (indicators != null) indicators.CurrentStateChanged += StateChanged;
-                if (conscious != null) conscious.CurrentStateChanged += StateChanged;
+                Bar.ApplyTemplate();
+                visualStates = ScrollBarVisualStates.Attach(Bar);
                 thumb = FindThumb(Bar);
                 if (thumb != null) { thumb.DragStarted += DragStarted; thumb.DragCompleted += DragCompleted; }
                 Bar.Unloaded += BarUnloaded;
@@ -71,11 +66,10 @@ namespace LitePdfViewer
             private void BarUnloaded(object sender, RoutedEventArgs args) { DetachTemplate(); }
             private void DetachTemplate()
             {
-                if (indicators != null) indicators.CurrentStateChanged -= StateChanged;
-                if (conscious != null) conscious.CurrentStateChanged -= StateChanged;
+                if (visualStates != null) visualStates.Detach();
                 if (thumb != null) { thumb.DragStarted -= DragStarted; thumb.DragCompleted -= DragCompleted; }
                 if (Bar != null) Bar.Unloaded -= BarUnloaded;
-                indicators = conscious = null; thumb = null; Bar = null; dragging = false;
+                visualStates = null; thumb = null; Bar = null; dragging = false;
             }
 
             private void PointerMoved(object sender, PointerRoutedEventArgs args)
@@ -104,59 +98,19 @@ namespace LitePdfViewer
                     point.Y >= origin.Y && point.Y <= origin.Y + Bar.ActualHeight);
             }
 
-            internal void SetNear(bool value) { near = value; ApplyStates(); }
+            internal void SetNear(bool value)
+            {
+                if (near == value) return;
+                near = value;
+                ApplyStates();
+            }
+
             private void DragStarted(object sender, DragStartedEventArgs args) { dragging = true; ApplyStates(); }
             private void DragCompleted(object sender, DragCompletedEventArgs args) { dragging = false; ApplyStates(); }
-            private void StateChanged(object sender, VisualStateChangedEventArgs args)
-            {
-                if (applying || stateUpdateQueued) return;
-                // Re-entering GoToState from the native state callback can be
-                // overwritten by that transition's final commit. Apply once
-                // after the native transition returns, with no polling timer.
-                stateUpdateQueued = true;
-                var update = owner.Dispatcher.RunAsync(CoreDispatcherPriority.Normal, () =>
-                {
-                    stateUpdateQueued = false;
-                    if (loaded) ApplyStates();
-                });
-            }
 
             private void ApplyStates()
             {
-                if (applying || Bar == null) return;
-                applying = true;
-                try
-                {
-                    var expanded = near || dragging;
-                    var wanted = expanded ? expandedState : "TouchIndicator";
-                    if (indicators != null && (indicators.CurrentState == null || indicators.CurrentState.Name != wanted))
-                        VisualStateManager.GoToState(owner, wanted, true);
-                    wanted = expanded ? "Expanded" : "Collapsed";
-                    if (conscious != null && (conscious.CurrentState == null || conscious.CurrentState.Name != wanted))
-                        VisualStateManager.GoToState(Bar, wanted, true);
-                }
-                finally { applying = false; }
-            }
-
-            private static bool HasState(VisualStateGroup group, string name)
-            {
-                if (group != null) foreach (var state in group.States) if (state.Name == name) return true;
-                return false;
-            }
-
-            private static VisualStateGroup FindGroup(DependencyObject control, string name)
-            {
-                for (int i = 0; i < VisualTreeHelper.GetChildrenCount(control); i++)
-                {
-                    var child = VisualTreeHelper.GetChild(control, i);
-                    var root = child as FrameworkElement;
-                    if (root != null) foreach (var group in VisualStateManager.GetVisualStateGroups(root))
-                        if (group.Name == name) return group;
-                    if (child is ScrollBar || child is ScrollContentPresenter) continue;
-                    var match = FindGroup(child, name);
-                    if (match != null) return match;
-                }
-                return null;
+                if (visualStates != null) visualStates.Apply(Bar, near || dragging);
             }
 
             private static Thumb FindThumb(DependencyObject control)
@@ -169,6 +123,80 @@ namespace LitePdfViewer
                     found = FindThumb(child);
                     if (found != null) return found;
                 }
+                return null;
+            }
+        }
+
+        private sealed class ScrollBarVisualStates : VisualStateManager
+        {
+            private readonly FrameworkElement root;
+            private readonly VisualStateGroup indicators, conscious;
+            private readonly VisualState compactThumb, expandedThumb, compactTrack, expandedTrack;
+            private bool expanded;
+
+            private ScrollBarVisualStates(FrameworkElement root)
+            {
+                this.root = root;
+                foreach (var group in GetVisualStateGroups(root))
+                {
+                    if (group.Name == "ScrollingIndicatorStates")
+                    {
+                        indicators = group;
+                        compactThumb = FindState(group, "TouchIndicator");
+                        expandedThumb = FindState(group, "MouseIndicator");
+                    }
+                    else if (group.Name == "ConsciousStates")
+                    {
+                        conscious = group;
+                        compactTrack = FindState(group, "CollapsedWithoutAnimation") ?? FindState(group, "Collapsed");
+                        expandedTrack = FindState(group, "ExpandedWithoutAnimation") ?? FindState(group, "Expanded");
+                    }
+                }
+            }
+
+            internal static ScrollBarVisualStates Attach(ScrollBar bar)
+            {
+                if (VisualTreeHelper.GetChildrenCount(bar) == 0) return null;
+                var root = VisualTreeHelper.GetChild(bar, 0) as FrameworkElement;
+                if (root == null || GetCustomVisualStateManager(root) != null) return null;
+                var states = new ScrollBarVisualStates(root);
+                if (states.compactThumb == null || states.expandedThumb == null) return null;
+                SetCustomVisualStateManager(root, states);
+                return states;
+            }
+
+            internal void Detach()
+            {
+                if (GetCustomVisualStateManager(root) == this) root.ClearValue(CustomVisualStateManagerProperty);
+            }
+
+            internal void Apply(ScrollBar bar, bool expand)
+            {
+                expanded = expand;
+                GoToState(bar, (expanded ? expandedThumb : compactThumb).Name, false);
+                if (compactTrack != null && expandedTrack != null)
+                    GoToState(bar, (expanded ? expandedTrack : compactTrack).Name, false);
+            }
+
+            protected override bool GoToStateCore(Control control, FrameworkElement templateRoot, string stateName,
+                VisualStateGroup group, VisualState state, bool useTransitions)
+            {
+                // Reconcile native indicator requests before their storyboards start.
+                // A delayed correction can leave both thumb visuals hidden for a frame.
+                if (group == indicators)
+                    state = expanded ? expandedThumb : compactThumb;
+                else if (group == conscious && compactTrack != null && expandedTrack != null)
+                    state = expanded ? expandedTrack : compactTrack;
+                else
+                    return base.GoToStateCore(control, templateRoot, stateName, group, state, useTransitions);
+
+                return base.GoToStateCore(control, templateRoot, state.Name, group, state, false);
+            }
+
+            private static VisualState FindState(VisualStateGroup group, string name)
+            {
+                foreach (var state in group.States)
+                    if (state.Name == name) return state;
                 return null;
             }
         }
