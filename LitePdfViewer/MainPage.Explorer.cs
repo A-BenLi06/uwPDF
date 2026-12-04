@@ -48,8 +48,8 @@ namespace LitePdfViewer
             try
             {
                 if (string.IsNullOrWhiteSpace(file.Path)) return false;
-                // Use the granted original file to check availability without opening its contents.
-                await file.GetBasicPropertiesAsync();
+                // Metadata can outlive the source. Open the granted file to verify that it still exists.
+                using (await file.OpenReadAsync()) { }
                 if (file != currentFile || token != activeRenderToken) return false;
 
                 var folderPath = Path.GetDirectoryName(file.Path);

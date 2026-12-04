@@ -106,3 +106,9 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 - Add a localized reader command for the original document. Resolve access from its granted StorageFile, pass that same file to Explorer for selection, and preserve the current reading and annotation state.
 - Use the Windows 10 1809 path launcher through the version-checked C++/WinRT bridge when picker or file activation grants access to the PDF alone. Keep the StorageFolder launcher for older Windows and permitted parent folders. The command reports a localized message when Windows cannot find or open the original location.
 - Exercise broker and folder routes, pathless and missing files, repeat clicks, and switching documents while the location is being resolved. Set both package manifests to 1.0.22.0 and check the native class registration during packaging.
+
+## 2026-12-04 16:33:32 +08:00 — Verify the original PDF before opening its location
+
+- A signed desktop test showed that Windows retained cached file properties after the already-open original was deleted. The shell opened the remaining folder without selecting a PDF.
+- Open and immediately dispose a read stream from the granted StorageFile before launching Explorer. Use the same StorageFile and its current path so Windows can still follow a rename. Keep the existing dialog and document-switch checks.
+- Exercise readable originals and cached metadata for a missing original. Verify that the missing file shows the localized notice without an Explorer launch and that a completed probe closes its stream even after a document switch.

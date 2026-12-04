@@ -24,14 +24,22 @@ namespace Windows.Foundation.Metadata
 namespace Windows.Storage
 {
     public sealed class StorageFolder { }
+    public sealed class ReadStream : IDisposable
+    {
+        public bool IsDisposed { get; private set; }
+        public void Dispose() { IsDisposed = true; }
+    }
+
     public sealed class StorageFile
     {
         public string Path;
-        public int PropertyRequests, ParentRequests;
-        public Task<object> Properties = Task.FromResult(new object());
+        public int ReadRequests, ParentRequests;
+        public ReadStream Stream = new ReadStream();
+        public Task<ReadStream> PendingRead;
         public StorageFolder Parent;
 
-        public Task<object> GetBasicPropertiesAsync() { PropertyRequests++; return Properties; }
+        public Task<object> GetBasicPropertiesAsync() { return Task.FromResult(new object()); }
+        public Task<ReadStream> OpenReadAsync() { ReadRequests++; return PendingRead ?? Task.FromResult(Stream); }
         public Task<StorageFolder> GetParentAsync() { ParentRequests++; return Task.FromResult(Parent); }
     }
 }
@@ -134,8 +142,8 @@ internal static class PdfExplorerTests
         Check(page.TryReveal() && PdfNative.Rendering.FileExplorer.OpenedPath == Path.GetDirectoryName(path) &&
             PdfNative.Rendering.FileExplorer.Options.ItemsToSelect.Count == 1 &&
             PdfNative.Rendering.FileExplorer.Options.ItemsToSelect[0] == file &&
-            file.PropertyRequests == 1 && file.ParentRequests == 0,
-            "Modern picker/activation file must reveal the original even with no parent-folder grant.");
+            file.ReadRequests == 1 && file.Stream.IsDisposed && file.ParentRequests == 0,
+            "Modern picker/activation file must close the probe and reveal the original without a parent-folder grant.");
 
         file.Parent = new StorageFolder();
         PdfNative.Rendering.FileExplorer.Result = false;
@@ -151,25 +159,30 @@ internal static class PdfExplorerTests
 
         file.Parent = null;
         Check(!page.TryReveal(), "An inaccessible folder was reported as revealed.");
-        file.Properties = Task.FromException<object>(new FileNotFoundException());
+        ApiInformation.Modern = true;
+        PdfNative.Rendering.FileExplorer.Result = true;
+        PdfNative.Rendering.FileExplorer.OpenedPath = null;
+        Launcher.OpenedFolder = null;
+        file.PendingRead = Task.FromException<ReadStream>(new FileNotFoundException());
         page.Click();
-        Check(page.MenuHides == 1 && string.Equals(page.Notice.Content, "FileLocationUnavailable"),
-            "A deleted file did not show the localized unavailable-location notice.");
+        Check(page.MenuHides == 1 && string.Equals(page.Notice?.Content, "FileLocationUnavailable") &&
+            PdfNative.Rendering.FileExplorer.OpenedPath == null && Launcher.OpenedFolder == null,
+            "A deleted file with cached metadata did not show the localized notice without launching Explorer.");
 
         var pathless = new StorageFile { Path = "" };
         page.Open(pathless);
-        Check(!page.TryReveal() && pathless.PropertyRequests == 0, "A pathless provider item reached the file launcher.");
+        Check(!page.TryReveal() && pathless.ReadRequests == 0, "A pathless provider item reached the file launcher.");
 
-        var properties = new TaskCompletionSource<object>();
-        var pendingFile = new StorageFile { Path = path, Properties = properties.Task };
+        var pendingRead = new TaskCompletionSource<ReadStream>();
+        var pendingFile = new StorageFile { Path = path, PendingRead = pendingRead.Task };
         var pendingPage = new LitePdfViewer.MainPage();
         pendingPage.Open(pendingFile);
-        Launcher.OpenedFolder = null;
         pendingPage.Click();
         pendingPage.Click();
         pendingPage.Open(file);
-        properties.SetResult(new object());
-        Check(pendingFile.PropertyRequests == 1 && pendingPage.Notice == null && Launcher.OpenedFolder == null,
+        pendingRead.SetResult(pendingFile.Stream);
+        Check(pendingFile.ReadRequests == 1 && pendingFile.Stream.IsDisposed && pendingPage.Notice == null &&
+            PdfNative.Rendering.FileExplorer.OpenedPath == null && Launcher.OpenedFolder == null,
             "Reentry or a document switch allowed an outdated Explorer action.");
 
         Console.WriteLine("PASS: original PDF selection, broker and legacy fallback, unavailable source notice, document switch and reentry");
