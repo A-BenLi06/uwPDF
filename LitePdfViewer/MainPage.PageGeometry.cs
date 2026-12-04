@@ -12,7 +12,7 @@ namespace LitePdfViewer
     public sealed partial class MainPage
     {
         private const int PageBackdropBatchSize = 16;
-        private static readonly SolidColorBrush PendingPageBrush = new SolidColorBrush(Color.FromArgb(255, 232, 232, 232));
+        private readonly SolidColorBrush PendingPageBrush = new SolidColorBrush(Color.FromArgb(255, 232, 232, 232));
         private PdfViewportAnchor? pendingLayoutAnchor;
         private ulong layoutAnchorToken;
         private uint fitReferencePage;
@@ -32,7 +32,7 @@ namespace LitePdfViewer
                 page.LayoutHeight + 2 * PageBorderThickness);
         }
 
-        private static void UpdatePaperBackdrops(Canvas layer, int count, Func<int, Rect> bounds)
+        private void UpdatePaperBackdrops(Canvas layer, int count, Func<int, Rect> bounds)
         {
             for (var start = 0; start < count; start += PageBackdropBatchSize)
             {

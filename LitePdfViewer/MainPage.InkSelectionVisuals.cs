@@ -13,9 +13,9 @@ namespace LitePdfViewer
 {
     public sealed partial class MainPage
     {
-        private static readonly SolidColorBrush InkSelectionBlue = new SolidColorBrush(Color.FromArgb(255, 0, 120, 215));
-        private static readonly SolidColorBrush InkSelectionWhite = new SolidColorBrush(Colors.White);
-        private static readonly SolidColorBrush InkSelectionTransparent = new SolidColorBrush(Colors.Transparent);
+        private readonly SolidColorBrush InkSelectionBlue = new SolidColorBrush(Color.FromArgb(255, 0, 120, 215));
+        private readonly SolidColorBrush InkSelectionWhite = new SolidColorBrush(Colors.White);
+        private readonly SolidColorBrush InkSelectionTransparent = new SolidColorBrush(Colors.Transparent);
         private static readonly double[] InkHandleX = { 0, .5, 1, 1, 1, .5, 0, 0 };
         private static readonly double[] InkHandleY = { 0, 0, 0, .5, 1, 1, 1, .5 };
         private Polygon inkSelectionOutline, inkSelectionHalo;

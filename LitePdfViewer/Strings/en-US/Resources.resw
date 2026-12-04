@@ -728,4 +728,7 @@ https://github.com/A-BenLi06/uwPDF/issues</value>
   <data name="AnnotationSourceChanged" xml:space="preserve">
     <value>This PDF changed outside uwPDF. Earlier local annotations and drafts were retained separately.</value>
   </data>
+  <data name="OpenInNewWindowCommand.Text" xml:space="preserve"><value>Open in new window</value></data>
+  <data name="DocumentAlreadyOpen" xml:space="preserve"><value>This PDF is already open in another reader window.</value></data>
+  <data name="NewWindowUnavailable" xml:space="preserve"><value>Windows could not show a new reader window.</value></data>
 </root>

@@ -1,3 +1,9 @@
+## 2026-12-04 16:13:34 +08:00 — 1.0.24 independent document windows
+
+- Create an ApplicationView on its own dispatcher for each new reader window. Construct separate reader, XAML brush, and document state on that view thread.
+- Claim each source PDF for one window at a time to protect its annotations and draft. Flush each view on suspension or consolidation and release its file after cleanup.
+- Added a concurrent document-ownership regression. The independent tabs and windows branches both touch app activation and should reconcile host lifetime when combined.
+
 
 ## 2026-11-19 15:47:58 +08:00 — Website positioning and Microsoft Store controls
 

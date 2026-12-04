@@ -61,12 +61,12 @@ namespace LitePdfViewer
 
         // Brushes are immutable here, so one instance can back every page and
         // thumbnail instead of allocating a fresh brush per element per update.
-        private static readonly SolidColorBrush PageFillBrush = new SolidColorBrush(Colors.White);
-        private static readonly SolidColorBrush PageBorderBrush = new SolidColorBrush(Color.FromArgb(40, 0, 0, 0));
-        private static readonly SolidColorBrush ThumbIdleBorderBrush = new SolidColorBrush(Color.FromArgb(32, 0, 0, 0));
-        private static readonly SolidColorBrush ThumbSelectedBorderBrush = new SolidColorBrush(Color.FromArgb(255, 10, 122, 255));
-        private static readonly SolidColorBrush ThumbIdleTextBrush = new SolidColorBrush(Color.FromArgb(255, 134, 134, 139));
-        private static readonly SolidColorBrush ThumbSelectedTextBrush = new SolidColorBrush(Color.FromArgb(255, 10, 122, 255));
+        private readonly SolidColorBrush PageFillBrush = new SolidColorBrush(Colors.White);
+        private readonly SolidColorBrush PageBorderBrush = new SolidColorBrush(Color.FromArgb(40, 0, 0, 0));
+        private readonly SolidColorBrush ThumbIdleBorderBrush = new SolidColorBrush(Color.FromArgb(32, 0, 0, 0));
+        private readonly SolidColorBrush ThumbSelectedBorderBrush = new SolidColorBrush(Color.FromArgb(255, 10, 122, 255));
+        private readonly SolidColorBrush ThumbIdleTextBrush = new SolidColorBrush(Color.FromArgb(255, 134, 134, 139));
+        private readonly SolidColorBrush ThumbSelectedTextBrush = new SolidColorBrush(Color.FromArgb(255, 10, 122, 255));
 
         private readonly SemaphoreSlim renderGate = new SemaphoreSlim(1, 1);
         private readonly PdfRasterBackend rasterBackend = new PdfRasterBackend();
@@ -183,7 +183,7 @@ namespace LitePdfViewer
 
         public async void OpenActivatedFile(StorageFile file)
         {
-            await LoadDocumentAsync(file);
+            await OpenWindowDocumentAsync(file);
         }
 
         public async void OpenLaunchArguments(string arguments)
@@ -221,7 +221,7 @@ namespace LitePdfViewer
 
                 if (file != null)
                 {
-                    await LoadDocumentAsync(file);
+                    await OpenWindowDocumentAsync(file);
                 }
             }
             catch (Exception ex)
@@ -247,45 +247,28 @@ namespace LitePdfViewer
 
         private async Task OpenViaPickerAsync()
         {
-            var picker = new FileOpenPicker
-            {
-                SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
-                ViewMode = PickerViewMode.List
-            };
-            picker.FileTypeFilter.Add(".pdf");
-            var file = await picker.PickSingleFileAsync();
-            if (file == null) return;
-            if (HasUnsavedChanges())
-            {
-                var promptResult = await PromptSaveUnsavedChangesAsync();
-                if (promptResult == SavePromptResult.Cancel)
-                {
-                    return;
-                }
-                else if (promptResult == SavePromptResult.Save)
-                {
-                    if (!await SaveCurrentAnnotationsWithFeedbackAsync()) return;
-                }
-                else
-                {
-                    try { await DiscardDraftAsync(); }
-                    catch (Exception ex)
-                    {
-                        await new Windows.UI.Popups.MessageDialog(L.Format("DraftDiscardFailed", ex.Message), L.Get("ErrorTitle")).ShowAsync();
-                        return;
-                    }
-                    // User chose "Don't Save": discard pending unsaved changes
-                    for (var i = 0; i < pageViews.Count; i++)
-                    {
-                        pageViews[i].Dirty = false;
-                    }
-                    dirtyCount = 0;
-                    UpdateDirtyState();
-                    ResumeDraftWrites();
-                }
-            }
+            var file = await CreateDocumentPicker().PickSingleFileAsync();
+            if (file != null) await OpenWindowDocumentAsync(file);
+        }
 
-            await LoadDocumentAsync(file);
+        private async Task<bool> ConfirmWindowDocumentChangeAsync()
+        {
+            if (!HasUnsavedChanges()) return true;
+            var result = await PromptSaveUnsavedChangesAsync();
+            if (result == SavePromptResult.Cancel) return false;
+            if (result == SavePromptResult.Save) return await SaveCurrentAnnotationsWithFeedbackAsync();
+
+            try { await DiscardDraftAsync(); }
+            catch (Exception ex)
+            {
+                await new Windows.UI.Popups.MessageDialog(L.Format("DraftDiscardFailed", ex.Message), L.Get("ErrorTitle")).ShowAsync();
+                return false;
+            }
+            foreach (var view in pageViews) view.Dirty = false;
+            dirtyCount = 0;
+            UpdateDirtyState();
+            ResumeDraftWrites();
+            return true;
         }
 
         private async Task LoadDocumentAsync(StorageFile file)
