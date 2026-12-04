@@ -504,7 +504,7 @@ namespace LitePdfViewer
             if (activeSearchHit != null && activeSearchHit.Page == view.Index) UpdateSearchFocus();
         }
 
-        private static readonly SolidColorBrush SelectionBrush = new SolidColorBrush(Color.FromArgb(255,0,120,215));
+        private readonly SolidColorBrush SelectionBrush = new SolidColorBrush(Color.FromArgb(255,0,120,215));
         private void RedrawTextSelection(PageView view)
         {
             if(view.SelectionLayer==null) return;

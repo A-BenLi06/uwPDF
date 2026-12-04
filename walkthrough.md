@@ -1,3 +1,25 @@
+## 2026-12-04 16:58:39 +08:00 — Document tabs and windows integration
+
+- Mount a document tab host on every ApplicationView. Track original PDF ownership per tab across all windows and reuse an open tab when the same source is opened within that view.
+- Flush all tabs on view consolidation and release their leases only after the drafts are safe. Preserve the existing per-tab save prompt and marshal suspension, resume, and view events to each owning dispatcher.
+- Point native QA startup hooks at the active tab in the primary view. Retain both milestone entries and use version 1.0.24.0 for the combined session source.
+
+## 2026-12-04 16:18:39 +08:00 — Native reader QA setup
+
+- Route the existing draft, editing, theme, and zoom smoke entry points through the primary reader window created by the session host.
+
+## 2026-12-04 16:13:34 +08:00 — 1.0.24 independent document windows
+
+- Create an ApplicationView on its own dispatcher for each new reader window. Construct separate reader, XAML brush, and document state on that view thread.
+- Claim each source PDF for one window at a time to protect its annotations and draft. Flush each view on suspension or consolidation and release its file after cleanup.
+- Added a concurrent document-ownership regression. The independent tabs and windows branches both touch app activation and should reconcile host lifetime when combined.
+- Route the existing draft, editing, theme, and zoom smoke entry points through the active tab reader created by the session host.
+
+## 2026-12-04 16:08:44 +08:00 — 1.0.23 document tabs
+
+- Host one reader session per PDF. Switch the active XAML reader while retaining annotations, page geometry, and an explicit scroller position. Suspend inactive render workers and detach view-level event handlers.
+- Reuse the existing Save, Don't Save, and Cancel flow before closing a document tab. Flush every session draft on app suspension and route repeated opens to the existing session.
+
 
 ## 2026-11-19 15:47:58 +08:00 — Website positioning and Microsoft Store controls
 
@@ -152,3 +174,8 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 - Merge the page number, search arrows, embedded links and Explorer branches in version order. Retain both page-jump and Explorer checks in CI and set both integration manifests to 1.0.22.0.
 - Keep the numeric jump's explicit target for clamped short pages. Clear that target on a link or ordinary page move. Use embedded coordinates in continuous view and retain whole-page fit when active.
 - Exercise the shared production methods for a short final page, document coordinates at 200% zoom, ordinary scrolling after a link, and numeric and link destinations in fit mode.
+
+## 2026-12-04 17:00:32 +08:00 — Combine document sessions with reader navigation
+
+- Merge the tab and window integration into the navigation integration. Keep one tab host per window and both menu commands for opening a new window and revealing the original PDF in Explorer.
+- Keep the navigation and document-session localizations and all related CI entries. Both package manifests advance to 1.0.24.0 at this merge.

@@ -330,7 +330,7 @@
                           Click="SaveButton_Click">
                         <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE74E;" />
                     </Button>
-                    <Rectangle Width="1" Height="18" Fill="{ThemeResource ReaderBorderBrush}" Margin="5,0" />
+                    <Rectangle x:Name="ReaderToolbarDivider" Width="1" Height="18" Fill="{ThemeResource ReaderBorderBrush}" Margin="5,0" />
                     <primitives:ToggleButton x:Uid="ThumbsToggle" x:Name="ThumbsToggle" Style="{StaticResource ReaderToggleStyle}" IsChecked="False"
                           Click="ThumbsToggle_Click">
                         <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE90D;" />
@@ -347,6 +347,7 @@
                         <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE712;" />
                         <Button.Flyout>
                             <MenuFlyout>
+                                <MenuFlyoutItem x:Uid="OpenInNewWindowCommand" Click="NewWindow_Click" />
                                 <MenuFlyoutItem x:Uid="ShowInExplorerCommand" x:Name="ShowInExplorerCommand" Click="ShowInExplorerCommand_Click" />
                                 <MenuFlyoutItem x:Uid="PrintCommand" x:Name="PrintCommand" Click="PrintCommand_Click" />
                                 <MenuFlyoutItem x:Uid="HistoryCommand" Click="HistoryButton_Click" />

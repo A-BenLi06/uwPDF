@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading.Tasks;
 #if CPPWINRT_RENDERER
 using PreviewDisplay = PdfNative.Rendering.PreviewDisplay;
@@ -149,27 +149,25 @@ namespace LitePdfViewer
                 if ((e.KeyModifiers & VirtualKeyModifiers.Control) != 0) fitPageToViewport = false;
             }), true);
 
-            Window.Current.SizeChanged += (s, e) =>
-            {
-                if (previewSizeInitialized && !applyingPreviewSize) userSized = true;
-                ScheduleRelayout();
-            };
-            Window.Current.Closed += (s, e) =>
-            {
-                userSized = false;
-                previewSizeInitialized = false;
-            };
+            Loaded += (s, e) => Window.Current.SizeChanged += ReaderWindowSizeChanged;
+            Unloaded += (s, e) => Window.Current.SizeChanged -= ReaderWindowSizeChanged;
+        }
+
+        private void ReaderWindowSizeChanged(object sender, WindowSizeChangedEventArgs e)
+        {
+            if (previewSizeInitialized && !applyingPreviewSize) userSized = true;
+            ScheduleRelayout();
         }
 
         private async Task ApplyPreviewWindowSizeAsync(ulong token, bool hasIntrinsicSize)
         {
-            if (token != activeRenderToken || userSized) return;
+            if (token != activeRenderToken || userSized || !documentTabActive || !TabAllowsWindowResize) return;
             // A manual resize while the work-area query is pending must win.
             previewSizeInitialized = true;
             try
             {
                 var workArea = await ReadWorkAreaAsync();
-                if (token != activeRenderToken || userSized) return;
+                if (token != activeRenderToken || userSized || !documentTabActive || !TabAllowsWindowResize) return;
                 var size = PreviewSizing.Calculate(hasIntrinsicSize ? firstPageSize.Width : 0,
                     hasIntrinsicSize ? firstPageSize.Height : 0, thumbsRequested, workArea.Width, workArea.Height);
                 applyingPreviewSizeToken = token;

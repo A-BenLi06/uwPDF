@@ -107,12 +107,12 @@ namespace LitePdfViewer
 
         private void ApplyReaderTheme(bool dark, bool highContrast)
         {
-            var palette = Application.Current.Resources.ThemeDictionaries[
-                highContrast ? "HighContrast" : dark ? "Default" : "Light"] as ResourceDictionary;
-            // Code-created thumbnail elements share these brushes, so update existing
-            // and future thumbnails without rebuilding pages or discarding PDF rasters.
-            ThumbIdleTextBrush.Color = ((SolidColorBrush)palette["ReaderSecondaryTextBrush"]).Color;
-            ThumbIdleBorderBrush.Color = ((SolidColorBrush)palette["ReaderBorderBrush"]).Color;
+            // The active XAML tree resolves these resources on its own view thread.
+            // The application resource dictionary may contain main-view objects.
+            var secondary = DraftStatusText.Foreground as SolidColorBrush;
+            var border = ReaderToolbarDivider.Fill as SolidColorBrush;
+            if (secondary != null) ThumbIdleTextBrush.Color = secondary.Color;
+            if (border != null) ThumbIdleBorderBrush.Color = border.Color;
             var accent = highContrast ? themeSettings.UIElementColor(UIElementType.Highlight)
                 : themeSettings.GetColorValue(dark ? UIColorType.AccentLight2 : UIColorType.Accent);
             ThumbSelectedTextBrush.Color = accent;

@@ -10,8 +10,8 @@ namespace LitePdfViewer
 {
     public sealed partial class MainPage
     {
-        private static readonly SolidColorBrush SelectionHandleFill=new SolidColorBrush(Colors.White);
-        private static readonly SolidColorBrush SelectionHandleHit=new SolidColorBrush(Colors.Transparent);
+        private readonly SolidColorBrush SelectionHandleFill=new SolidColorBrush(Colors.White);
+        private readonly SolidColorBrush SelectionHandleHit=new SolidColorBrush(Colors.Transparent);
         private void UpdateTextHandle(PageView view,Point position,bool anchor)
         {
             var handle=anchor ? view.SelectionStartHandle : view.SelectionEndHandle;
