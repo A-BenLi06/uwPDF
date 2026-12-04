@@ -149,6 +149,7 @@ namespace LitePdfViewer
             InitializePreviewWindow();
             InitializeReaderChrome();
             InitializeTextSelectionInput();
+            InitializeSearchInput();
             InitializeNativeScrollBars();
             InitializeThumbnailInput();
             InitializeSharing();

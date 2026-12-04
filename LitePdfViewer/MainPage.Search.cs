@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Windows.Foundation;
+using Windows.System;
+using Windows.UI.Core;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Input;
@@ -14,6 +16,7 @@ namespace LitePdfViewer
     {
         private int searchVersion;
         private bool searchBusy;
+        private bool searchTextComposing;
         private CancellationTokenSource searchCancellation = new CancellationTokenSource();
         private readonly List<SearchHit> searchHits = new List<SearchHit>();
         private SearchHit activeSearchHit, drawnSearchHit;
@@ -60,6 +63,14 @@ namespace LitePdfViewer
                 && selectionAnchor == activeSearchHit.First && selectionEnd == activeSearchHit.Last;
         }
 
+        private void InitializeSearchInput()
+        {
+            // A TextBox can handle vertical arrow keys before its KeyDown subscribers run.
+            SearchTextBox.AddHandler(KeyDownEvent, new KeyEventHandler(SearchTextBox_KeyDown), true);
+            SearchTextBox.TextCompositionStarted += (sender, args) => searchTextComposing = true;
+            SearchTextBox.TextCompositionEnded += (sender, args) => searchTextComposing = false;
+        }
+
         private void ShowSearch()
         {
             SearchPanel.Visibility = Visibility.Visible;
@@ -75,6 +86,7 @@ namespace LitePdfViewer
         {
             CancelSearchWork();
             SearchPanel.Visibility = Visibility.Collapsed;
+            searchTextComposing = false;
             UpdateAnnotationToolbarLayout(ReaderToolbar.ActualWidth);
             SearchTextBox.Text = string.Empty;
             SearchStatus.Text = string.Empty;
@@ -93,14 +105,25 @@ namespace LitePdfViewer
         private async void FindPrevious_Click(object sender, RoutedEventArgs e) { await FindTextAsync(false, false); }
         private async void SearchTextBox_KeyDown(object sender, KeyRoutedEventArgs e)
         {
-            if (e.Key == Windows.System.VirtualKey.Escape) { ResetSearch(); e.Handled = true; }
-            else if (e.Key == Windows.System.VirtualKey.Enter)
+            var key = e.Key;
+            var arrow = key == VirtualKey.Up || key == VirtualKey.Down;
+            if (searchTextComposing || (e.Handled && !arrow)) return;
+            if (key == VirtualKey.Escape)
             {
                 e.Handled = true;
-                var backward = Window.Current.CoreWindow.GetKeyState(Windows.System.VirtualKey.Shift)
-                    .HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
-                await FindTextAsync(!backward, false);
+                ResetSearch();
+                return;
             }
+            if (!arrow && key != VirtualKey.Enter) return;
+
+            var keyboard = Window.Current.CoreWindow;
+            var shift = keyboard.GetKeyState(VirtualKey.Shift).HasFlag(CoreVirtualKeyStates.Down);
+            if (arrow && (shift ||
+                keyboard.GetKeyState(VirtualKey.Control).HasFlag(CoreVirtualKeyStates.Down) ||
+                keyboard.GetKeyState(VirtualKey.Menu).HasFlag(CoreVirtualKeyStates.Down))) return;
+
+            e.Handled = true;
+            await FindTextAsync(key == VirtualKey.Down || (key == VirtualKey.Enter && !shift), false);
         }
 
         private void UpdateSearchNavigation()

@@ -118,3 +118,9 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 ## 2026-12-04 16:25:56 +08:00 — Exercise the page-jump reset in the zoom harness
 
 - Include the page target in the isolated zoom model and verify that reopening a document discards an earlier numeric jump. The native reader replay covered invalid input, fit mode and a short last page.
+
+## 2026-12-04 16:06:05 +08:00 — Navigate search results with Up and Down
+
+- Route vertical keys from the focused search textbox through the shared previous and next match commands. Register for handled textbox events so native caret handling cannot swallow the shortcut. Leave modified arrows and in-progress IME composition with text input.
+- Preserve Enter, Shift+Enter, Escape, and document navigation outside the search textbox. Reuse the existing asynchronous match navigation, including cross-page movement and wraparound.
+- Extend the keyboard handler regression and run the existing text-search and search-scroll checks. Set both package manifests to 1.0.20.0 and add release notes.

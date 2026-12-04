@@ -588,7 +588,7 @@
                     </Grid.ColumnDefinitions>
                     <TextBox x:Uid="SearchTextBox" x:Name="SearchTextBox" MinWidth="80" Height="32" Margin="0" Padding="8,4"
                         FontSize="14"
-                        TextChanged="SearchTextBox_TextChanged" KeyDown="SearchTextBox_KeyDown" />
+                        TextChanged="SearchTextBox_TextChanged" />
                     <Button x:Uid="FindPreviousButton" x:Name="FindPreviousButton" Grid.Column="2" Style="{StaticResource SearchActionStyle}" Click="FindPrevious_Click"><FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE74A;" FontSize="14" /></Button>
                     <Button x:Uid="FindNextButton" x:Name="FindNextButton" Grid.Column="3" Style="{StaticResource SearchActionStyle}" Click="FindNext_Click"><FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE74B;" FontSize="14" /></Button>
                     <Button x:Uid="CloseSearchButton" x:Name="CloseSearchButton" Grid.Column="5" Style="{StaticResource SearchActionStyle}" Click="CloseSearch_Click"><FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE711;" FontSize="14" /></Button>
