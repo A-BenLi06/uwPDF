@@ -100,3 +100,9 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 
 - Finalize mouse drag and double-click selection without opening a flyout. Keep the existing right-click menu and preserve the range when the click hits selected text. Selection handles capture only the primary mouse button so a right-click can reach the context handler.
 - Use the releasing pointer type to open the menu after a touch grip drag and retain the touch hold and double-tap paths. Update the native reader checks for mouse release, touch grip release, and stale callbacks. Keep the package version at 1.0.18.0 for the revised candidate.
+
+## 2026-12-04 16:16:53 +08:00 — Follow embedded PDF links with Ctrl+click
+
+- Route Ctrl-modified mouse taps to link hit testing. Use normalized page geometry from the existing native document worker, and discard lookups when the document or selection interaction changes during extraction.
+- Resolve internal page destinations and their coordinates with MuPDF. Preserve the active fit behavior and pass only absolute HTTP and HTTPS URLs to the system browser. Unmodified clicks and ink tools retain their input paths.
+- Extend the shared document-core test with a cropped page, an XYZ destination and an external URL. Set both manifests to 1.0.21.0.

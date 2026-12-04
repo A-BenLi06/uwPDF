@@ -24,7 +24,8 @@ namespace LitePdfViewer
                 {
                     var device = e.Pointer.PointerDeviceType;
                     if (device == Windows.Devices.Input.PointerDeviceType.Pen) { ActivatePenInput(); return; }
-                    if (device == Windows.Devices.Input.PointerDeviceType.Mouse && !e.GetCurrentPoint(handle).Properties.IsLeftButtonPressed) return;
+                    if (device == Windows.Devices.Input.PointerDeviceType.Mouse &&
+                        (!e.GetCurrentPoint(handle).Properties.IsLeftButtonPressed || HasPdfLinkModifier())) return;
                     if(currentInkTool!=InkTool.None || !CaptureTextPointer(e)) return;
                     if(anchor)
                     {

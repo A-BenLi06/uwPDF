@@ -19,6 +19,28 @@ namespace winrt::PdfNative::Rendering::implementation
         co_await resume_background();
         co_return TranslateWinRT([&] { return winrt::make<PdfTextPage>(ReadPage(lifetime, pageIndex)); });
     }
+
+    Windows::Foundation::IAsyncOperation<Windows::Foundation::Collections::IVectorView<PdfPageLink>>
+        PdfTextDocument::ReadPageLinksAsync(uint32_t pageIndex)
+    {
+        auto owner = get_strong();
+        auto lifetime = std::atomic_load(&state);
+        if (!lifetime) throw hresult_error(RO_E_CLOSED);
+        co_await resume_background();
+        co_return TranslateWinRT([&] {
+            auto links = ReadPageLinks(lifetime, pageIndex);
+            std::vector<PdfPageLink> values;
+            values.reserve(links.size());
+            for (auto const& link : links)
+            {
+                auto rect = link.bounds;
+                values.push_back({ {rect.x0, rect.y0, rect.x1 - rect.x0, rect.y1 - rect.y0},
+                    link.destinationPage, link.destinationX, link.destinationY, hstring(link.externalUri) });
+            }
+            return winrt::single_threaded_vector<PdfPageLink>(std::move(values)).GetView();
+        });
+    }
+
     Windows::Foundation::IAsyncAction PdfTextDocument::ExportAsync(Windows::Storage::Streams::IRandomAccessStream input,
         Windows::Storage::Streams::IRandomAccessStream output, hstring annotations)
     {

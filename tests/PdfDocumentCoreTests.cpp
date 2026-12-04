@@ -1,5 +1,7 @@
 #include "../PdfNative/PdfDocumentCore.h"
 #include <algorithm>
+#include <cmath>
+#include <cstdio>
 #include <fstream>
 #include <future>
 #include <iostream>
@@ -66,12 +68,53 @@ namespace
             *flushed = fault != Fault::FalseFlush; return S_OK;
         }
     };
+    void TestPageLinks()
+    {
+        const char* objects[] = {
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Count 2 /Kids [3 0 R 4 0 R] >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 400] /CropBox [20 40 180 360] /Annots [5 0 R 6 0 R] >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 400] >>",
+            "<< /Type /Annot /Subtype /Link /Rect [20 280 60 320] /Dest [4 0 R /XYZ 40 300 null] >>",
+            "<< /Type /Annot /Subtype /Link /Rect [100 180 160 220] /A << /S /URI /URI (https://example.com/link?q=1) >> >>"
+        };
+        std::string pdf = "%PDF-1.4\n";
+        std::vector<size_t> offsets;
+        for (auto object : objects)
+        {
+            offsets.push_back(pdf.size());
+            pdf += std::to_string(offsets.size()) + " 0 obj\n" + object + "\nendobj\n";
+        }
+        const auto xref = pdf.size();
+        pdf += "xref\n0 " + std::to_string(offsets.size() + 1) + "\n0000000000 65535 f \n";
+        for (auto offset : offsets)
+        {
+            char line[32];
+            std::snprintf(line, sizeof line, "%010u 00000 n \n", static_cast<unsigned>(offset));
+            pdf += line;
+        }
+        pdf += "trailer\n<< /Size " + std::to_string(offsets.size() + 1) + " /Root 1 0 R >>\nstartxref\n" +
+            std::to_string(xref) + "\n%%EOF\n";
+        auto state = OpenDocument(std::make_shared<MemoryStream>(std::vector<unsigned char>(pdf.begin(), pdf.end())));
+        const auto links = ReadPageLinks(state, 0);
+        Require(links.size() == 2 && ReadPageLinks(state, 1).empty(), "PDF link counts differ");
+        auto local = std::find_if(links.begin(), links.end(), [](auto const& link) { return link.destinationPage == 1; });
+        Require(local != links.end() && local->externalUri.empty(), "The local destination did not resolve");
+        const auto close = [](float actual, float expected) { return std::abs(actual - expected) < 0.001f; };
+        Require(close(local->bounds.x0, 0) && close(local->bounds.x1, 0.25f) &&
+            close(local->bounds.y0, 0.125f) && close(local->bounds.y1, 0.25f), "Incorrect CropBox link bounds");
+        Require(close(local->destinationX, 0.2f) && close(local->destinationY, 0.25f), "Incorrect XYZ destination");
+        auto url = std::find_if(links.begin(), links.end(), [](auto const& link) { return link.destinationPage == -1; });
+        Require(url != links.end() && url->externalUri == L"https://example.com/link?q=1", "Incorrect external link URL");
+        std::cout << "PASS: shared link reader maps CropBox bounds, internal XYZ destinations and external URLs.\n";
+    }
 }
 int wmain(int argc, wchar_t** argv)
 {
     if (argc != 2) return 2;
     try
     {
+        TestPageLinks();
         std::ifstream file(argv[1], std::ios::binary);
         Require(file.good(), "Missing PDF fixture");
         std::vector<unsigned char> fixture((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());

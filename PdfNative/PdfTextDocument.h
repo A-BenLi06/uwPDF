@@ -5,6 +5,14 @@ namespace PdfNativeCore { struct TextDocumentState; }
 
 namespace PdfNative
 {
+    public value struct PdfPageLink
+    {
+        Windows::Foundation::Rect Bounds;
+        int DestinationPage;
+        float DestinationX;
+        float DestinationY;
+        Platform::String^ ExternalUri;
+    };
 
     [Windows::Foundation::Metadata::WebHostHidden]
     public ref class PdfTextPage sealed
@@ -22,6 +30,7 @@ namespace PdfNative
         static Windows::Foundation::IAsyncOperation<PdfTextDocument^>^ OpenAsync(
             Windows::Storage::Streams::IRandomAccessStream^ stream);
         Windows::Foundation::IAsyncOperation<PdfTextPage^>^ ReadPageAsync(unsigned int pageIndex);
+        Windows::Foundation::IAsyncOperation<Windows::Foundation::Collections::IVectorView<PdfPageLink>^>^ ReadPageLinksAsync(unsigned int pageIndex);
         static Windows::Foundation::IAsyncAction^ ExportAsync(
             Windows::Storage::Streams::IRandomAccessStream^ input,
             Windows::Storage::Streams::IRandomAccessStream^ output, Platform::String^ annotations);

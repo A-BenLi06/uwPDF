@@ -363,6 +363,104 @@ TextPageData PdfNativeCore::ReadPage(const std::shared_ptr<TextDocumentState>& s
     ExtractPage(state.get(), index, &result.text, &result.coordinates);
     return result;
 }
+
+namespace
+{
+    fz_rect LinkDestinationBounds(fz_context* ctx, fz_document* document, int index)
+    {
+        fz_page* page = nullptr;
+        fz_rect bounds = {};
+        fz_var(page); fz_var(bounds);
+        fz_try(ctx)
+        {
+            page = fz_load_page(ctx, document, index);
+            bounds = fz_bound_page(ctx, page);
+        }
+        fz_always(ctx) { fz_drop_page(ctx, page); }
+        fz_catch(ctx) { fz_rethrow(ctx); }
+        return bounds;
+    }
+
+    float NormalizeLinkCoordinate(float value, float start, float end)
+    {
+        if (!std::isfinite(value) || !(end > start)) return std::numeric_limits<float>::quiet_NaN();
+        return (std::max)(0.0f, (std::min)(1.0f, (value - start) / (end - start)));
+    }
+}
+
+std::vector<PageLinkData> PdfNativeCore::ReadPageLinks(const std::shared_ptr<TextDocumentState>& state, unsigned int index)
+{
+    if (!state) throw PdfFailure(RO_E_CLOSED, L"Closed PDF document");
+    std::lock_guard<std::mutex> guard(state->gate);
+    auto ctx = state->context;
+    auto document = state->document;
+    fz_page* page = nullptr;
+    fz_link* links = nullptr;
+    fz_var(page); fz_var(links);
+    std::vector<PageLinkData> result;
+    std::exception_ptr conversionFailure;
+    fz_try(ctx)
+    {
+        const auto pageCount = fz_count_pages(ctx, document);
+        if (index >= static_cast<unsigned int>(pageCount))
+            fz_throw(ctx, FZ_ERROR_ARGUMENT, "Invalid PDF page index");
+        page = fz_load_page(ctx, document, index);
+        auto pageBounds = fz_bound_page(ctx, page);
+        links = fz_load_links(ctx, page);
+        for (auto link = links; link; link = link->next)
+        {
+            if (!link->uri || !*link->uri) continue;
+            auto rect = fz_intersect_rect(link->rect, pageBounds);
+            if (fz_is_empty_rect(rect)) continue;
+            fz_rect bounds = {
+                NormalizeLinkCoordinate(rect.x0, pageBounds.x0, pageBounds.x1),
+                NormalizeLinkCoordinate(rect.y0, pageBounds.y0, pageBounds.y1),
+                NormalizeLinkCoordinate(rect.x1, pageBounds.x0, pageBounds.x1),
+                NormalizeLinkCoordinate(rect.y1, pageBounds.y0, pageBounds.y1)
+            };
+            if (!(bounds.x1 > bounds.x0 && bounds.y1 > bounds.y0)) continue;
+
+            int destinationPage = -1;
+            float x = std::numeric_limits<float>::quiet_NaN();
+            float y = x;
+            auto external = fz_is_external_link(ctx, link->uri) != 0;
+            if (!external)
+            {
+                auto location = fz_resolve_link(ctx, document, link->uri, &x, &y);
+                if (location.chapter < 0 || location.page < 0) continue;
+                destinationPage = fz_page_number_from_location(ctx, document, location);
+                if (destinationPage < 0 || destinationPage >= pageCount) continue;
+                if (std::isfinite(x) || std::isfinite(y))
+                {
+                    auto destinationBounds = destinationPage == static_cast<int>(index)
+                        ? pageBounds : LinkDestinationBounds(ctx, document, destinationPage);
+                    x = NormalizeLinkCoordinate(x, destinationBounds.x0, destinationBounds.x1);
+                    y = NormalizeLinkCoordinate(y, destinationBounds.y0, destinationBounds.y1);
+                }
+            }
+
+            try
+            {
+                PageLinkData entry = {bounds, destinationPage, x, y, {}};
+                if (external)
+                {
+                    auto count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, link->uri, -1, nullptr, 0);
+                    if (count <= 1) continue;
+                    entry.externalUri.resize(count);
+                    MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, link->uri, -1, &entry.externalUri[0], count);
+                    entry.externalUri.pop_back();
+                }
+                result.push_back(std::move(entry));
+            }
+            catch (...) { conversionFailure = std::current_exception(); break; }
+        }
+    }
+    fz_always(ctx) { fz_drop_link(ctx, links); fz_drop_page(ctx, page); }
+    fz_catch(ctx) { throw PdfError(ctx); }
+    if (conversionFailure) std::rethrow_exception(conversionFailure);
+    return result;
+}
+
 std::pair<float, float> PdfNativeCore::ReadPageSize(const std::shared_ptr<TextDocumentState>& state, unsigned int index)
 {
     if (!state) throw PdfFailure(RO_E_CLOSED, L"Closed PDF document");

@@ -1483,7 +1483,7 @@ namespace LitePdfViewer
             }
         }
 
-        private void GoToPage(uint nextIndex)
+        private void GoToPage(uint nextIndex, Point? linkPosition = null)
         {
             initialReadingViewPending = false;
             if (document == null || nextIndex >= document.PageCount)
@@ -1493,7 +1493,7 @@ namespace LitePdfViewer
 
             pageIndex = nextIndex;
             if (fitPageToViewport) FitToWindow(true);
-            else ScrollToPage(nextIndex, true);
+            else ScrollToPage(nextIndex, true, linkPosition);
             UpdateThumbnailSelection();
             EvictFarPages();
             UpdateUi();
@@ -1775,7 +1775,7 @@ namespace LitePdfViewer
             }
         }
 
-        private void ScrollToPage(uint index, bool animated)
+        private void ScrollToPage(uint index, bool animated, Point? linkPosition = null)
         {
             pendingLayoutAnchor = null;
             if (index >= (uint)pageViews.Count)
@@ -1784,7 +1784,17 @@ namespace LitePdfViewer
             }
 
             if (animated) scrollActivity.NoteWheel(DateTime.UtcNow);
-            DocumentScroller.ChangeView(null, (float)TopOfPage(index, DocumentScroller.ZoomFactor), null, !animated);
+            var zoom = DocumentScroller.ZoomFactor;
+            var top = TopOfPage(index, zoom);
+            double? left = null;
+            if (linkPosition.HasValue)
+            {
+                var target = linkPosition.Value;
+                var page = pageViews[(int)index];
+                if (!double.IsNaN(target.X)) left = (target.X * page.LayoutWidth + PageBorderThickness) * zoom;
+                if (!double.IsNaN(target.Y)) top += (target.Y * page.LayoutHeight + PageBorderThickness) * zoom;
+            }
+            DocumentScroller.ChangeView(left, top, null, !animated);
         }
 
         // Top of the page expressed in the ScrollViewer's offset space (zoom applied).

@@ -1,5 +1,6 @@
 #include "PdfTextDocument.h"
 #include "PdfStreamCx.h"
+#include <collection.h>
 using namespace concurrency;
 using namespace Windows::Foundation;
 using namespace Windows::Storage::Streams;
@@ -26,6 +27,27 @@ IAsyncOperation<PdfNative::PdfTextPage^>^ PdfNative::PdfTextDocument::ReadPageAs
         result->Text = ref new Platform::String(data.text.data(), static_cast<unsigned int>(data.text.size()));
         result->Coordinates = ref new Platform::Array<float>(data.coordinates.data(), static_cast<unsigned int>(data.coordinates.size()));
         return result;
+    }); });
+}
+
+IAsyncOperation<Collections::IVectorView<PdfNative::PdfPageLink>^>^ PdfNative::PdfTextDocument::ReadPageLinksAsync(unsigned int pageIndex)
+{
+    auto lifetime = std::atomic_load(&state);
+    if (!lifetime) throw ref new Platform::ObjectDisposedException(L"PdfTextDocument");
+    return create_async([lifetime, pageIndex]() { return TranslateCx([&]() {
+        auto values = ref new Platform::Collections::Vector<PdfPageLink>();
+        for (auto const& link : ReadPageLinks(lifetime, pageIndex))
+        {
+            auto rect = link.bounds;
+            PdfPageLink value;
+            value.Bounds = Rect(rect.x0, rect.y0, rect.x1 - rect.x0, rect.y1 - rect.y0);
+            value.DestinationPage = link.destinationPage;
+            value.DestinationX = link.destinationX;
+            value.DestinationY = link.destinationY;
+            value.ExternalUri = ref new Platform::String(link.externalUri.c_str());
+            values->Append(value);
+        }
+        return values->GetView();
     }); });
 }
 PdfNative::PdfAnnotationWriter::PdfAnnotationWriter() { }

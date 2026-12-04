@@ -46,9 +46,17 @@ namespace PdfNativeCore
         bool evenOdd, highlighter, darken;
     };
     struct TextPageData { std::wstring text; std::vector<float> coordinates; };
+    struct PageLinkData
+    {
+        fz_rect bounds;
+        int destinationPage;
+        float destinationX, destinationY;
+        std::wstring externalUri;
+    };
     struct TextDocumentState;
     std::shared_ptr<TextDocumentState> OpenDocument(std::shared_ptr<PdfStream> input);
     TextPageData ReadPage(const std::shared_ptr<TextDocumentState>& state, unsigned int index);
+    std::vector<PageLinkData> ReadPageLinks(const std::shared_ptr<TextDocumentState>& state, unsigned int index);
     std::pair<float, float> ReadPageSize(const std::shared_ptr<TextDocumentState>& state, unsigned int index);
     std::vector<ExportAnnotation> ParseAnnotations(const wchar_t* json, unsigned int length);
     void AppendAnnotations(const std::shared_ptr<TextDocumentState>& state, std::vector<ExportAnnotation>& items);
