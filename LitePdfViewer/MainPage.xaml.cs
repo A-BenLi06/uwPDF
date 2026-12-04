@@ -2672,6 +2672,8 @@ namespace LitePdfViewer
                 {
                     relayoutTimer.Stop();
                     RebuildLayout();
+                    // A viewport-only resize may leave the native scroll offsets unchanged.
+                    WakeRenderer();
                 };
             }
 

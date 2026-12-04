@@ -51,3 +51,7 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 - Track achieved patch density and coverage so resizing, DPI changes, small zoom adjustments, and budget recovery refine the visible crop when needed. Keep the overview and the existing detail crop attached while work runs, and discard a stale completion.
 - Cap the software fallback before allocation to account for its CPU and GPU copies. Preserve the native renderer, document coordinates, and the existing 64 MiB maximum raster cache policy.
 - Add raster budget, rounding, clipped-page and fallback checks. Bump both package manifests and add 1.0.17.0 release notes.
+
+## 2026-12-04 14:13:21 +08:00 — Refresh zoom detail after a viewport-only resize
+
+- Wake the raster scheduler from the existing deferred resize callback. A resize can reveal more of the page while preserving native zoom and scroll offsets, so the settled viewport needs its own refinement notification.
