@@ -54,7 +54,8 @@ namespace LitePdfViewer
             SelectTab(AddTab(new DocumentTab()));
         }
 
-        internal MainPage ActiveReader { get { return activeTab.Reader; } }
+        internal MainPage ActiveReader { get { return activeTab?.Reader; } }
+        internal event EventHandler ActiveReaderChanged;
 
         internal async Task OpenAsync(StorageFile file)
         {
@@ -205,6 +206,7 @@ namespace LitePdfViewer
             tab.SwitchButton.IsChecked = true;
             readerArea.Content = tab.Reader;
             tab.Reader.ResumeDocumentTab();
+            ActiveReaderChanged?.Invoke(this, EventArgs.Empty);
             ApplicationView.GetForCurrentView().Title = tab.File == null ? string.Empty : tab.File.Name;
         }
 

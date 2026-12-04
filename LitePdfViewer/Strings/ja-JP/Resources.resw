@@ -755,4 +755,9 @@ https://github.com/A-BenLi06/uwPDF/issues</value>
   <data name="OpenInNewWindowCommand.Text" xml:space="preserve"><value>新しいウィンドウで開く</value></data>
   <data name="DocumentAlreadyOpen" xml:space="preserve"><value>この PDF は別の閲覧ウィンドウで開いています。</value></data>
   <data name="NewWindowUnavailable" xml:space="preserve"><value>Windows で新しい閲覧ウィンドウを表示できませんでした。</value></data>
+  <data name="PinPdfToStart" xml:space="preserve"><value>PDF をスタートにピン留め</value></data>
+  <data name="UnpinPdfFromStart" xml:space="preserve"><value>PDF のピン留めをスタートから外す</value></data>
+  <data name="PinPdfFailed" xml:space="preserve"><value>Windows でこの PDF をスタートにピン留めできませんでした。</value></data>
+  <data name="UnpinPdfFailed" xml:space="preserve"><value>Windows でこの PDF のピン留めをスタートから外せませんでした。</value></data>
+  <data name="PinnedPdfUnavailable" xml:space="preserve"><value>ピン留めされた PDF にアクセスできません。ファイルが削除されたか、アクセス権が変更された可能性があります。PDF を探して開き直し、リーダーからピン留めしてください。</value></data>
 </root>

@@ -278,8 +278,9 @@ namespace LitePdfViewer
         private async Task<bool> ConfirmDocumentChangeAsync()
         {
             if (!HasUnsavedChanges()) return true;
+            var token = activeRenderToken;
             var result = await PromptSaveUnsavedChangesAsync();
-            if (result == SavePromptResult.Cancel) return false;
+            if (token != activeRenderToken || result == SavePromptResult.Cancel) return false;
             if (result == SavePromptResult.Save) return await SaveCurrentAnnotationsWithFeedbackAsync();
 
             try { await DiscardDraftAsync(); }
@@ -1997,6 +1998,7 @@ namespace LitePdfViewer
         // The subset of UpdateUi() that actually varies with the page index.
         private void UpdatePageIndicators()
         {
+            ScheduleReadingTile();
             var hasDocument = document != null && pageViews.Count > 0;
             PreviousButton.IsEnabled = hasDocument && pageIndex > 0;
             NextButton.IsEnabled = hasDocument && pageIndex + 1 < document.PageCount;
@@ -2825,7 +2827,6 @@ namespace LitePdfViewer
 
         private void UpdateUi()
         {
-            ScheduleReadingTile();
             var hasDocument = document != null && pageViews.Count > 0;
 
             if (!hasDocument)

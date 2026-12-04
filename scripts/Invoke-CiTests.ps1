@@ -10,8 +10,8 @@ try {
     if ($LASTEXITCODE) { throw 'Localization validation failed.' }
     # Each process has independent Add-Type definitions and script scope.
     foreach ($test in @('DocumentWindows', 'Explorer', 'Keyboard', 'MemoryRecovery', 'NativeCleanup', 'PageGeometry', 'PageJump',
-        'PreviewSizing', 'PreviewStartup', 'PrintLayout', 'RasterBackend', 'RasterQuality',
-        'RasterRetirement', 'RenderLoop', 'RenderScheduler', 'ScrollActivity', 'SearchScroll',
+        'PinnedPdfTile', 'PreviewSizing', 'PreviewStartup', 'PrintLayout', 'RasterBackend', 'RasterQuality',
+        'RasterRetirement', 'ReadingTile', 'ReadingTileOwnership', 'RenderLoop', 'RenderScheduler', 'ScrollActivity', 'SearchScroll',
         'TextSearch', 'TextWorkers', 'ThumbnailScroll', 'Zoom')) {
         Write-Output "Running $test regression tests"
         & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "Test-$test.ps1")
