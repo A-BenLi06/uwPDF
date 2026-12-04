@@ -214,3 +214,7 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 - Open a pinned PDF through the active tab host and its document ownership checks. Serialize pin and unpin operations across windows so an unfinished Start confirmation retains its file grant.
 - Publish the primary Live Tile from the selected document in the last activated reader window. Serialize shared cover writes, invalidate cached covers on ownership changes and discard pending publications from old owners.
 - Keep all navigation and shell menu actions, four localization catalogs, all focused CI checks, and both reader manifests at 1.0.27.0. The Explorer thumbnail provider remains an optional desktop companion.
+
+## 2026-12-04 17:08:28 +08:00 — Keep reader QA launch hooks compatible with the session host
+
+- Update the isolated draft, editing, theme, and zoom launch scripts to match the integrated app's null-safe launch routing. Return the existing tab host from each injected QA path, the same return type as normal launch startup.

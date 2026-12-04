@@ -39,9 +39,9 @@ function Stop-DraftQa {
 try {
     foreach ($draftName in @('App.xaml.cs','LitePdfViewer.Shared.projitems')) { $draftBackups[$draftName]=[IO.File]::ReadAllBytes((Join-Path $draftApp $draftName)) }
     $draftAppSource=[IO.File]::ReadAllText((Join-Path $draftApp 'App.xaml.cs'))
-    $draftMarker='            if (!string.IsNullOrWhiteSpace(arguments)) host.ActiveReader.OpenLaunchArguments(arguments);'
+    $draftMarker='            if (!string.IsNullOrWhiteSpace(arguments)) host.ActiveReader?.OpenLaunchArguments(arguments);'
     if (!$draftAppSource.Contains($draftMarker)) { throw 'Launch hook changed.' }
-    $draftHook='            if (arguments == "draft-write-qa" || arguments == "draft-read-qa") { host.ActiveReader.RunDraftRecoveryQa(arguments == "draft-write-qa"); return; }'
+    $draftHook='            if (arguments == "draft-write-qa" || arguments == "draft-read-qa") { host.ActiveReader.RunDraftRecoveryQa(arguments == "draft-write-qa"); return host; }'
     [IO.File]::WriteAllText((Join-Path $draftApp 'App.xaml.cs'),$draftAppSource.Replace($draftMarker,$draftHook+"`r`n"+$draftMarker))
     $draftShared=[IO.File]::ReadAllText((Join-Path $draftApp 'LitePdfViewer.Shared.projitems'))
     [IO.File]::WriteAllText((Join-Path $draftApp 'LitePdfViewer.Shared.projitems'),$draftShared.Replace('<Compile Include="L.cs" />','<Compile Include="L.cs" />'+"`r`n    <Compile Include=`"..\tests\DraftRecoveryQa.cs`" />"))
