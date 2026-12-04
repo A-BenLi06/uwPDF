@@ -18,7 +18,8 @@ internal static class PdfRasterQualityTests
             CheckVisiblePixelsBeforePadding();
             CheckConstrainedViewport();
             CheckCropAlignmentAndCoverage();
-            Console.WriteLine("PASS: raster refinement, device-density viewport planning, budget and dimension limits, crop alignment and cached coverage.");
+            CheckViewportOrigin();
+            Console.WriteLine("PASS: raster refinement, device-density viewport planning, budget and dimension limits, crop alignment, cached coverage and short-page offsets.");
             return 0;
         }
         catch(Exception ex) { Console.Error.WriteLine(ex); return 1; }
@@ -94,6 +95,18 @@ internal static class PdfRasterQualityTests
             PdfRasterQuality.PlanDetail(visible, visible, 600, 800, double.NaN, 20000).IsEmpty &&
             PdfRasterQuality.PlanDetail(visible, visible, 600, 800, 1.5, 0).IsEmpty,
             "A nonvisible crop or invalid sampling request produced an allocation.");
+    }
+
+    private static void CheckViewportOrigin()
+    {
+        // The native view reported the requested 886.8 DIP offset at 400%,
+        // even though the 536 DIP page extent fit into the 591.2 DIP viewport.
+        Check(PdfRasterQuality.ViewportOrigin(886.8, 134, 591.2, 4) == 0,
+            "A centered, fully visible scan was treated as offscreen.");
+        Check(PdfRasterQuality.ViewportOrigin(400, 600, 900, 2) == 150,
+            "A stale offset was allowed beyond the zoomed document extent.");
+        Check(PdfRasterQuality.ViewportOrigin(100, 600, 900, 2) == 50,
+            "Clipping disturbed an ordinary in-range native offset.");
     }
 
     private static void Check(bool condition,string message) { if(!condition) throw new Exception(message); }

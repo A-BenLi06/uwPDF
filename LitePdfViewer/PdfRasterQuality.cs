@@ -62,6 +62,14 @@ namespace LitePdfViewer
             return targetWidth - renderedWidth > Math.Max(8, targetWidth * 0.05);
         }
 
+        public static double ViewportOrigin(double scrollOffset, double contentLength,
+            double viewportLength, double zoom)
+        {
+            // Native zoom can report the requested offset even when its
+            // scaled content fits inside the viewport. Use the visible extent.
+            return Math.Max(0, Math.Min(scrollOffset, contentLength * zoom - viewportLength)) / zoom;
+        }
+
         public static PdfRasterDetailPlan PlanDetail(PdfRasterRegion visible, PdfRasterRegion preferred,
             double pageWidth, double pageHeight, double deviceDensity, long maxPixels)
         {

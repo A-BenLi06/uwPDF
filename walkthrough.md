@@ -55,3 +55,9 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 ## 2026-12-04 14:13:21 +08:00 — Refresh zoom detail after a viewport-only resize
 
 - Wake the raster scheduler from the existing deferred resize callback. A resize can reveal more of the page while preserving native zoom and scroll offsets, so the settled viewport needs its own refinement notification.
+
+## 2026-12-04 14:29:47 +08:00 — Refine the entire visible crop on short pages
+
+- The 400% scan replay matched the enlarged 293-pixel overview. Offscreen native draws were sharp at the full 780-pixel output. The on-screen probe traced the difference to a native offset beyond the page extent, which made the detail scheduler treat the fully visible scan as offscreen.
+- Clamp the reported scroll coordinates to the scaled page stack before selecting visible pages and computing detail regions. Preserve in-range offsets and add a regression for a fully visible page at 400%.
+- Extend the isolated native zoom QA to check actual raster dimensions, physical density, retained bytes, layer alignment, and width-only resizing. Track the separate opening-frame probe alongside the focused zoom checks.

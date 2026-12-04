@@ -79,10 +79,14 @@ namespace LitePdfViewer
         private PdfRasterRegion VisiblePageRegion(PageView view, double padding)
         {
             var zoom = Math.Max(0.01, DocumentScroller.ZoomFactor);
-            var left = DocumentScroller.HorizontalOffset / zoom - PageBorderThickness;
-            var top = DocumentScroller.VerticalOffset / zoom - pageTops[(int)view.Index] - PageBorderThickness;
-            var right = Math.Min(view.LayoutWidth, left + DocumentScroller.ViewportWidth / zoom + padding);
-            var bottom = Math.Min(view.LayoutHeight, top + DocumentScroller.ViewportHeight / zoom + padding);
+            var viewportWidth = DocumentScroller.ViewportWidth;
+            var viewportHeight = DocumentScroller.ViewportHeight;
+            var left = PdfRasterQuality.ViewportOrigin(DocumentScroller.HorizontalOffset, PageStack.Width,
+                viewportWidth, zoom) - PageBorderThickness;
+            var top = PdfRasterQuality.ViewportOrigin(DocumentScroller.VerticalOffset, PageStack.Height,
+                viewportHeight, zoom) - pageTops[(int)view.Index] - PageBorderThickness;
+            var right = Math.Min(view.LayoutWidth, left + viewportWidth / zoom + padding);
+            var bottom = Math.Min(view.LayoutHeight, top + viewportHeight / zoom + padding);
             left = Math.Max(0, left - padding);
             top = Math.Max(0, top - padding);
             return new PdfRasterRegion(left, top, Math.Max(0, right - left), Math.Max(0, bottom - top));
@@ -351,10 +355,11 @@ namespace LitePdfViewer
             first = last = 0;
             if (pageViews.Count == 0 || pageTops.Length != pageViews.Count) return;
             var zoom = Math.Max(0.01, DocumentScroller.ZoomFactor);
-            var top = DocumentScroller.VerticalOffset / zoom;
-            var height = Math.Max(1, DocumentScroller.ViewportHeight) / zoom;
+            var viewportHeight = Math.Max(1, DocumentScroller.ViewportHeight);
+            var top = PdfRasterQuality.ViewportOrigin(DocumentScroller.VerticalOffset, PageStack.Height,
+                viewportHeight, zoom);
             first = PageAtOffset(top);
-            last = PageAtOffset(top + height);
+            last = PageAtOffset(top + viewportHeight / zoom);
         }
 
         private bool PageStillWanted(uint index, ulong token)

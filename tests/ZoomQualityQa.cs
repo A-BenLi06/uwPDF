@@ -86,6 +86,8 @@ namespace LitePdfViewer
                     SetZoom(target,true); await Task.Delay(1000);
                     QaZoomAssert(!fitPageToViewport && Math.Abs(DocumentScroller.ZoomFactor-target)<.005,"Manual zoom reverted at "+target);
                 }
+                await QaWaitForZoomDetailAsync(view);
+                QaCheckZoomDetail(view, report, "200% at current display scale");
                 SetZoom(2,true); await Task.Delay(35); SetZoom(.8f,true); await Task.Delay(35); FitToWindow(true); await Task.Delay(1100);
                 QaZoomAssert(fitPageToViewport && Math.Abs(DocumentScroller.ZoomFactor-FitZoom(GetFitReferencePage(),false))<.005,"Rapid retarget followed by fit lost its final request");
                 report.AppendLine("PASS: native animated 64/80/100/125/160/200% zoom and rapid retargeting settle at the requested view.");
@@ -97,24 +99,40 @@ namespace LitePdfViewer
                 try
                 {
                     SetZoom(4,true); await Task.Delay(1500);
-                    for(var i=0;i<100 && (view.NeedsRender(ComputeRenderTargetWidth(view)) || FindNextDetailPage()!=null);i++) await Task.Delay(50);
+                    await QaWaitForZoomDetailAsync(view);
                     QaZoomAssert(view.RenderedWidth<=1025,"400% retained a full-page high-resolution raster");
-                    QaZoomAssert(view.DetailRaster!=null,"400% has no visible detail patch");
-                    QaZoomAssert(view.DetailRaster.Bytes<=16000000,"400% patch exceeds bounded CPU/GPU allocation");
+                    QaCheckZoomDetail(view, report, "400% at current display scale");
                     var requests=rasterBackend.RenderRequestCount;
                     await Task.Delay(1000);
                     QaZoomAssert(rasterBackend.RenderRequestCount==requests,"Idle high zoom repeatedly renders capped resolution");
+
+                    var realDpi = dpiScale;
+                    try
+                    {
+                        RefreshDisplayScale(realDpi * 1.125);
+                        await QaWaitForZoomDetailAsync(view);
+                        QaZoomAssert(Math.Abs(DocumentScroller.ZoomFactor - 4) < .005,
+                            "The injected display-scale increase changed the requested zoom.");
+                        QaCheckZoomDetail(view, report, "400% after an injected 12.5% display-scale increase");
+                    }
+                    finally { RefreshDisplayScale(realDpi); }
+                    await QaWaitForZoomDetailAsync(view);
+
+                    var scrollRequests = rasterBackend.RenderRequestCount;
                     for(var i=0;i<8;i++)
                     {
                         DocumentScroller.ChangeView(null,Math.Min(DocumentScroller.ScrollableHeight,i*110),null,false);
                         await Task.Delay(220);
                     }
                     await Task.Delay(900);
+                    await QaWaitForZoomDetailAsync(view);
+                    QaCheckZoomDetail(view, report, "400% after vertical panning");
                     QaZoomAssert(cachedBitmapBytes+retiredRasters.Bytes<=activeBitmapCacheBudget,"400% exceeds retained raster budget");
                     var afterScrollRequests=rasterBackend.RenderRequestCount;
                     await Task.Delay(900);
                     QaZoomAssert(rasterBackend.RenderRequestCount==afterScrollRequests,"Settled scroll entered a redraw loop");
-                    report.AppendLine("400%: usage-before="+usage100+", usage-settled="+Windows.System.MemoryManager.AppMemoryUsage+", peak="+peak400+", overview="+view.RenderedWidth+", raster-bytes="+cachedBitmapBytes+", scroll-renders="+(afterScrollRequests-requests));
+                    report.AppendLine("400%: usage-before="+usage100+", usage-settled="+Windows.System.MemoryManager.AppMemoryUsage+", peak="+peak400+", overview="+view.RenderedWidth+", raster-bytes="+cachedBitmapBytes+", scroll-renders="+(afterScrollRequests-scrollRequests));
+                    await QaCheckViewportResizeAsync(view, report);
                 }
                 finally { memorySampler.Stop(); }
                 FitToWindow(true); await Task.Delay(900);
@@ -173,10 +191,20 @@ namespace LitePdfViewer
                     var inkBuilder=new Windows.UI.Input.Inking.InkStrokeBuilder();
                     inkView.Strokes.AddStroke(inkBuilder.CreateStroke(new[]{new Point(90,140),new Point(220,180)}));
                     var heavyBefore=Windows.System.MemoryManager.AppMemoryUsage;
+                    var heavyOverviewBefore = inkView.RenderedWidth;
                     SetZoom(4,true); await Task.Delay(1800);
-                    for(var i=0;i<100 && FindNextDetailPage()!=null;i++) await Task.Delay(50);
+                    await QaWaitForZoomDetailAsync(inkView);
+                    QaCheckZoomDetail(inkView, report, "Image-heavy page with ink at 400%");
                     var heavy400=Windows.System.MemoryManager.AppMemoryUsage;
-                    QaZoomAssert(inkView.RenderedWidth<=1025 && inkView.DetailRaster!=null,"Heavy 400% ink view did not use bounded raster layers");
+                    var overviewTarget = ComputeRenderTargetWidth(inkView);
+                    report.AppendLine("Image-heavy 400% overview width: " + heavyOverviewBefore + " → " + inkView.RenderedWidth +
+                        ", target=" + overviewTarget + ", cached bytes=" + cachedBitmapBytes +
+                        ", retired bytes=" + retiredRasters.Bytes + ", budget=" + activeBitmapCacheBudget);
+                    // A sharper overview from the previous zoom can stay attached within the cache budget.
+                    QaZoomAssert(inkView.RenderedWidth <= overviewTarget * 1.3 + 1,
+                        "Heavy 400% ink view retained an overview above its replacement threshold.");
+                    QaZoomAssert(cachedBitmapBytes + retiredRasters.Bytes <= activeBitmapCacheBudget,
+                        "Heavy 400% ink view exceeded the total retained-raster budget.");
                     var heavyRequests=rasterBackend.RenderRequestCount;
                     await Task.Delay(1200);
                     QaZoomAssert(rasterBackend.RenderRequestCount==heavyRequests,"Heavy document continually redraws at rest");
@@ -196,6 +224,138 @@ namespace LitePdfViewer
             catch(Exception ex) { report.AppendLine("FAIL: "+ex); }
             await FileIO.WriteTextAsync(await folder.CreateFileAsync("report.txt",CreationCollisionOption.ReplaceExisting),report.ToString());
         }
+
+        private async Task QaWaitForZoomDetailAsync(PageView view)
+        {
+            for (var i = 0; i < 140; i++)
+            {
+                var visible = VisiblePageRegion(view, 0);
+                var density = DocumentScroller.ZoomFactor * dpiScale;
+                var budget = DetailAllocationBudget(view, visible);
+                var target = GetDetailPlan(view, visible, density, budget);
+                if (IsZoomSettled() && IsScrollSettled() && !view.NeedsRender(ComputeRenderTargetWidth(view)) &&
+                    view.DetailRaster != null && view.DetailRaster.Bytes <= budget && !target.IsEmpty &&
+                    view.DetailPlan.Covers(visible, density) && view.DetailPlan.Density >= target.Density * 0.98)
+                {
+                    // Let the installed detail image finish its XAML measure/arrange pass.
+                    await Task.Delay(50);
+                    return;
+                }
+                await Task.Delay(50);
+            }
+            throw new TimeoutException("No settled detail raster for page " + (view.Index + 1) +
+                " at " + (DocumentScroller.ZoomFactor * 100) + "% and device scale " + dpiScale +
+                ". Retained density=" + view.DetailPlan.Density + ", cache bytes=" + cachedBitmapBytes + "/" + activeBitmapCacheBudget + ".");
+        }
+
+        private async Task QaCheckViewportResizeAsync(PageView page, System.Text.StringBuilder report)
+        {
+            var window = Window.Current.Bounds;
+            var originalSize = new Size(window.Width, window.Height);
+            var originalOffset = DocumentScroller.HorizontalOffset;
+            var originalWidth = DocumentScroller.ViewportWidth;
+            var appView = Windows.UI.ViewManagement.ApplicationView.GetForCurrentView();
+            var narrowWidth = Math.Max(520, originalSize.Width - 360);
+            if (originalSize.Width - narrowWidth < 100 || !appView.TryResizeView(new Size(narrowWidth, originalSize.Height)))
+            {
+                report.AppendLine("SKIP: Windows did not allow a sufficiently narrower test window.");
+                return;
+            }
+
+            try
+            {
+                for (var i = 0; i < 40 && DocumentScroller.ViewportWidth >= originalWidth - 20; i++) await Task.Delay(50);
+                var narrowViewport = DocumentScroller.ViewportWidth;
+                QaZoomAssert(narrowViewport < originalWidth - 20, "The accepted narrow resize did not reduce the viewport.");
+
+                // Move beyond the previous wide crop so the narrow window installs its own patch.
+                DocumentScroller.ChangeView(0, null, null, true);
+                await QaWaitForZoomDetailAsync(page);
+                var narrowPlan = page.DetailPlan;
+                var viewChanges = 0;
+                EventHandler<ScrollViewerViewChangedEventArgs> changed = (sender, args) => viewChanges++;
+                DocumentScroller.ViewChanged += changed;
+                try
+                {
+                    if (!appView.TryResizeView(originalSize))
+                    {
+                        report.AppendLine("SKIP: Windows did not allow restoring the original test window width.");
+                        return;
+                    }
+
+                    for (var i = 0; i < 40 && DocumentScroller.ViewportWidth <= narrowViewport + 20; i++) await Task.Delay(50);
+                    var widerViewport = DocumentScroller.ViewportWidth;
+                    QaZoomAssert(widerViewport > narrowViewport + 20, "The accepted wide resize did not enlarge the viewport.");
+                    var actualZoom = DocumentScroller.ZoomFactor;
+                    if (narrowPlan.Covers(VisiblePageRegion(page, 0), actualZoom * dpiScale))
+                    {
+                        report.AppendLine("SKIP: the resized viewport remained inside the existing patch at " + widerViewport + " DIP.");
+                        return;
+                    }
+
+                    await QaWaitForZoomDetailAsync(page);
+                    QaZoomAssert(Math.Abs(actualZoom - 4) < .005 && Math.Abs(DocumentScroller.ZoomFactor - actualZoom) < .005,
+                        "Widening the viewport changed the zoom.");
+                    QaCheckZoomDetail(page, report, "400% after widening the native window");
+                    report.AppendLine("PASS: viewport widened from " + narrowViewport + " to " + widerViewport +
+                        " DIP and acquired detail coverage at constant zoom; native ViewChanged events=" + viewChanges + ".");
+                }
+                finally { DocumentScroller.ViewChanged -= changed; }
+            }
+            finally
+            {
+                if (Math.Abs(Window.Current.Bounds.Width - originalSize.Width) > 1) appView.TryResizeView(originalSize);
+                DocumentScroller.ChangeView(originalOffset, null, null, true);
+            }
+        }
+
+        private void QaCheckZoomDetail(PageView view, System.Text.StringBuilder report, string label)
+        {
+            var visible = VisiblePageRegion(view, 0);
+            var density = DocumentScroller.ZoomFactor * dpiScale;
+            var budget = DetailAllocationBudget(view, visible);
+            var attainable = GetDetailPlan(view, visible, density, budget);
+            var plan = view.DetailPlan;
+            var raster = view.DetailRaster;
+            QaZoomAssert(raster != null && !plan.IsEmpty && view.DetailImage.Source == raster.Source,
+                label + " has no attached detail raster.");
+            QaZoomAssert(plan.Covers(visible, density) && plan.Region.X >= 0 && plan.Region.Y >= 0 &&
+                plan.Region.Right <= view.LayoutWidth + 0.001 && plan.Region.Bottom <= view.LayoutHeight + 0.001,
+                label + " detail crop left visible content uncovered or crossed the page edge.");
+
+            var bytesPerPixel = raster.Source is SurfaceImageSource ? 4 : 8;
+            QaZoomAssert(raster.PixelWidth == plan.PixelWidth && raster.PixelHeight == plan.PixelHeight &&
+                raster.Bytes == (long)raster.PixelWidth * raster.PixelHeight * bytesPerPixel && raster.Bytes <= budget,
+                label + " detail output did not fit its adaptive allocation or report its attained size.");
+            QaZoomAssert(!attainable.IsEmpty && plan.Density >= attainable.Density * 0.98,
+                label + " remained below the attainable crop density. Actual=" + plan.Density + ", target=" + attainable.Density);
+            // Allow two samples for the crop edges when testing whether full device density could fit.
+            var physicalWidth = Math.Ceiling(visible.Width * density) + 2;
+            var physicalHeight = Math.Ceiling(visible.Height * density) + 2;
+            if (physicalWidth <= 4096 && physicalHeight <= 4096 && physicalWidth * physicalHeight * bytesPerPixel <= budget)
+                QaZoomAssert(plan.Density >= density * 0.98, label + " fell below physical pixel density despite sufficient budget.");
+
+            var children = view.Host.Children;
+            var detailIndex = children.IndexOf(view.DetailLayer);
+            QaZoomAssert(detailIndex > children.IndexOf(view.Image) && detailIndex < children.IndexOf(view.HighlightLayer) &&
+                detailIndex < children.IndexOf(view.InkLayer), label + " detail crop covered ink or text highlights.");
+            var transform = view.DetailImage.TransformToVisual(view.Host);
+            var origin = transform.TransformPoint(new Point());
+            var corner = transform.TransformPoint(new Point(view.DetailImage.ActualWidth, view.DetailImage.ActualHeight));
+            var inkOrigin = view.InkLayer.TransformToVisual(view.Host).TransformPoint(new Point());
+            var highlightOrigin = view.HighlightLayer.TransformToVisual(view.Host).TransformPoint(new Point());
+            var tolerance = 1 / density;
+            QaZoomAssert(Math.Abs(origin.X - inkOrigin.X - plan.Region.X) <= tolerance &&
+                Math.Abs(origin.Y - inkOrigin.Y - plan.Region.Y) <= tolerance &&
+                Math.Abs(corner.X - inkOrigin.X - plan.Region.Right) <= tolerance &&
+                Math.Abs(corner.Y - inkOrigin.Y - plan.Region.Bottom) <= tolerance &&
+                Math.Abs(highlightOrigin.X - inkOrigin.X) <= tolerance && Math.Abs(highlightOrigin.Y - inkOrigin.Y) <= tolerance,
+                label + " detail image, highlights and ink did not share the expected page coordinates.");
+
+            report.AppendLine(label + ": actual " + raster.PixelWidth + "x" + raster.PixelHeight +
+                ", density=" + plan.Density + ", device=" + density + ", bytes=" + raster.Bytes + "/" + budget);
+        }
+
         private static void QaZoomAssert(bool value,string label) { if(!value) throw new Exception(label); }
         private static async Task QaZoomBitmapAsync(FrameworkElement element,StorageFolder folder,string name)
         {
