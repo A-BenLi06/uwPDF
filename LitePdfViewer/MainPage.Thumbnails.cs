@@ -4,6 +4,7 @@ using System.Globalization;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Automation;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Input;
 using Windows.UI.Xaml.Media;
 
 namespace LitePdfViewer
@@ -11,12 +12,32 @@ namespace LitePdfViewer
     public sealed partial class MainPage
     {
         private const double ThumbnailRowHeight = 156;
+        private const int ThumbnailRowBuffer = 2;
+        private double? nextThumbnailOffset;
+        private DateTime thumbnailWheelQuietAt;
+        private bool thumbnailGestureActive;
+
+        private void InitializeThumbnailInput()
+        {
+            ThumbnailScroller.AddHandler(PointerWheelChangedEvent, new PointerEventHandler((sender, args) =>
+            {
+                thumbnailWheelQuietAt = DateTime.UtcNow.AddMilliseconds(120);
+            }), true);
+            ThumbnailScroller.DirectManipulationStarted += (sender, args) => thumbnailGestureActive = true;
+            ThumbnailScroller.DirectManipulationCompleted += (sender, args) =>
+            {
+                thumbnailGestureActive = false;
+                WakeRenderer();
+            };
+        }
 
         private void ResetThumbnails()
         {
             foreach (var item in thumbnailItems.Values) ReleaseThumbnail(item);
             thumbnailItems.Clear();
             selectedThumbIndex = -1;
+            nextThumbnailOffset = null;
+            thumbnailSettledAt = thumbnailWheelQuietAt = DateTime.MinValue;
             ThumbnailPanel.Children.Clear();
             ThumbnailPanel.Height = 0;
             ThumbnailScroller.ChangeView(null, 0, null, true);
@@ -25,31 +46,63 @@ namespace LitePdfViewer
         private void UpdateThumbnailWindow()
         {
             if (document == null || pageViews.Count == 0) return;
-            ThumbnailPanel.Height = document.PageCount * ThumbnailRowHeight;
+            var extent = document.PageCount * ThumbnailRowHeight;
+            if (ThumbnailPanel.Height != extent) ThumbnailPanel.Height = extent;
             if (!thumbsRequested)
             {
+                nextThumbnailOffset = null;
+                if (thumbnailItems.Count == 0) return;
                 foreach (var item in thumbnailItems.Values) ReleaseThumbnail(item);
                 thumbnailItems.Clear();
                 ThumbnailPanel.Children.Clear();
                 return;
             }
-            var first = Math.Max(0, (int)(ThumbnailScroller.VerticalOffset / ThumbnailRowHeight) - 2);
-            var last = Math.Min((int)document.PageCount - 1,
-                (int)((ThumbnailScroller.VerticalOffset + Math.Max(1, ThumbnailScroller.ViewportHeight)) / ThumbnailRowHeight) + 2);
-            var remove = new List<int>();
+            int first, last, nextFirst, nextLast;
+            GetThumbnailRows(ThumbnailScroller.VerticalOffset, ThumbnailRowBuffer, out first, out last);
+            nextFirst = first;
+            nextLast = last;
+            if (nextThumbnailOffset.HasValue)
+                GetThumbnailRows(nextThumbnailOffset.Value, ThumbnailRowBuffer, out nextFirst, out nextLast);
+
+            // Keep the current and upcoming row ranges resident through the
+            // native view change. A long jump needs only its two endpoints.
+            EnsureThumbnailRows(first, last);
+            if (nextFirst != first || nextLast != last) EnsureThumbnailRows(nextFirst, nextLast);
+            List<int> remove = null;
             foreach (var pair in thumbnailItems)
-                if (pair.Key < first || pair.Key > last) remove.Add(pair.Key);
-            foreach (var index in remove)
             {
-                var item = thumbnailItems[index];
-                ReleaseThumbnail(item);
-                ThumbnailPanel.Children.Remove(item.Button);
-                thumbnailItems.Remove(index);
+                if ((pair.Key >= first && pair.Key <= last) || (pair.Key >= nextFirst && pair.Key <= nextLast)) continue;
+                if (remove == null) remove = new List<int>();
+                remove.Add(pair.Key);
             }
-            for (var i = first; i <= last; i++)
-                if (!thumbnailItems.ContainsKey(i)) AddThumbnailPlaceholder(i);
+            if (remove != null)
+                foreach (var index in remove)
+                {
+                    var item = thumbnailItems[index];
+                    ThumbnailPanel.Children.Remove(item.Button);
+                    thumbnailItems.Remove(index);
+                    var raster = item.Raster;
+                    item.Raster = null;
+                    ReleaseThumbnail(item);
+                    RetireRaster(raster, true);
+                }
             if (selectedThumbIndex < 0) selectedThumbIndex = (int)pageIndex;
             WakeRenderer();
+        }
+
+        private void GetThumbnailRows(double offset, int buffer, out int first, out int last)
+        {
+            var top = offset - ThumbnailPanel.Margin.Top;
+            var bottom = top + Math.Max(1, ThumbnailScroller.ViewportHeight);
+            var finalRow = pageViews.Count - 1;
+            first = Math.Min(finalRow, Math.Max(0, (int)Math.Floor(top / ThumbnailRowHeight) - buffer));
+            last = Math.Min(finalRow, Math.Max(first, (int)Math.Floor(bottom / ThumbnailRowHeight) + buffer));
+        }
+
+        private void EnsureThumbnailRows(int first, int last)
+        {
+            for (var i = first; i <= last; i++)
+                if (!thumbnailItems.ContainsKey(i)) AddThumbnailPlaceholder(i);
         }
 
         private void AddThumbnailPlaceholder(int index)
@@ -82,24 +135,48 @@ namespace LitePdfViewer
 
         private int FindNextThumbnailIndex()
         {
-            if (memoryConstrained || !thumbsRequested || DateTime.UtcNow < thumbnailSettledAt) return -1;
+            if (memoryConstrained || !thumbsRequested) return -1;
             if (thumbnailItems.Count == 0) UpdateThumbnailWindow();
-            var center = (int)((ThumbnailScroller.VerticalOffset + ThumbnailScroller.ViewportHeight / 2) / ThumbnailRowHeight);
+            int first, last;
+            GetThumbnailRows(ThumbnailScroller.VerticalOffset, 0, out first, out last);
+            var center = first + (last - first) / 2;
             var best = -1; var distance = int.MaxValue;
             foreach (var pair in thumbnailItems)
             {
-                if (pair.Value.IsRendered || pair.Value.RenderFailed) continue;
+                if (pair.Value.IsRendered || pair.Value.RenderFailed || !CanRenderThumbnailRow(pair.Key)) continue;
                 var d = Math.Abs(pair.Key - center);
                 if (d < distance) { best = pair.Key; distance = d; }
             }
             return best;
         }
 
+        private bool IsBrowsingThumbnails()
+        {
+            return thumbnailGestureActive || DateTime.UtcNow < thumbnailWheelQuietAt ||
+                (thumbnailScrollIndicator != null && thumbnailScrollIndicator.IsDragging);
+        }
+
+        private bool CanRenderThumbnailRow(int index)
+        {
+            if (!IsBrowsingThumbnails() && DateTime.UtcNow >= thumbnailSettledAt) return true;
+            int first, last;
+            GetThumbnailRows(ThumbnailScroller.VerticalOffset, 0, out first, out last);
+            return index >= first && index <= last;
+        }
+
+        private void ThumbnailScroller_ViewChanging(object sender, ScrollViewerViewChangingEventArgs e)
+        {
+            if (!thumbsRequested || document == null) return;
+            nextThumbnailOffset = e.NextView.VerticalOffset;
+            thumbnailSettledAt = DateTime.UtcNow.AddMilliseconds(120);
+            UpdateThumbnailWindow();
+        }
+
         private void ThumbnailScroller_ViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
         {
             thumbnailSettledAt = e.IsIntermediate ? DateTime.UtcNow.AddMilliseconds(120) : DateTime.MinValue;
-            if (!e.IsIntermediate) UpdateThumbnailWindow();
-            WakeRenderer();
+            if (!e.IsIntermediate) nextThumbnailOffset = null;
+            UpdateThumbnailWindow();
         }
 
         private void ThumbnailScroller_SizeChanged(object sender, SizeChangedEventArgs e) { UpdateThumbnailWindow(); }
@@ -131,11 +208,20 @@ namespace LitePdfViewer
 
         private void FollowCurrentThumbnail()
         {
-            if (thumbsRequested)
+            if (thumbsRequested && !IsBrowsingThumbnails())
             {
                 var top = pageIndex * ThumbnailRowHeight;
                 if (top < ThumbnailScroller.VerticalOffset || top + ThumbnailRowHeight > ThumbnailScroller.VerticalOffset + ThumbnailScroller.ViewportHeight)
-                    ThumbnailScroller.ChangeView(null, top, null, true);
+                {
+                    var target = Math.Min(top, ThumbnailScroller.ScrollableHeight);
+                    nextThumbnailOffset = target;
+                    UpdateThumbnailWindow();
+                    if (!ThumbnailScroller.ChangeView(null, target, null, true))
+                    {
+                        nextThumbnailOffset = null;
+                        UpdateThumbnailWindow();
+                    }
+                }
             }
         }
     }

@@ -148,6 +148,7 @@ namespace LitePdfViewer
             InitializeReaderChrome();
             InitializeTextSelectionInput();
             InitializeNativeScrollBars();
+            InitializeThumbnailInput();
             InitializeSharing();
             InitializePrinting();
             try
@@ -1229,12 +1230,13 @@ namespace LitePdfViewer
         private async Task RenderThumbnailCoreAsync(uint index, ulong token)
         {
             PdfPageRaster pending = null;
+            ThumbnailItem item = null;
             await renderGate.WaitAsync();
             try
             {
                 if (token != activeRenderToken || document == null || index >= document.PageCount ||
-                    memoryConstrained || !thumbsRequested || !thumbnailItems.ContainsKey((int)index) ||
-                    !IsScrollSettled() || !IsZoomSettled() || DateTime.UtcNow < thumbnailSettledAt)
+                    memoryConstrained || !thumbsRequested || !thumbnailItems.TryGetValue((int)index, out item) ||
+                    item.IsRendered || item.RenderFailed || !IsScrollSettled() || !IsZoomSettled() || !CanRenderThumbnailRow((int)index))
                 {
                     return;
                 }
@@ -1247,13 +1249,9 @@ namespace LitePdfViewer
                     var height = (uint)Math.Max(1, Math.Min(112, Math.Round(size.Height * scale)));
                     pending = await rasterBackend.RenderAsync(page, width, height, new Rect());
 
-                    if (memoryConstrained || token != activeRenderToken || !thumbsRequested || !thumbnailItems.ContainsKey((int)index))
-                    {
-                        return;
-                    }
-
-                    ThumbnailItem item;
-                    if (token == activeRenderToken && thumbnailItems.TryGetValue((int)index, out item))
+                    ThumbnailItem current;
+                    if (!memoryConstrained && token == activeRenderToken && thumbsRequested &&
+                        thumbnailItems.TryGetValue((int)index, out current) && ReferenceEquals(current, item))
                     {
                         item.Image.Height = Math.Min(112, ThumbWidth * height / Math.Max(1.0, width));
                         var previousRaster = item.Raster;
@@ -1268,8 +1266,9 @@ namespace LitePdfViewer
             catch (OperationCanceledException) { }
             catch (Exception)
             {
-                ThumbnailItem item;
-                if (token == activeRenderToken && thumbnailItems.TryGetValue((int)index, out item)) item.RenderFailed = true;
+                ThumbnailItem current;
+                if (item != null && token == activeRenderToken && thumbnailItems.TryGetValue((int)index, out current) &&
+                    ReferenceEquals(current, item)) item.RenderFailed = true;
             }
             finally
             {

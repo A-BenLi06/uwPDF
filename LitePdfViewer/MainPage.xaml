@@ -405,6 +405,7 @@
                         Grid.Row="1"
                         HorizontalScrollBarVisibility="Disabled"
                         VerticalScrollBarVisibility="Auto"
+                        ViewChanging="ThumbnailScroller_ViewChanging"
                         ViewChanged="ThumbnailScroller_ViewChanged" SizeChanged="ThumbnailScroller_SizeChanged">
                         <Canvas x:Name="ThumbnailPanel" Width="94" Margin="6,10,6,20" />
                     </ScrollViewer>

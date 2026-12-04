@@ -28,3 +28,9 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 - The original capture showed the compact scrollbar losing contrast for about 233 ms during reverse wheel scrolling. Resolve native indicator and track states at the scrollbar template boundary so a conflicting storyboard cannot hide the thumb between updates.
 - Use the document's page geometry to keep pending page outlines present when the native viewport moves ahead of rendering. Batch the outlines into lightweight paths. Attach available rasters for the next viewport, wake the renderer at normal priority, and use a smaller first raster during active input.
 - Extend the production-method regression to cover attaching cached rasters for the next viewport, the pressure and zoom guards, and annotation loading on viewport entry. Keep the version at 1.0.16.0 and stage the revised candidate separately.
+
+## 2026-12-04 13:39:43 +08:00 — Keep thumbnail cards present during fast sidebar scrolling
+
+- A captured right-pane wheel run lost all cards and page labels for about 267 ms. Keep the current and upcoming thumbnail ranges mounted during the native view change. Add the destination cards before evicting old rows and retire their rasters through the existing frame queue.
+- Render visible thumbnail images during independent sidebar scrolling while the document render scheduler retains priority. Buffer rows wait for sidebar motion to settle. An asynchronous render or failure may update only the thumbnail instance that requested it in the current document.
+- Keep the user's sidebar viewport during wheel, touch, or thumb input. Prepare rows before a programmatic follow jump. Add a production-source regression for intermediate realization, bounded preparation, eviction order, and raster eligibility.

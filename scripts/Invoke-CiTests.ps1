@@ -12,7 +12,7 @@ try {
     foreach ($test in @('Keyboard', 'MemoryRecovery', 'NativeCleanup', 'PageGeometry',
         'PreviewSizing', 'PreviewStartup', 'PrintLayout', 'RasterBackend', 'RasterQuality',
         'RasterRetirement', 'RenderLoop', 'RenderScheduler', 'ScrollActivity', 'SearchScroll',
-        'TextSearch', 'TextWorkers', 'Zoom')) {
+        'TextSearch', 'TextWorkers', 'ThumbnailScroll', 'Zoom')) {
         Write-Output "Running $test regression tests"
         & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "Test-$test.ps1")
         if ($LASTEXITCODE) { throw "$test regression tests failed." }
