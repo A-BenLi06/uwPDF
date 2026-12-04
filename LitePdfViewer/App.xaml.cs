@@ -34,6 +34,12 @@ namespace LitePdfViewer
 
         protected override void OnLaunched(LaunchActivatedEventArgs e)
         {
+            if (PinnedPdfTileId.IsActivation(e.Arguments, e.TileId))
+            {
+                EnsureWindow(null);
+                ((MainPage)Window.Current.Content).OpenPinnedDocument(e.TileId);
+                return;
+            }
             EnsureWindow(e.Arguments);
         }
 

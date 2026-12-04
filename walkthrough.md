@@ -100,3 +100,9 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 
 - Finalize mouse drag and double-click selection without opening a flyout. Keep the existing right-click menu and preserve the range when the click hits selected text. Selection handles capture only the primary mouse button so a right-click can reach the context handler.
 - Use the releasing pointer type to open the menu after a touch grip drag and retain the touch hold and double-tap paths. Update the native reader checks for mouse release, touch grip release, and stale callbacks. Keep the package version at 1.0.18.0 for the revised candidate.
+
+## 2026-12-04 16:10:41 +08:00 — Pin individual PDFs to Start
+
+- Add a file-specific Start shortcut through the native secondary tile confirmation. Use an opaque tile token and the platform future-access list so the tile contains no file path and can reopen the PDF after the app closes.
+- Detect existing pins by the saved storage item, retain the file grant while its tile exists, and reclaim grants for tiles removed from Start. Validate launch arguments against the invoking tile ID, and use the reader's unsaved-annotation prompt before a warm activation replaces an open file.
+- Localize the pin and unpin actions and the missing-file message. Test the tile token and activation-route checks. The local Windows 11 host can verify the UWP build. Creating, opening from cold, and removing a document tile still need Windows 10 22H2 Start acceptance.

@@ -254,17 +254,24 @@ namespace LitePdfViewer
             };
             picker.FileTypeFilter.Add(".pdf");
             var file = await picker.PickSingleFileAsync();
-            if (file == null) return;
+            if (file == null || !await ConfirmDocumentReplacementAsync()) return;
+            await LoadDocumentAsync(file);
+        }
+
+        private async Task<bool> ConfirmDocumentReplacementAsync()
+        {
             if (HasUnsavedChanges())
             {
+                var originalToken = activeRenderToken;
                 var promptResult = await PromptSaveUnsavedChangesAsync();
+                if (originalToken != activeRenderToken) return false;
                 if (promptResult == SavePromptResult.Cancel)
                 {
-                    return;
+                    return false;
                 }
                 else if (promptResult == SavePromptResult.Save)
                 {
-                    if (!await SaveCurrentAnnotationsWithFeedbackAsync()) return;
+                    if (!await SaveCurrentAnnotationsWithFeedbackAsync()) return false;
                 }
                 else
                 {
@@ -272,7 +279,7 @@ namespace LitePdfViewer
                     catch (Exception ex)
                     {
                         await new Windows.UI.Popups.MessageDialog(L.Format("DraftDiscardFailed", ex.Message), L.Get("ErrorTitle")).ShowAsync();
-                        return;
+                        return false;
                     }
                     // User chose "Don't Save": discard pending unsaved changes
                     for (var i = 0; i < pageViews.Count; i++)
@@ -284,8 +291,7 @@ namespace LitePdfViewer
                     ResumeDraftWrites();
                 }
             }
-
-            await LoadDocumentAsync(file);
+            return true;
         }
 
         private async Task LoadDocumentAsync(StorageFile file)

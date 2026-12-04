@@ -2,6 +2,8 @@
   <ItemGroup>
     <Compile Include="L.cs" />
     <Compile Include="MainPage.Tiles.cs" />
+    <Compile Include="MainPage.PinnedDocuments.cs" />
+    <Compile Include="PinnedPdfTileId.cs" />
     <Compile Include="PdfOcrSource.cs" />
     <Compile Include="PdfSnapshotStore.cs" />
     <Compile Include="MainPage.Ocr.cs" />

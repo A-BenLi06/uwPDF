@@ -728,4 +728,9 @@ https://github.com/A-BenLi06/uwPDF/issues</value>
   <data name="AnnotationSourceChanged" xml:space="preserve">
     <value>This PDF changed outside uwPDF. Earlier local annotations and drafts were retained separately.</value>
   </data>
+  <data name="PinPdfToStart" xml:space="preserve"><value>Pin PDF to Start</value></data>
+  <data name="UnpinPdfFromStart" xml:space="preserve"><value>Unpin PDF from Start</value></data>
+  <data name="PinPdfFailed" xml:space="preserve"><value>Windows could not pin this PDF to Start.</value></data>
+  <data name="UnpinPdfFailed" xml:space="preserve"><value>Windows could not unpin this PDF from Start.</value></data>
+  <data name="PinnedPdfUnavailable" xml:space="preserve"><value>The pinned PDF is unavailable. It may have been deleted or access may have changed. Locate and open the PDF again, then pin it from the reader.</value></data>
 </root>

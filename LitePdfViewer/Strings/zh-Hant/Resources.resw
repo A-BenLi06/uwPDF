@@ -728,4 +728,9 @@ https://github.com/A-BenLi06/uwPDF/issues</value>
   <data name="AnnotationSourceChanged" xml:space="preserve">
     <value>PDF 已在其他應用程式中變更；先前的本機註記和草稿已另外保留。</value>
   </data>
+  <data name="PinPdfToStart" xml:space="preserve"><value>將 PDF 釘選到 [開始]</value></data>
+  <data name="UnpinPdfFromStart" xml:space="preserve"><value>從 [開始] 取消釘選 PDF</value></data>
+  <data name="PinPdfFailed" xml:space="preserve"><value>Windows 無法將此 PDF 釘選到 [開始]。</value></data>
+  <data name="UnpinPdfFailed" xml:space="preserve"><value>Windows 無法從 [開始] 取消釘選此 PDF。</value></data>
+  <data name="PinnedPdfUnavailable" xml:space="preserve"><value>無法存取已釘選的 PDF。檔案可能已刪除，或存取權限已變更。請找到並重新開啟該 PDF，再從閱讀器釘選。</value></data>
 </root>
