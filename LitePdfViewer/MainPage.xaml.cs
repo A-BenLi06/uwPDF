@@ -136,14 +136,18 @@ namespace LitePdfViewer
         {
             InitializeComponent();
             rasterBackend.DeviceLost += ClearLostRenderSurfaces;
-            Window.Current.VisibilityChanged += (sender, args) =>
+            Loaded += (sender, args) =>
             {
-                if (!args.Visible) ReleaseRetiredRenderSurfaces();
-                QueueMemoryUpdate();
+                Window.Current.VisibilityChanged += ReaderWindowVisibilityChanged;
+                StartMemoryMonitoring(); StartDisplayMonitoring(); StartThemeMonitoring();
                 WakeRenderer();
             };
-            Loaded += (sender, args) => { StartMemoryMonitoring(); StartDisplayMonitoring(); StartThemeMonitoring(); };
-            Unloaded += (sender, args) => { StopThemeMonitoring(); StopDisplayMonitoring(); StopMemoryMonitoring(); ReleaseRetiredRenderSurfaces(); };
+            Unloaded += (sender, args) =>
+            {
+                Window.Current.VisibilityChanged -= ReaderWindowVisibilityChanged;
+                StopThemeMonitoring(); StopDisplayMonitoring(); StopMemoryMonitoring();
+                ReleaseRetiredRenderSurfaces();
+            };
             InitializePreviewWindow();
             InitializeReaderChrome();
             InitializeTextSelectionInput();
@@ -181,9 +185,16 @@ namespace LitePdfViewer
             UpdateUi();
         }
 
+        private void ReaderWindowVisibilityChanged(object sender, Windows.UI.Core.VisibilityChangedEventArgs args)
+        {
+            if (!args.Visible) ReleaseRetiredRenderSurfaces();
+            QueueMemoryUpdate();
+            WakeRenderer();
+        }
+
         public async void OpenActivatedFile(StorageFile file)
         {
-            await LoadDocumentAsync(file);
+            await OpenDocumentRequestAsync(file);
         }
 
         public async void OpenLaunchArguments(string arguments)
@@ -221,7 +232,7 @@ namespace LitePdfViewer
 
                 if (file != null)
                 {
-                    await LoadDocumentAsync(file);
+                    await OpenDocumentRequestAsync(file);
                 }
             }
             catch (Exception ex)
@@ -254,38 +265,37 @@ namespace LitePdfViewer
             };
             picker.FileTypeFilter.Add(".pdf");
             var file = await picker.PickSingleFileAsync();
-            if (file == null) return;
-            if (HasUnsavedChanges())
-            {
-                var promptResult = await PromptSaveUnsavedChangesAsync();
-                if (promptResult == SavePromptResult.Cancel)
-                {
-                    return;
-                }
-                else if (promptResult == SavePromptResult.Save)
-                {
-                    if (!await SaveCurrentAnnotationsWithFeedbackAsync()) return;
-                }
-                else
-                {
-                    try { await DiscardDraftAsync(); }
-                    catch (Exception ex)
-                    {
-                        await new Windows.UI.Popups.MessageDialog(L.Format("DraftDiscardFailed", ex.Message), L.Get("ErrorTitle")).ShowAsync();
-                        return;
-                    }
-                    // User chose "Don't Save": discard pending unsaved changes
-                    for (var i = 0; i < pageViews.Count; i++)
-                    {
-                        pageViews[i].Dirty = false;
-                    }
-                    dirtyCount = 0;
-                    UpdateDirtyState();
-                    ResumeDraftWrites();
-                }
-            }
+            if (file != null) await OpenDocumentRequestAsync(file);
+        }
 
-            await LoadDocumentAsync(file);
+        private async Task OpenDocumentRequestAsync(StorageFile file)
+        {
+            if (OpenInDocumentTab != null)
+            {
+                await OpenInDocumentTab(file);
+                return;
+            }
+            if (await ConfirmDocumentChangeAsync()) await LoadDocumentAsync(file);
+        }
+
+        private async Task<bool> ConfirmDocumentChangeAsync()
+        {
+            if (!HasUnsavedChanges()) return true;
+            var result = await PromptSaveUnsavedChangesAsync();
+            if (result == SavePromptResult.Cancel) return false;
+            if (result == SavePromptResult.Save) return await SaveCurrentAnnotationsWithFeedbackAsync();
+
+            try { await DiscardDraftAsync(); }
+            catch (Exception ex)
+            {
+                await new Windows.UI.Popups.MessageDialog(L.Format("DraftDiscardFailed", ex.Message), L.Get("ErrorTitle")).ShowAsync();
+                return false;
+            }
+            foreach (var view in pageViews) view.Dirty = false;
+            dirtyCount = 0;
+            UpdateDirtyState();
+            ResumeDraftWrites();
+            return true;
         }
 
         private async Task LoadDocumentAsync(StorageFile file)
@@ -930,7 +940,7 @@ namespace LitePdfViewer
                 {
                     return;
                 }
-                if (!Window.Current.Visible)
+                if (!documentTabActive || !Window.Current.Visible)
                 {
                     await WaitForRenderWorkAsync();
                     continue;
@@ -1847,6 +1857,7 @@ namespace LitePdfViewer
             }
 
             TryApplyInitialView();
+            RestoreDocumentTabView();
 
             RestoreLayoutAnchor();
             UpdateSearchFocus();
@@ -1936,6 +1947,7 @@ namespace LitePdfViewer
             }
 
             lastDirtyShown = dirty;
+            TabDirtyChanged?.Invoke(this, EventArgs.Empty);
 
             if (SaveButton != null)
             {

@@ -728,4 +728,7 @@ https://github.com/A-BenLi06/uwPDF/issues</value>
   <data name="AnnotationSourceChanged" xml:space="preserve">
     <value>PDF が他のアプリで変更されました。以前のローカル注釈と下書きは別に保持されています。</value>
   </data>
+  <data name="DocumentTabs" xml:space="preserve"><value>ドキュメントタブ</value></data>
+  <data name="CloseDocumentTab" xml:space="preserve"><value>ドキュメントタブを閉じる</value></data>
+  <data name="EmptyDocumentTab" xml:space="preserve"><value>新しいドキュメント</value></data>
 </root>
