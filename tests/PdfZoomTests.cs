@@ -126,17 +126,34 @@ namespace LitePdfViewer
                 foreach (var target in new[] { .8f, .64f, .512f, .25f, .8f, 1.25f, .8f })
                 {
                     var requests = DocumentScroller.Requests;
-                    var expectedCenter = (DocumentScroller.VerticalOffset + 300) / DocumentScroller.ZoomFactor;
+                    var start = DocumentScroller.ZoomFactor;
+                    var expectedCenter = (DocumentScroller.VerticalOffset + 300) / start;
+                    var crossesHeight = (PageStack.Height * start > 600) != (PageStack.Height * target > 600);
+                    var crossesWidth = (614 * start > width) != (614 * target > width);
                     SetZoom(target, true);
-                    Check(DocumentScroller.Requests == requests + 1, "Centering issued an extra ChangeView during animation.");
+                    Check(DocumentScroller.Requests == requests + 1, "Centering issued an extra ChangeView during zoom.");
                     Check(Math.Abs(DocumentScroller.ZoomFactor - target) < .0001, "Wrong zoom target.");
-                    Check(!DocumentScroller.AnimationDisabled, "Animated zoom was disabled.");
+                    Check(DocumentScroller.AnimationDisabled == (crossesHeight || crossesWidth),
+                        "Zoom animation did not respect a change of scrollbar or centering layout.");
                     Check(Math.Abs(DocumentScroller.HorizontalOffset - Math.Max(0, (614 * target - width) / 2)) < .001,
                         "Horizontal target no longer centers the page.");
                     Check(Math.Abs(DocumentScroller.VerticalOffset - Math.Max(0, expectedCenter * target - 300)) < .01,
                         "Zoom lost the reading anchor.");
                 }
             }
+            // The maximized Letter regression crosses a vertically fitting
+            // page in both directions without crossing the width threshold.
+            PageStack.Height = 794;
+            DocumentScroller.ViewportWidth = 1510;
+            DocumentScroller.ViewportHeight = 838;
+            SetZoom(1, false);
+            SetZoom(1.25f, true);
+            Check(DocumentScroller.AnimationDisabled, "Growing past the vertical viewport used intermediate frames.");
+            SetZoom(1, true);
+            Check(DocumentScroller.AnimationDisabled, "Returning to a fully fitting page used intermediate frames.");
+            SetZoom(.85f, true);
+            Check(!DocumentScroller.AnimationDisabled, "A zoom fully within the viewport lost its animation.");
+
             SetZoom(0, false);
             Check(DocumentScroller.ZoomFactor == .25f && DocumentScroller.AnimationDisabled, "Minimum zoom/slider behavior changed.");
             SetZoom(100, true);

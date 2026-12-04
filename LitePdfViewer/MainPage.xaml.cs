@@ -1603,7 +1603,19 @@ namespace LitePdfViewer
             // Precision touchpad gestures have no XAML PointerPressed event.
             // Track native ChangeView goals instead of guessing input device type.
             programmaticZoomTarget = zoom;
-            if (!DocumentScroller.ChangeView(x, y, zoom, disableAnimation)) programmaticZoomTarget = null;
+            // Native ScrollViewer changes its extent and scrollbar layout when
+            // content crosses the viewport boundary. Apply these transitions
+            // together so intermediate layout passes cannot oscillate at fit.
+            var from = DocumentScroller.ZoomFactor;
+            var changesFit = CrossesViewportExtent(PageStack.Height, DocumentScroller.ViewportHeight, from, zoom) ||
+                CrossesViewportExtent(PageFrame.Width, DocumentScroller.ViewportWidth, from, zoom);
+            if (!DocumentScroller.ChangeView(x, y, zoom, disableAnimation || changesFit))
+                programmaticZoomTarget = null;
+        }
+
+        private static bool CrossesViewportExtent(double content, double viewport, float from, float to)
+        {
+            return content > 0 && viewport > 0 && (content * from > viewport) != (content * to > viewport);
         }
 
         private void CancelPendingSliderZoom()

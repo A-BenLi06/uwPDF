@@ -84,3 +84,8 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 - Paired captures of the same frame showed that the in-process image was sharp while live desktop compositing applied a further fractional translation. Changing Canvas placement to a render transform produced the same live pixels. A native raster and filtering model reproduced the blur and showed that two source samples per screen axis reduced its effect.
 - Keep the exact-size page image at 100%. At other reading zooms, render the visible aligned patch at twice the physical sampling density where it fits the existing budget. Keep the page image and the existing detail behavior available when the denser viewport patch is outside that budget.
 - Extend the grid regression to check the doubled sample count, preserve screen placement, and exclude reuse after a fractional pan or a density change.
+
+## 2026-12-04 15:16:05 +08:00 — Apply zoom across the fit boundary as one layout change
+
+- A maximized Letter document reproduced a XAML layout cycle during the animated 125% to Fit transition. An earlier signed 1.0.17 candidate also hit the same XAML fault when zooming from 100% across the vertical viewport boundary.
+- Apply explicit zoom changes directly when the scaled page stack begins or ceases to fit in either dimension. Keep ordinary animation when both endpoints use the same scrollbar and centering layout. Cover both directions of the maximized Letter case and retain anchor and animation checks for other zooms.
