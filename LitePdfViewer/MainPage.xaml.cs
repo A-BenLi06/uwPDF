@@ -1902,6 +1902,7 @@ namespace LitePdfViewer
         // The subset of UpdateUi() that actually varies with the page index.
         private void UpdatePageIndicators()
         {
+            ScheduleReadingTile();
             var hasDocument = document != null && pageViews.Count > 0;
             PreviousButton.IsEnabled = hasDocument && pageIndex > 0;
             NextButton.IsEnabled = hasDocument && pageIndex + 1 < document.PageCount;
@@ -2728,10 +2729,7 @@ namespace LitePdfViewer
 
         private void UpdateUi()
         {
-            ScheduleReadingTile();
             var hasDocument = document != null && pageViews.Count > 0;
-            var hasPrevious = hasDocument && pageIndex > 0;
-            var hasNext = hasDocument && pageIndex + 1 < document.PageCount;
 
             if (!hasDocument)
             {
@@ -2746,8 +2744,6 @@ namespace LitePdfViewer
             {
                 InkControlsPanel.Visibility = hasDocument ? Visibility.Visible : Visibility.Collapsed;
             }
-            PreviousButton.IsEnabled = hasPrevious;
-            NextButton.IsEnabled = hasNext;
             ZoomInButton.IsEnabled = hasDocument;
             ZoomOutButton.IsEnabled = hasDocument;
             ZoomPercentButton.IsEnabled = hasDocument;
@@ -2777,9 +2773,7 @@ namespace LitePdfViewer
             SetThumbsVisible(hasDocument && thumbsRequested);
             EmptyState.Visibility = hasDocument ? Visibility.Collapsed : Visibility.Visible;
 
-            PageStatusText.Text = hasDocument
-                ? string.Format(CultureInfo.InvariantCulture, "{0} / {1}", pageIndex + 1, document.PageCount)
-                : "0 / 0";
+            UpdatePageIndicators();
         }
 
         private sealed class PageView : IPdfRenderState
