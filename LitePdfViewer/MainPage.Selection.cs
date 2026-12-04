@@ -4,6 +4,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Windows.Foundation;
+using Windows.UI.Input;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Input;
@@ -19,9 +20,17 @@ namespace LitePdfViewer
         private DateTime selectionLastTick, selectionEdgeSince;
         private int selectionScrollDirection;
         private int selectionInteraction, textHoldRequest;
+        private TextHold? pendingTextHold;
         private bool selectionMenuOnRelease;
         private ManipulationModes? textViewportManipulation;
         private PageView SelectionEndpoint { get { return selectionEndPage ?? selectedTextPage; } }
+
+        private struct TextHold
+        {
+            public Canvas Layer;
+            public Point Point;
+            public int Request;
+        }
 
         private bool TryGetSelectionRange(PageView view, out int first, out int last)
         {
@@ -50,6 +59,10 @@ namespace LitePdfViewer
 
         private void InitializeTextSelectionInput()
         {
+            DocumentScroller.AddHandler(PointerPressedEvent, new PointerEventHandler((s, e) =>
+            {
+                if (e.Pointer.PointerDeviceType == Windows.Devices.Input.PointerDeviceType.Touch) CancelTextHold();
+            }), true);
             // ScrollViewer class handlers can mark captured touch events handled
             // before ordinary event subscribers run. Keep owning the grip drag
             // through its final release/cancel even in that case.
@@ -73,6 +86,7 @@ namespace LitePdfViewer
             if(textMenu!=null) { textMenu.Hide(); textMenu=null; }
             textMenuOpen=false;
             if (!DocumentScroller.CapturePointer(e.Pointer)) return false;
+            CancelTextHold();
             selectionMenuOnRelease=selectedTextPage!=null && selectionAnchor>=0;
             selectionInteraction++;
             if(e.Pointer.PointerDeviceType==Windows.Devices.Input.PointerDeviceType.Touch)
@@ -98,24 +112,58 @@ namespace LitePdfViewer
         private async void TextHolding(PageView view,HoldingRoutedEventArgs e)
         {
             if(e.PointerDeviceType!=Windows.Devices.Input.PointerDeviceType.Touch || currentInkTool!=InkTool.None) return;
-            e.Handled=true;
-            if(e.HoldingState==Windows.UI.Input.HoldingState.Canceled) { textHoldRequest++; return; }
-            if(e.HoldingState!=Windows.UI.Input.HoldingState.Started || selectionPointer!=null) return;
-            var request=++textHoldRequest;
-            try { await SelectTouchWordAsync(view,e.GetPosition(view.SelectionLayer),request,activeRenderToken); }
-            catch(Exception ex) { System.Diagnostics.Debug.WriteLine("Text hold: "+ex.Message); }
+            e.Handled = true;
+            try
+            {
+                var layer = view.SelectionLayer;
+                if (layer == null) return;
+                var point = e.HoldingState == HoldingState.Started ? e.GetPosition(layer) : default(Point);
+                await HandleTouchHoldingAsync(view, e.HoldingState, point);
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Text hold: " + ex.Message); }
+        }
+
+        private void CancelTextHold()
+        {
+            pendingTextHold = null;
+            textHoldRequest++;
+        }
+
+        private Task HandleTouchHoldingAsync(PageView view, HoldingState state, Point point)
+        {
+            if (state == HoldingState.Started)
+            {
+                if (selectionPointer.HasValue || view.SelectionLayer == null) return Task.CompletedTask;
+                // A flyout can intercept a pan or second contact before the hold ends.
+                pendingTextHold = new TextHold { Layer = view.SelectionLayer, Point = point, Request = ++textHoldRequest };
+                return EnsurePageTextAsync(view, activeRenderToken);
+            }
+            if (!pendingTextHold.HasValue || pendingTextHold.Value.Layer != view.SelectionLayer) return Task.CompletedTask;
+            if (state == HoldingState.Canceled)
+            {
+                CancelTextHold();
+                return Task.CompletedTask;
+            }
+            if (state != HoldingState.Completed) return Task.CompletedTask;
+            var hold = pendingTextHold.Value;
+            pendingTextHold = null;
+            return hold.Request == textHoldRequest && !selectionPointer.HasValue
+                ? SelectTouchWordAsync(view, hold.Point, hold.Request, activeRenderToken)
+                : Task.CompletedTask;
         }
 
         private async Task SelectTouchWordAsync(PageView view,Point point,int request,ulong token)
         {
+            var layer = view.SelectionLayer;
             await EnsurePageTextAsync(view,token);
-            if(request!=textHoldRequest || token!=activeRenderToken || currentInkTool!=InkTool.None || view.SelectionLayer==null || selectionPointer!=null) return;
+            if(request!=textHoldRequest || token!=activeRenderToken || currentInkTool!=InkTool.None ||
+                layer==null || view.SelectionLayer!=layer || selectionPointer!=null) return;
             var hit=HitGlyph(view,point,true,12/DocumentScroller.ZoomFactor);
             if(hit<0) return;
             int first,last;
             if(!TryGetSelectionRange(view,out first,out last) || hit<first || hit>last)
             { ClearInkSelection(); SelectWord(view,hit); }
-            ShowSelectionMenu(view.SelectionLayer.TransformToVisual(DocumentScroller).TransformPoint(point));
+            ShowSelectionMenu(layer.TransformToVisual(DocumentScroller).TransformPoint(point));
         }
 
         private async Task CompleteTextDragAsync(Point viewport,int version,int interaction,ulong token)

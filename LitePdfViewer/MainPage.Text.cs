@@ -121,7 +121,7 @@ namespace LitePdfViewer
             {
                 // Touch down starts a potential hold or pan, never a new short
                 // selection. A touch grip owns its own captured drag instead.
-                textHoldRequest++; return;
+                return;
             }
             if (point.PointerDevice.PointerDeviceType == Windows.Devices.Input.PointerDeviceType.Pen)
             { ActivatePenInput(); return; }
@@ -251,7 +251,7 @@ namespace LitePdfViewer
 
         private void ClearTextSelection()
         {
-            textHoldRequest++; selectionInteraction++;
+            CancelTextHold(); selectionInteraction++;
             selectionMenuOnRelease=false;
             RestoreTextManipulation();
             if(textMenu!=null) { textMenu.Hide(); textMenu=null; }

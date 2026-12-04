@@ -10,6 +10,7 @@ using Windows.Media.Ocr;
 using Windows.Storage;
 using Windows.Storage.Streams;
 using Windows.UI;
+using Windows.UI.Input;
 using Windows.UI.Input.Inking;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
@@ -267,12 +268,24 @@ namespace LitePdfViewer
             var index=view.Glyphs.FindIndex(g=>g.Width>0 && !string.IsNullOrWhiteSpace(g.Text));
             var glyph=view.Glyphs[index];
             var point=new Point((glyph.X+glyph.Width/2)*view.LayoutWidth,(glyph.Y+glyph.Height/2)*view.LayoutHeight);
-            await SelectTouchWordAsync(view,point,++textHoldRequest,activeRenderToken); await Task.Delay(200);
+            await HandleTouchHoldingAsync(view, HoldingState.Started, point);
+            QaEditingAssert(textMenu==null && selectedTextPage==null, "Holding contact leaves selection unchanged until release");
+            await HandleTouchHoldingAsync(view, HoldingState.Canceled, default(Point));
+            QaEditingAssert(textMenu==null && !textMenuOpen && selectedTextPage==null, "An interrupted hold leaves no selection or flyout");
+            await HandleTouchHoldingAsync(view, HoldingState.Started, point);
+            CancelTextHold();
+            await HandleTouchHoldingAsync(view, HoldingState.Completed, default(Point));
+            QaEditingAssert(textMenu==null && selectedTextPage==null, "An intervening contact invalidates the previous hold");
+            await HandleTouchHoldingAsync(view, HoldingState.Started, point);
+            await HandleTouchHoldingAsync(view, HoldingState.Completed, default(Point));
+            await Task.Delay(200);
             QaEditingAssert(textMenuOpen && textMenu!=null && ((MenuFlyoutItem)textMenu.Items[0]).IsEnabled && SelectedText().Length>1,
                 "Touch hold opens a native copy menu for the selected word");
             ClearTextSelection(); await Task.Delay(200);
             SelectAllPageText(view); var before=SelectedText(); var first=selectionAnchor; var last=selectionEnd;
-            await SelectTouchWordAsync(view,point,++textHoldRequest,activeRenderToken); await Task.Delay(200);
+            await HandleTouchHoldingAsync(view, HoldingState.Started, point);
+            await HandleTouchHoldingAsync(view, HoldingState.Completed, default(Point));
+            await Task.Delay(200);
             QaEditingAssert(textMenuOpen && SelectedText()==before && selectionAnchor==first && selectionEnd==last,
                 "Holding inside an extended selection preserves the whole selection");
             await QaEditingBitmapAsync(MainChrome,output,"touch-selection-menu.png");

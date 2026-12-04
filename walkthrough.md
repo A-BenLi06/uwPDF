@@ -89,3 +89,9 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 
 - A maximized Letter document reproduced a XAML layout cycle during the animated 125% to Fit transition. An earlier signed 1.0.17 candidate also hit the same XAML fault when zooming from 100% across the vertical viewport boundary.
 - Apply explicit zoom changes directly when the scaled page stack begins or ceases to fit in either dimension. Keep ordinary animation when both endpoints use the same scrollbar and centering layout. Cover both directions of the maximized Letter case and retain anchor and animation checks for other zooms.
+
+## 2026-12-04 15:40:28 +08:00 — Commit text selection on a completed touch hold
+
+- The isolated UWP reader reproduced a selected word and a native Copy menu remaining open after `Holding.Canceled`. At the start of a hold, remember the candidate word location. Commit selection and open the menu only when Windows completes the same hold. Invalidate the pending hold when another input or a document change supersedes it.
+- Extend the reader editing harness to cover canceled and completed holds and preservation of an existing text range. The harness exercises the production hold handler and XAML flyout with a synthetic PDF.
+- Set both manifests to 1.0.18.0 and add release notes. The local Windows 11 host exposes a virtual touchscreen. Flick and reversal, pinch, text selection, and finger panning in ink mode still require physical Windows 10 22H2 verification.
