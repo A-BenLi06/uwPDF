@@ -136,13 +136,15 @@ namespace LitePdfViewer
         {
             screenAligned = false;
             origin = new Point();
-            if (PdfRasterQuality.IsReadingZoom(DocumentScroller.ZoomFactor))
+            var zoom = DocumentScroller.ZoomFactor;
+            if (PdfRasterQuality.IsReadingZoom(zoom))
             {
-                origin = PageDeviceOrigin(view);
-                var pageRegion = new PdfRasterRegion(0, 0, view.LayoutWidth, view.LayoutHeight);
-                var fullPage = new PdfRasterDetailPlan(pageRegion, view.Raster.PixelWidth, view.Raster.PixelHeight);
-                if (PdfRasterQuality.MatchesDeviceGrid(fullPage, density, origin.X, origin.Y))
+                // At 100%, the ordinary layout-rounded overview already maps
+                // display-sized pixels directly. No optically scaled crop is needed.
+                if (Math.Abs(zoom - 1) < 0.0001 && !PdfRasterQuality.NeedsReadingRaster(
+                    view.Raster.PixelWidth, view.Raster.PixelHeight, density * view.LayoutWidth, view.Aspect))
                     return default(PdfRasterDetailPlan);
+                origin = PageDeviceOrigin(view);
 
                 var bytesPerPixel = view.Source is SurfaceImageSource && !view.DetailUsesSoftware ? 4 : 8;
                 var runway = Math.Min(256, Math.Max(96, DocumentScroller.ViewportHeight * 0.25));
@@ -188,7 +190,7 @@ namespace LitePdfViewer
                 // resolution. Budget recovery and modest DPI/zoom changes refine it.
                 if (view.DetailFailed) continue;
                 var matchesDensity = screenAligned
-                    ? PdfRasterQuality.MatchesDeviceGrid(previous, density, origin.X, origin.Y)
+                    ? PdfRasterQuality.MatchesDeviceGrid(previous, density, origin.X, origin.Y, PdfRasterQuality.ReadingDetailSamples)
                     : previous.Density >= plan.Density * 0.98;
                 if (view.DetailRaster == null || view.DetailRaster.Bytes > budget ||
                     !previous.Covers(visible, density) || !matchesDensity)
@@ -243,7 +245,8 @@ namespace LitePdfViewer
                 if (screenAligned)
                 {
                     origin = PageDeviceOrigin(view);
-                    if (!PdfRasterQuality.MatchesDeviceGrid(rendered, density, origin.X, origin.Y)) return;
+                    if (!PdfRasterQuality.MatchesDeviceGrid(rendered, density, origin.X, origin.Y,
+                        PdfRasterQuality.ReadingDetailSamples)) return;
                 }
                 else if (rendered.Density <= view.RenderedWidth / layoutWidth) return;
                 var previousRaster = view.DetailRaster;

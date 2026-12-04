@@ -78,3 +78,9 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 - The first device-sized reading build improved thin strokes at 100%. Its 125% replay still looked soft because native zoom places the page and its image at fractional physical pixels. Keep the full-page raster as a continuous underlay and express the sharper crop on the actual device grid.
 - Use the realized page's position in the root visual to align both crop boundaries without moving PDF geometry, notes, or ink. Keep fractional page edges within the source bounds. Reuse the crop through whole-pixel movement and redraw it after a change in subpixel phase or raster density.
 - Check fractional origins, alignment after zoom and panning, and reading raster limits alongside the existing high-zoom tests.
+
+## 2026-12-04 15:07:41 +08:00 — Preserve reading detail through live optical zoom
+
+- Paired captures of the same frame showed that the in-process image was sharp while live desktop compositing applied a further fractional translation. Changing Canvas placement to a render transform produced the same live pixels. A native raster and filtering model reproduced the blur and showed that two source samples per screen axis reduced its effect.
+- Keep the exact-size page image at 100%. At other reading zooms, render the visible aligned patch at twice the physical sampling density where it fits the existing budget. Keep the page image and the existing detail behavior available when the denser viewport patch is outside that budget.
+- Extend the grid regression to check the doubled sample count, preserve screen placement, and exclude reuse after a fractional pan or a density change.

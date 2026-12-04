@@ -48,6 +48,7 @@ namespace LitePdfViewer
     internal static class PdfRasterQuality
     {
         public const double OverviewScale = 1.5;
+        public const double ReadingDetailSamples = 2;
         // Cover fit/default zoom and the first two enlargement steps while
         // reserving high zoom for the bounded overview and detail layers.
         private const double MaximumReadingZoom = 1.6;
@@ -122,19 +123,25 @@ namespace LitePdfViewer
             var snappedVisible = AlignToDeviceGrid(visible, pageWidth, pageHeight, density, originX, originY);
             if (snappedVisible.IsEmpty) return default(PdfRasterDetailPlan);
             var snappedPreferred = AlignToDeviceGrid(preferred, pageWidth, pageHeight, density, originX, originY);
+            // The native compositor can still sample a fractional position
+            // after XAML places the source on the grid. Sample the visible crop
+            // twice per axis to preserve fine detail through that last filter.
+            var sampleDensity = density * ReadingDetailSamples;
             PdfRasterDetailPlan plan;
             if (snappedPreferred.Covers(snappedVisible, 0.000001) &&
-                TryFullDetail(snappedPreferred, density, maxPixels, out plan)) return plan;
-            return TryFullDetail(snappedVisible, density, maxPixels, out plan) ? plan : default(PdfRasterDetailPlan);
+                TryFullDetail(snappedPreferred, sampleDensity, maxPixels, out plan)) return plan;
+            return TryFullDetail(snappedVisible, sampleDensity, maxPixels, out plan) ? plan : default(PdfRasterDetailPlan);
         }
 
-        public static bool MatchesDeviceGrid(PdfRasterDetailPlan plan, double density, double originX, double originY)
+        public static bool MatchesDeviceGrid(PdfRasterDetailPlan plan, double density, double originX,
+            double originY, double samplesPerPixel = 1)
         {
             const double tolerance = 0.05;
             var x = originX + plan.Region.X * density;
             var y = originY + plan.Region.Y * density;
-            return !plan.IsEmpty && Math.Abs(plan.PixelWidth - plan.Region.Width * density) <= tolerance &&
-                Math.Abs(plan.PixelHeight - plan.Region.Height * density) <= tolerance &&
+            return !plan.IsEmpty &&
+                Math.Abs(plan.PixelWidth / samplesPerPixel - plan.Region.Width * density) <= tolerance &&
+                Math.Abs(plan.PixelHeight / samplesPerPixel - plan.Region.Height * density) <= tolerance &&
                 Math.Abs(x - Math.Round(x)) <= tolerance && Math.Abs(y - Math.Round(y)) <= tolerance;
         }
 

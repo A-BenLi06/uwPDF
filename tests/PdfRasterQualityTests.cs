@@ -55,14 +55,14 @@ internal static class PdfRasterQualityTests
             "A full-size raster with fractional screen placement was mistaken for a pixel-aligned raster.");
 
         var detail = PdfRasterQuality.PlanReadingDetail(wholePage, wholePage, 612, 792, density,
-            1500000, originX, originY);
-        Check(detail.PixelWidth == 955 && detail.PixelHeight == 1237 && detail.Covers(wholePage, density) &&
+            5000000, originX, originY);
+        Check(detail.PixelWidth == 1910 && detail.PixelHeight == 2474 && detail.Covers(wholePage, density) &&
             detail.Region.X >= 0 && detail.Region.Right <= 612 && detail.Region.Y >= 0 && detail.Region.Bottom <= 792,
             "Screen-aligned rendering clipped visible pixels or sampled outside the PDF.");
-        Check(PdfRasterQuality.MatchesDeviceGrid(detail, density, originX, originY) &&
-            PdfRasterQuality.MatchesDeviceGrid(detail, density, originX + 10, originY + 30) &&
-            !PdfRasterQuality.MatchesDeviceGrid(detail, density, originX + 0.25, originY) &&
-            !PdfRasterQuality.MatchesDeviceGrid(detail, density * 0.8, originX, originY),
+        Check(PdfRasterQuality.MatchesDeviceGrid(detail, density, originX, originY, 2) &&
+            PdfRasterQuality.MatchesDeviceGrid(detail, density, originX + 10, originY + 30, 2) &&
+            !PdfRasterQuality.MatchesDeviceGrid(detail, density, originX + 0.25, originY, 2) &&
+            !PdfRasterQuality.MatchesDeviceGrid(detail, density * 0.8, originX, originY, 2),
             "Raster reuse ignored a fractional movement, zoom change, or harmless whole-pixel movement.");
         Check(PdfRasterQuality.PlanReadingDetail(wholePage, wholePage, 612, 792, density,
             100000, originX, originY).IsEmpty, "A budget-constrained crop was stretched as a screen-aligned raster.");
