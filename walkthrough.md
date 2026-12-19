@@ -229,3 +229,9 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 ## 2026-12-19 12:59:38 +08:00 — Temporary worktree cleanup
 
 Verified that all 34 uwPDF worktrees under C:\tmp were clean and their commits remained reachable. Used Git to remove the worktrees while retaining branches, including the separate Xbox commit. Preserved the standalone window lifecycle tests and two build scripts in the ignored artifacts/tmp-recovery-20261219 directory. Git unregistered all 34 worktrees but left part of uwpdf-122-feature with two dangling junctions. Local policy blocked direct removal of the residue. Free space increased by approximately 51.6 GiB. Left unrelated JavaScript files alone.
+
+## 2026-12-19 13:34:40 +08:00 — Historical APPX cleanup
+
+Unregistered 35 project QA deployments older than 1.0.27 for the current user with PreserveApplicationData. Checked each manifest before recycling its inactive deployment directory. Verified that the developer preview and both 1.0.27 QA registrations still have manifests.
+
+Recycled 718 historical packaging files from AppPackages, CI, the duplicate 1.0.15 audit set and superseded candidates. The files and loose deployments total 2,943,186,242 bytes before filesystem accounting. Left the Recycle Bin intact for recovery. Kept release metadata and scripts. Verified SHA-256 against the installer manifests for 120 files across 15 release and latest candidate sets, and inventoried 20 local Store upload files. Local CSV inventories are in artifacts/package-cleanup-20261219-132850.
