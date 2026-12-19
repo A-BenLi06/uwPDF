@@ -225,3 +225,7 @@ Restored the previous homepage copy, SEO text, decorative symbols, and Microsoft
 - Use the same replacement transaction for the picker, file activation, and pinned PDFs. Check the document lease and honor the annotation save prompt before changing files. Flush drafts when a window closes or the app suspends.
 - Ignore pending prompt results after a view closes, and reject queued open requests once a secondary window finishes writing its draft for close.
 - Keep the primary Live Tile tied to the last activated window and reject stale updates. Update the isolated reader launch hooks and focused tile tests for the single-reader window.
+
+## 2026-12-19 12:59:38 +08:00 — Temporary worktree cleanup
+
+Verified that all 34 uwPDF worktrees under C:\tmp were clean and their commits remained reachable. Used Git to remove the worktrees while retaining branches, including the separate Xbox commit. Preserved the standalone window lifecycle tests and two build scripts in the ignored artifacts/tmp-recovery-20261219 directory. Git unregistered all 34 worktrees but left part of uwpdf-122-feature with two dangling junctions. Local policy blocked direct removal of the residue. Free space increased by approximately 51.6 GiB. Left unrelated JavaScript files alone.
