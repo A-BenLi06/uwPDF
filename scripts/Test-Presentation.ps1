@@ -1,3 +1,4 @@
+param([switch]$Tabs)
 # Run the real reader in a separate developer package with no file associations.
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
@@ -11,15 +12,17 @@ try {
     if(Get-AppxPackage -Name $qaName){throw 'A presentation QA installation already exists.'}
     New-Item -ItemType Directory -Path $qa -Force | Out-Null
     $app=Get-Content LitePdfViewer/App.xaml.cs -Raw
-    $marker='            if (!string.IsNullOrWhiteSpace(arguments)) page.OpenLaunchArguments(arguments);'
+    $entry=if($Tabs){'RunTabsQa'}else{'RunPresentationQa'}
+    $fixture=if($Tabs){'DocumentTabsQa.cs'}else{'PresentationQa.cs'}
+    $marker='            if (!string.IsNullOrWhiteSpace(arguments)) host.ActiveReader?.OpenLaunchArguments(arguments);'
     if(!$app.Contains($marker)){throw 'Reader activation hook changed.'}
-    $app.Replace($marker,'            page.RunPresentationQa();') | Set-Content "$qa/App.xaml.cs" -Encoding utf8
+    $app.Replace($marker,"            host.ActiveReader.$entry();") | Set-Content "$qa/App.xaml.cs" -Encoding utf8
     @"
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
     <Target Name="InjectPresentationQA" BeforeTargets="CoreCompile"><ItemGroup>
         <Compile Remove="App.xaml.cs" />
         <Compile Include="$qa\App.xaml.cs" />
-        <Compile Include="$root\tests\PresentationQa.cs" />
+        <Compile Include="$root\tests\$fixture" />
     </ItemGroup></Target>
 </Project>
 "@ | Set-Content "$qa/qa.targets" -Encoding utf8
@@ -50,8 +53,10 @@ try {
         Start-Sleep -Milliseconds 400
         if(Test-Path "$state/report.txt"){$report=Get-Content "$state/report.txt" -Raw; if($report){break}}
     } while ([DateTime]::UtcNow -lt $deadline -and (Get-Process -Id $qaPid -ErrorAction SilentlyContinue))
+    Get-ChildItem $state -Filter '*.png' | Copy-Item -Destination $qa
+    Write-Output $qa
     $report | Tee-Object -FilePath "$qa/report.txt"
-    if($report -notmatch ' PASS$'){throw 'Presentation QA failed or timed out.'}
+    if($report -notmatch ' PASS$'){throw "$entry failed or timed out."}
 } finally {
     [IO.File]::WriteAllBytes($lockPath,$lock)
     Pop-Location

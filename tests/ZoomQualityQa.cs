@@ -79,13 +79,13 @@ namespace LitePdfViewer
                 FitToWindow(true); await Task.Delay(900);
                 QaZoomAssert(fitPageToViewport && Math.Abs(DocumentScroller.ZoomFactor-FitZoom(GetFitReferencePage(),false))<.005,"Programmatic fit was mistaken for native user input");
                 SetZoom(1,false); await Task.Delay(400);
-                ZoomSlider.Value=80; ZoomInButton_Click(null,null);
+                ZoomInButton_Click(null,null);
                 await Task.Delay(1000);
-                QaZoomAssert(Math.Abs(DocumentScroller.ZoomFactor-1.25f)<.005 && pendingSliderZoom==null,"Stale slider work reset a newer zoom button request");
+                QaZoomAssert(Math.Abs(DocumentScroller.ZoomFactor-1.25f)<.005,"Zoom button did not reach 125%");
                 SetZoom(1,false); await Task.Delay(400);
-                ZoomSlider.Value=80; FitToWindow(true); await Task.Delay(1000);
-                QaZoomAssert(fitPageToViewport && Math.Abs(DocumentScroller.ZoomFactor-FitZoom(GetFitReferencePage(),false))<.005,"Stale slider work reset an explicit fit");
-                report.AppendLine("PASS: native programmatic fit preserved; pending slider values cannot override zoom buttons or fit.");
+                FitToWindow(true); await Task.Delay(1000);
+                QaZoomAssert(fitPageToViewport && Math.Abs(DocumentScroller.ZoomFactor-FitZoom(GetFitReferencePage(),false))<.005,"Explicit fit did not apply");
+                report.AppendLine("PASS: native programmatic fit preserved; zoom buttons and fit controls verified.");
 
                 foreach(var target in new[]{.64f,.8f,1f,1.25f,1.6f,2f})
                 {

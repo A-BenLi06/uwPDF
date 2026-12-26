@@ -498,12 +498,6 @@
   <data name="ZoomPercentButton.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>按一下輸入精確縮放比例</value>
   </data>
-  <data name="ZoomSlider.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>縮放滑桿</value>
-  </data>
-  <data name="ZoomSlider.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>縮放滑桿</value>
-  </data>
   <data name="SavedHighlightsUnavailable" xml:space="preserve">
     <value>無法讀取已儲存的重點標記</value>
   </data>
@@ -749,6 +743,9 @@ https://github.com/A-BenLi06/uwPDF/issues</value>
   <data name="PageNumberOutOfRange" xml:space="preserve">
     <value>請輸入 1 到 {0} 之間的頁碼。</value>
   </data>
+  <data name="DocumentTabs" xml:space="preserve"><value>文件分頁</value></data>
+  <data name="CloseDocumentTab" xml:space="preserve"><value>關閉文件分頁</value></data>
+  <data name="EmptyDocumentTab" xml:space="preserve"><value>新文件</value></data>
   <data name="OpenInNewWindowCommand.Text" xml:space="preserve"><value>在新視窗中開啟</value></data>
   <data name="DocumentAlreadyOpen" xml:space="preserve"><value>此 PDF 已在另一個閱讀視窗中開啟。</value></data>
   <data name="NewWindowUnavailable" xml:space="preserve"><value>Windows 無法顯示新的閱讀視窗。</value></data>
@@ -761,4 +758,8 @@ https://github.com/A-BenLi06/uwPDF/issues</value>
   <data name="EndPresentation.Content" xml:space="preserve"><value>結束 (Esc)</value></data>
   <data name="PresentationUnavailable" xml:space="preserve"><value>Windows 無法進入全螢幕模式。</value></data>
   <data name="SlideUnavailable" xml:space="preserve"><value>無法顯示此頁。</value></data>
+  <data name="FitWidthCommand.Content" xml:space="preserve"><value>符合寬度</value></data>
+  <data name="NewDocumentTab" xml:space="preserve"><value>在新索引標籤中開啟 PDF</value></data>
+  <data name="MoveDocumentTab" xml:space="preserve"><value>移至新視窗</value></data>
+  <data name="FitButton.Content" xml:space="preserve"><value>符合頁面</value></data>
 </root>

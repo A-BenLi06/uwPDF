@@ -498,12 +498,6 @@
   <data name="ZoomPercentButton.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Click to enter a zoom percentage</value>
   </data>
-  <data name="ZoomSlider.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Zoom slider</value>
-  </data>
-  <data name="ZoomSlider.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Zoom slider</value>
-  </data>
   <data name="SavedHighlightsUnavailable" xml:space="preserve">
     <value>Could not read saved text highlights</value>
   </data>
@@ -749,6 +743,9 @@ https://github.com/A-BenLi06/uwPDF/issues</value>
   <data name="PageNumberOutOfRange" xml:space="preserve">
     <value>Enter a page from 1 to {0}.</value>
   </data>
+  <data name="DocumentTabs" xml:space="preserve"><value>Document tabs</value></data>
+  <data name="CloseDocumentTab" xml:space="preserve"><value>Close document tab</value></data>
+  <data name="EmptyDocumentTab" xml:space="preserve"><value>New document</value></data>
   <data name="OpenInNewWindowCommand.Text" xml:space="preserve"><value>Open in new window</value></data>
   <data name="DocumentAlreadyOpen" xml:space="preserve"><value>This PDF is already open in another reader window.</value></data>
   <data name="NewWindowUnavailable" xml:space="preserve"><value>Windows could not show a new reader window.</value></data>
@@ -761,4 +758,8 @@ https://github.com/A-BenLi06/uwPDF/issues</value>
   <data name="EndPresentation.Content" xml:space="preserve"><value>Exit (Esc)</value></data>
   <data name="PresentationUnavailable" xml:space="preserve"><value>Windows could not enter full screen.</value></data>
   <data name="SlideUnavailable" xml:space="preserve"><value>This page could not be displayed.</value></data>
+  <data name="FitWidthCommand.Content" xml:space="preserve"><value>Fit width</value></data>
+  <data name="NewDocumentTab" xml:space="preserve"><value>Open PDF in new tab</value></data>
+  <data name="MoveDocumentTab" xml:space="preserve"><value>Move to new window</value></data>
+  <data name="FitButton.Content" xml:space="preserve"><value>Fit page</value></data>
 </root>

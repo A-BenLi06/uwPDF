@@ -1,6 +1,9 @@
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Compile Include="L.cs" />
+    <Compile Include="DocumentTabsHost.cs" />
+    <Compile Include="DocumentTabsHost.Chrome.cs" />
+    <Compile Include="MainPage.DocumentTab.cs" />
     <Compile Include="DocumentWindowRegistry.cs" />
     <Compile Include="MainPage.DocumentWindow.cs" />
     <Compile Include="MainPage.Tiles.cs" />

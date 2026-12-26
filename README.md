@@ -90,6 +90,14 @@ GitHub downloads use the sideload identity `Ben.LitePdfViewerPreview`. The sourc
 | :---: | :---: |
 | [![PDF highlights and freehand ink with lasso resize and rotation handles](docs/screenshots/pdf-annotating.png)](docs/screenshots/pdf-annotating.png) | [![Save history dialog with saved versions, page preview, and restore command](docs/screenshots/snapshot-and-recall.png)](docs/screenshots/snapshot-and-recall.png) |
 
+### Tabs and reading controls
+
+The toolbar shares the window title row while one PDF is open. Open another PDF to show the tab strip. The **+** button and **Ctrl+T** open the file picker. Each tab keeps its own zoom, position and left sidebar.
+
+- Use **Ctrl+Tab** or **Ctrl+Shift+Tab** to cycle. Close with **Ctrl+W** or a middle click. **Ctrl+Shift+T** reopens the last closed PDF in that window.
+- Drag a tab outside the window to read side by side, or right-click it and choose **Move to new window**. Drag a tab or a single document’s filename into another uwPDF window to merge. Resolve any pending edits when prompted before moving.
+- Move the pointer near the bottom center or tap the lower edge to reveal navigation and zoom. Select the percentage for a custom zoom, width fit or whole-page fit. Narrow windows put Share and Save in the More menu.
+
 ### Full-screen presentation
 
 Choose **More → Present** or press **F5** to show the current PDF page full screen. Press **Esc** to return to the original reading position and zoom.
@@ -109,7 +117,7 @@ Choose **More → Present** or press **F5** to show the current PDF page full sc
   <img src="docs/screenshots/uwp-share-api.png" alt="uwPDF sharing a PDF through the native Windows share interface" width="640" />
 </p>
 
-The current app does not provide tabs, detachable document windows, facing-page layouts, a bookmark tree, text editing, underline/strikethrough tools, sticky notes, page reordering/extraction, split/merge tools, or image export.
+The current app does not provide facing-page layouts, a bookmark tree, text editing, underline/strikethrough tools, sticky notes, page reordering/extraction, split/merge tools, or image export.
 
 The More menu includes an offline privacy policy and a support link. See [Privacy policy](PRIVACY.md) for local document, draft, annotation and save-history storage, sharing, printing and data cleanup.
 

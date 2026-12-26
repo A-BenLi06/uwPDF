@@ -1,0 +1,126 @@
+using System;
+using System.Threading.Tasks;
+using Windows.Graphics.Imaging;
+using Windows.Storage;
+using Windows.UI.Xaml;
+using Windows.UI.Xaml.Media.Imaging;
+
+namespace LitePdfViewer
+{
+    public sealed partial class MainPage
+    {
+        internal async void RunTabsQa()
+        {
+            var folder = ApplicationData.Current.LocalFolder;
+            string report;
+            try
+            {
+                await Task.Delay(500);
+                await TabHost.CheckTabsAsync(folder);
+                report = "Single and multi-tab chrome, switch, close, reopen, tear-off and merge PASS";
+            }
+            catch (Exception ex) { report = "FAIL " + ex; }
+            await FileIO.WriteTextAsync(await folder.CreateFileAsync("report.txt", CreationCollisionOption.ReplaceExisting), report);
+            Application.Current.Exit();
+        }
+
+        internal void CheckGeometry(bool multiple)
+        {
+            if ((FileNameText.Visibility == Visibility.Visible) == multiple ||
+                ThumbnailPane.TransformToVisual(this).TransformPoint(new Windows.Foundation.Point()).X > 1 ||
+                ThumbnailExtent.TransformToVisual(ThumbnailScroller).TransformPoint(new Windows.Foundation.Point()).Y > 5 ||
+                TitlePageCount.Text != PageStatusText.Text || HudBar.IsHitTestVisible)
+                throw new Exception("Reader layout: " + TitlePageCount.Text + ", " + PageStatusText.Text);
+        }
+    }
+
+    internal sealed partial class DocumentTabsHost
+    {
+        private async Task CaptureAsync(StorageFolder folder, string name)
+        {
+            var bitmap = new RenderTargetBitmap();
+            await bitmap.RenderAsync(this);
+            var pixels = await bitmap.GetPixelsAsync();
+            var file = await folder.CreateFileAsync(name, CreationCollisionOption.ReplaceExisting);
+            using (var stream = await file.OpenAsync(FileAccessMode.ReadWrite))
+            {
+                var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);
+                encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied, (uint)bitmap.PixelWidth,
+                    (uint)bitmap.PixelHeight, 96, 96, System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.ToArray(pixels));
+                await encoder.FlushAsync();
+            }
+        }
+
+        internal async Task CheckTabsAsync(StorageFolder folder)
+        {
+            var first = await folder.GetFileAsync("navigation.pdf");
+            var second = await folder.GetFileAsync("source.pdf");
+            var third = await first.CopyAsync(folder, "Third document.pdf", NameCollisionOption.ReplaceExisting);
+            await OpenAsync(first);
+            await Task.Delay(900);
+            if (caption.Visibility != Visibility.Collapsed) throw new Exception("Single caption");
+            ActiveReader.CheckGeometry(false);
+            await CaptureAsync(folder, "single.png");
+            var view = Windows.UI.ViewManagement.ApplicationView.GetForCurrentView();
+            var original = Window.Current.Bounds;
+            if (view.TryResizeView(new Windows.Foundation.Size(500, 520)))
+            {
+                await Task.Delay(600);
+                ActiveReader.CheckGeometry(false);
+                await CaptureAsync(folder, "narrow.png");
+                view.TryResizeView(new Windows.Foundation.Size(original.Width, original.Height));
+                await Task.Delay(600);
+            }
+            var position = new MainPage.ReadingPosition { Page = 0, Zoom = 1.35f, X = 50, Y = 390, Thumbnails = true };
+            if (!await ActiveReader.RestorePositionAsync(position)) throw new Exception("Initial view not applied");
+            await Task.Delay(500);
+            await OpenAsync(second);
+            await Task.Delay(300);
+            if (ActiveReader.CapturePosition().Thumbnails) throw new Exception("Single-page sidebar preference");
+            await OpenAsync(third);
+            await OpenAsync(first);
+            await Task.Delay(750);
+            ActiveReader.CheckGeometry(true);
+            if (tabs.Count != 3 || caption.Visibility != Visibility.Visible || caption.ActualHeight > 40)
+                throw new Exception("Tab strip size");
+            var actual = ActiveReader.CapturePosition();
+            if (!actual.Thumbnails || Math.Abs(actual.Y - position.Y) > 1 || actual.Zoom != position.Zoom)
+                throw new Exception("Switch " + actual.Y + " " + actual.Zoom);
+            await CaptureAsync(folder, "tabs.png");
+            await CloseAsync(tabs[1]);
+            if (tabs.Count != 2 || activeTab.File != first || closed.Count != 1) throw new Exception("Close");
+            await ReopenAsync();
+            if (tabs.Count != 3 || activeTab.File != second || ActiveReader.CapturePosition().Thumbnails || closed.Count != 0) throw new Exception("Reopen");
+            SelectTab(tabs[0]);
+            await Task.Delay(500);
+            actual = ActiveReader.CapturePosition();
+            if (actual.Zoom != 1.35f || Math.Abs(actual.Y - 390) > 1) throw new Exception("Pre-move position " + actual.Zoom + " " + actual.Y);
+            await MoveAsync(activeTab, null);
+            if (tabs.Count != 2) throw new Exception("Detach");
+            await ((App)Application.Current).MergeQaAsync(this);
+            await Task.Delay(800);
+            actual = ActiveReader.CapturePosition();
+            if (tabs.Count != 3 || !activeTab.File.IsEqual(first) || !actual.Thumbnails ||
+                Math.Abs(actual.Y - position.Y) > 1 || actual.Zoom != position.Zoom)
+                throw new Exception("Merge " + tabs.Count + " " + actual.Y + " " + actual.Zoom);
+        }
+
+        internal async Task MergeBackAsync(DocumentTabsHost destination)
+        {
+            var state = ActiveReader.CapturePosition();
+            if (state.Zoom != 1.35f || Math.Abs(state.Y - 390) > 1) throw new Exception("Detached view lost position " + state.Zoom + " " + state.Y);
+            await MoveAsync(activeTab, destination);
+        }
+    }
+
+    sealed partial class App
+    {
+        internal async Task MergeQaAsync(DocumentTabsHost destination)
+        {
+            ReaderWindow other;
+            lock (readerWindows) other = readerWindows.Find(r => !ReferenceEquals(r.Host, destination));
+            if (other == null) throw new Exception("Missing secondary window");
+            await RunOnReaderAsync(other, host => host.MergeBackAsync(destination));
+        }
+    }
+}

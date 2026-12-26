@@ -18,7 +18,7 @@ namespace LitePdfViewer
 
         private sealed class ReaderWindow
         {
-            internal MainPage Page;
+            internal DocumentTabsHost Host;
             internal CoreDispatcher Dispatcher;
             internal int ViewId;
             internal bool Shown;
@@ -39,14 +39,14 @@ namespace LitePdfViewer
             ApplicationView.PreferredLaunchViewSize = new Windows.Foundation.Size(800, 600);
             Suspending += OnSuspending;
             Resuming += async (sender, args) =>
-                await ForEachReaderAsync(page => { page.RecoverRenderSurfaces(); return Task.CompletedTask; });
+                await ForEachReaderAsync(host => { host.RecoverRenderSurfaces(); return Task.CompletedTask; });
         }
 
         protected override void OnLaunched(LaunchActivatedEventArgs e)
         {
             if (PinnedPdfTileId.IsActivation(e.Arguments, e.TileId))
             {
-                EnsureWindow(null).OpenPinnedDocument(e.TileId);
+                EnsureWindow(null).ActiveReader?.OpenPinnedDocument(e.TileId);
                 return;
             }
             EnsureWindow(e.Arguments);
@@ -54,65 +54,53 @@ namespace LitePdfViewer
 
         protected override async void OnFileActivated(FileActivatedEventArgs e)
         {
-            var page = EnsureWindow(null);
-            var useCurrentWindow = true;
+            var host = EnsureWindow(null);
             foreach (var item in e.Files)
-            {
-                var file = item as StorageFile;
-                if (file == null) continue;
-                if (useCurrentWindow)
-                {
-                    useCurrentWindow = false;
-                    await page.OpenDocumentRequestAsync(file);
-                }
-                else if (WindowDocuments.IsOpen(MainPage.DocumentWindowKey(file)))
-                {
-                    await page.ReportWindowProblemAsync(L.Get("DocumentAlreadyOpen"));
-                }
-                else if (!await OpenInNewWindowAsync(file))
-                {
-                    await page.ReportWindowProblemAsync(L.Get("NewWindowUnavailable"));
-                }
-            }
+                if (item is StorageFile) await host.OpenAsync((StorageFile)item);
         }
 
         protected override void OnActivated(IActivatedEventArgs args)
         {
-            var page = EnsureWindow(null);
+            var host = EnsureWindow(null);
             var protocol = args as ProtocolActivatedEventArgs;
-            if (protocol != null) page.OpenLaunchArguments(protocol.Uri.AbsoluteUri);
+            if (protocol != null) host.ActiveReader?.OpenLaunchArguments(protocol.Uri.AbsoluteUri);
         }
 
-        private MainPage EnsureWindow(string arguments)
+        private DocumentTabsHost EnsureWindow(string arguments)
         {
-            var page = Window.Current.Content as MainPage;
-            if (page == null) page = CreateReaderWindow(false).Page;
+            var host = Window.Current.Content as DocumentTabsHost;
+            if (host == null) host = CreateReaderWindow(false).Host;
             Window.Current.Activate();
-            if (!string.IsNullOrWhiteSpace(arguments)) page.OpenLaunchArguments(arguments);
-            return page;
+            if (!string.IsNullOrWhiteSpace(arguments)) host.ActiveReader?.OpenLaunchArguments(arguments);
+            return host;
         }
 
         private ReaderWindow CreateReaderWindow(bool secondary)
         {
             var window = Window.Current;
             var view = ApplicationView.GetForCurrentView();
-            var reader = new ReaderWindow { Page = new MainPage(), Dispatcher = window.Dispatcher,
+            var reader = new ReaderWindow { Host = new DocumentTabsHost(WindowDocuments), Dispatcher = window.Dispatcher,
                 ViewId = view.Id, Shown = !secondary };
             lock (readerWindows) readerWindows.Add(reader);
-            window.Content = reader.Page;
+            window.Content = reader.Host;
             window.Activated += (s, e) =>
             {
                 reader.Active = e.WindowActivationState != CoreWindowActivationState.Deactivated;
-                if (reader.Active && reader.Shown) ActivateReadingTile(reader.Page);
+                if (reader.Active && reader.Shown) ActivateReadingTile(reader.Host);
+            };
+            reader.Host.ActiveReaderChanged += (s, e) =>
+            {
+                var page = reader.Host.ActiveReader;
+                if (ReadingTiles.SelectReader(reader.Host, page)) page?.ScheduleReadingTile();
             };
             EventHandler<object> lostSurface = async (s, e) =>
-                await RunOnReaderAsync(reader, page => { page.RecoverRenderSurfaces(); return Task.CompletedTask; });
+                await RunOnReaderAsync(reader, host => { host.RecoverRenderSurfaces(); return Task.CompletedTask; });
             CompositionTarget.SurfaceContentsLost += lostSurface;
             window.Closed += (s, e) =>
             {
                 CompositionTarget.SurfaceContentsLost -= lostSurface;
-                ReadingTiles.CloseWindow(reader.Page);
-                reader.Page.ReleaseWindowDocumentLeases();
+                ReadingTiles.CloseWindow(reader.Host);
+                reader.Host.ReleaseWindowLeases();
                 lock (readerWindows) readerWindows.Remove(reader);
             };
             view.Consolidated += async (s, e) =>
@@ -123,8 +111,7 @@ namespace LitePdfViewer
                 {
                     // The shell has removed this view. Complete pending durable edits
                     // before releasing its file ownership and shutting down its dispatcher.
-                    ReadingTiles.CloseWindow(reader.Page);
-                    if (await reader.Page.CloseReaderWindowAsync(!secondary) && secondary) window.Close();
+                    if (await reader.Host.CloseWindowAsync(!secondary) && secondary) window.Close();
                 }
                 catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Close reader window: " + ex.Message); }
                 finally { reader.Closing = false; }
@@ -132,57 +119,65 @@ namespace LitePdfViewer
             return reader;
         }
 
-        internal async Task<bool> OpenInNewWindowAsync(StorageFile file)
+        internal async Task DeliverAsync(DocumentTabsHost host, DocumentTabsHost.Transfer transfer)
         {
+            ReaderWindow target;
+            lock (readerWindows) target = readerWindows.Find(r => ReferenceEquals(r.Host, host));
+            if (target != null && !target.Closing)
+                await RunOnReaderAsync(target, h => h.ReceiveAsync(transfer));
+        }
+
+        internal async Task<bool> OpenInNewWindowAsync(StorageFile file, DocumentTabsHost.Transfer transfer = null)
+        {
+            var view = CoreApplication.CreateNewView();
             ReaderWindow reader = null;
+            await view.Dispatcher.RunAsync(CoreDispatcherPriority.Normal, () =>
+            {
+                reader = CreateReaderWindow(true);
+                Window.Current.Activate();
+            });
+            if (reader == null) return false;
             try
             {
-                var view = CoreApplication.CreateNewView();
-                await view.Dispatcher.RunAsync(CoreDispatcherPriority.Normal, () =>
-                {
-                    reader = CreateReaderWindow(true);
-                    Window.Current.Activate();
-                });
-                if (reader == null) return false;
                 if (await ApplicationViewSwitcher.TryShowAsStandaloneAsync(reader.ViewId))
                 {
-                    await RunOnReaderAsync(reader, page =>
+                    await RunOnReaderAsync(reader, host =>
                     {
                         reader.Shown = true;
-                        if (reader.Active) ActivateReadingTile(page);
-                        return page.OpenDocumentRequestAsync(file);
+                        if (reader.Active) ActivateReadingTile(host);
+                        return transfer == null ? host.OpenAsync(file) : host.ReceiveAsync(transfer);
                     });
-                    return true;
+                    if (transfer == null || transfer.Accepted) return true;
                 }
             }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Show reader window: " + ex.Message); }
-            if (reader != null)
-                await reader.Dispatcher.TryRunAsync(CoreDispatcherPriority.Normal, () => Window.Current.Close());
+            await reader.Dispatcher.RunAsync(CoreDispatcherPriority.Normal, () => Window.Current.Close());
             return false;
         }
 
-        private void ActivateReadingTile(MainPage page)
+        private void ActivateReadingTile(DocumentTabsHost host)
         {
-            if (ReadingTiles.ActivateWindow(page)) page.ScheduleReadingTile();
+            var page = host.ActiveReader;
+            if (ReadingTiles.ActivateWindow(host, page)) page?.ScheduleReadingTile();
         }
 
-        private static async Task RunOnReaderAsync(ReaderWindow reader, Func<MainPage, Task> action)
+        private static async Task RunOnReaderAsync(ReaderWindow reader, Func<DocumentTabsHost, Task> action)
         {
             if (reader.Dispatcher.HasThreadAccess)
             {
-                await action(reader.Page);
+                await action(reader.Host);
                 return;
             }
             var done = new TaskCompletionSource<bool>();
             var queued = await reader.Dispatcher.TryRunAsync(CoreDispatcherPriority.Normal, async () =>
             {
-                try { await action(reader.Page); done.TrySetResult(true); }
+                try { await action(reader.Host); done.TrySetResult(true); }
                 catch (Exception ex) { done.TrySetException(ex); }
             });
             if (queued) await done.Task;
         }
 
-        private Task ForEachReaderAsync(Func<MainPage, Task> action)
+        private Task ForEachReaderAsync(Func<DocumentTabsHost, Task> action)
         {
             ReaderWindow[] readers;
             lock (readerWindows) readers = readerWindows.ToArray();
@@ -196,11 +191,7 @@ namespace LitePdfViewer
             var deferral = e.SuspendingOperation.GetDeferral();
             try
             {
-                await ForEachReaderAsync(page =>
-                {
-                    page.ReleaseRetiredRenderSurfaces();
-                    return page.FlushDraftAsync();
-                });
+                await ForEachReaderAsync(host => host.FlushDraftsAsync());
             }
             finally { deferral.Complete(); }
         }

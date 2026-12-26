@@ -26,6 +26,40 @@
             <Setter Property="Foreground" Value="{ThemeResource ReaderTextBrush}" />
             <Setter Property="UseSystemFocusVisuals" Value="True" />
             <Setter Property="AllowFocusOnInteraction" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="Transparent">
+                            <Border x:Name="Highlight" Margin="2" CornerRadius="6" Background="{ThemeResource ReaderPressedBrush}" Opacity="0" />
+                            <ContentPresenter x:Name="Icon" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal">
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Highlight" Storyboard.TargetProperty="Opacity" To="0" Duration="0" />
+                                        </Storyboard>
+                                    </VisualState>
+                                    <VisualState x:Name="PointerOver">
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Highlight" Storyboard.TargetProperty="Opacity" To="0.6" Duration="0" />
+                                        </Storyboard>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Highlight" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        </Storyboard>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled">
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Icon" Storyboard.TargetProperty="Opacity" To="0.35" Duration="0" />
+                                        </Storyboard>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style x:Key="ReaderToggleStyle" TargetType="primitives:ToggleButton">
             <Setter Property="Width" Value="36" />
@@ -39,6 +73,60 @@
             <Setter Property="Foreground" Value="{ThemeResource ReaderTextBrush}" />
             <Setter Property="UseSystemFocusVisuals" Value="True" />
             <Setter Property="AllowFocusOnInteraction" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="primitives:ToggleButton">
+                        <Grid Background="Transparent">
+                            <Border x:Name="Highlight" Margin="2" CornerRadius="6" Background="{ThemeResource ReaderPressedBrush}" Opacity="0" />
+                            <ContentPresenter x:Name="Icon" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal">
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Highlight" Storyboard.TargetProperty="Opacity" To="0" Duration="0" />
+                                        </Storyboard>
+                                    </VisualState>
+                                    <VisualState x:Name="PointerOver">
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Highlight" Storyboard.TargetProperty="Opacity" To="0.6" Duration="0" />
+                                        </Storyboard>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Highlight" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        </Storyboard>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled">
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Icon" Storyboard.TargetProperty="Opacity" To="0.35" Duration="0" />
+                                        </Storyboard>
+                                    </VisualState>
+                                    <VisualState x:Name="Checked">
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Highlight" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        </Storyboard>
+                                    </VisualState>
+                                    <VisualState x:Name="CheckedPointerOver">
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Highlight" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        </Storyboard>
+                                    </VisualState>
+                                    <VisualState x:Name="CheckedPressed">
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Highlight" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        </Storyboard>
+                                    </VisualState>
+                                    <VisualState x:Name="CheckedDisabled">
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Icon" Storyboard.TargetProperty="Opacity" To="0.35" Duration="0" />
+                                        </Storyboard>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
 
@@ -254,6 +342,7 @@
 
         <!-- Thumbnail card button -->
         <Style x:Key="ThumbCardStyle" TargetType="Button">
+            <Setter Property="VerticalContentAlignment" Value="Top" />
             <Setter Property="Padding" Value="6" />
             <Setter Property="Margin" Value="0,0,0,10" />
             <Setter Property="Background" Value="{ThemeResource ReaderSurfaceBrush}" />
@@ -314,7 +403,8 @@
         </Grid.RowDefinitions>
 
         <!-- A fixed command row; annotation tools belong to the document overlay. -->
-        <ContentControl x:Name="MainCommandBar" Height="44" IsTabStop="False"
+        <Border Background="{ThemeResource ReaderSurfaceBrush}" />
+        <ContentControl x:Name="MainCommandBar" Height="40" IsTabStop="False"
             HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
             <Grid x:Name="ReaderToolbar" Background="{ThemeResource ReaderSurfaceBrush}" SizeChanged="ReaderToolbar_SizeChanged">
                 <Grid.ColumnDefinitions>
@@ -329,25 +419,34 @@
                     </Button>
                     <Button x:Uid="SaveButton" x:Name="SaveButton" Style="{StaticResource ReaderButtonStyle}"
                           Click="SaveButton_Click">
-                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE74E;" />
+                        <Path Width="16" Height="16" Stroke="{ThemeResource ReaderTextBrush}" StrokeThickness="1.2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 8,1 L 8,10 M 4,6 L 8,10 L 12,6 M 1,10 L 1,13 Q 1,15 3,15 L 13,15 Q 15,15 15,13 L 15,10" />
                     </Button>
                     <Rectangle x:Name="ReaderToolbarDivider" Width="1" Height="18" Fill="{ThemeResource ReaderBorderBrush}" Margin="5,0" />
                     <primitives:ToggleButton x:Uid="ThumbsToggle" x:Name="ThumbsToggle" Style="{StaticResource ReaderToggleStyle}" IsChecked="False"
                           Click="ThumbsToggle_Click">
-                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE90D;" />
+                        <Path Width="18" Height="16" Stroke="{ThemeResource ReaderTextBrush}" StrokeThickness="1.2"
+                            StrokeLineJoin="Round" Data="M 3,1 L 15,1 Q 17,1 17,3 L 17,13 Q 17,15 15,15 L 3,15 Q 1,15 1,13 L 1,3 Q 1,1 3,1 Z M 6,1 L 6,15" />
                     </primitives:ToggleButton>
                 </StackPanel>
-                <StackPanel x:Name="FileTitleRegion" Grid.Column="1" Margin="10,0" VerticalAlignment="Center">
-                    <TextBlock x:Name="FileNameText" HorizontalAlignment="Stretch" TextAlignment="Left"
+                <Border x:Name="WindowDragRegion" Grid.Column="1" Background="Transparent" />
+                <Grid Grid.Column="1" Margin="6,0,24,0" VerticalAlignment="Center" SizeChanged="TitleText_SizeChanged">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <StackPanel x:Name="FileTitleRegion" HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <TextBlock x:Name="FileNameText" HorizontalAlignment="Stretch" TextAlignment="Left"
                         FontSize="13" Foreground="{ThemeResource ReaderTextBrush}" Text="uwPDF" TextTrimming="CharacterEllipsis" />
-                    <TextBlock x:Name="DraftStatusText" FontSize="10" Foreground="{ThemeResource ReaderSecondaryTextBrush}"
+                        <TextBlock x:Name="DraftStatusText" FontSize="10" Foreground="{ThemeResource ReaderSecondaryTextBrush}"
                         TextTrimming="CharacterEllipsis" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
-                </StackPanel>
+                    </StackPanel>
+                    <TextBlock x:Name="TitlePageCount" Grid.Column="1" HorizontalAlignment="Left" Text="{Binding Text, ElementName=PageStatusText}" FontSize="12"
+                        Margin="6,0,0,0" Foreground="{ThemeResource ReaderSecondaryTextBrush}" VerticalAlignment="Center" IsHitTestVisible="False" />
+                </Grid>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">
                     <Button x:Uid="ReaderMoreButton" x:Name="ReaderMoreButton" Style="{StaticResource ReaderButtonStyle}">
                         <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE712;" />
                         <Button.Flyout>
                             <MenuFlyout Opening="ReaderMoreFlyout_Opening">
+                                <MenuFlyoutItem x:Name="CompactSave" Click="SaveButton_Click" Visibility="Collapsed" />
+                                <MenuFlyoutItem x:Name="CompactShare" Click="ShareButton_Click" Visibility="Collapsed" />
                                 <MenuFlyoutItem x:Uid="OpenInNewWindowCommand" Click="NewWindow_Click" />
                                 <MenuFlyoutItem x:Uid="ShowInExplorerCommand" x:Name="ShowInExplorerCommand" Click="ShowInExplorerCommand_Click" />
                                 <MenuFlyoutItem x:Name="PresentCommand" x:Uid="PresentCommand" Click="StartPresentation" />
@@ -380,19 +479,19 @@
         <!-- ===================== Content ===================== -->
         <Grid x:Name="DocumentSurface" Grid.Row="1" SizeChanged="DocumentSurface_SizeChanged">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
                 <ColumnDefinition x:Name="ThumbColumn" Width="Auto" />
+                <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
             <Border
                 x:Name="ThumbnailPane"
-                Grid.Column="1"
+                Grid.Column="0"
                 Width="0"
-                HorizontalAlignment="Right"
+                HorizontalAlignment="Left"
                 Visibility="Collapsed"
                 Background="{ThemeResource ReaderSurfaceBrush}"
                 BorderBrush="{ThemeResource ReaderBorderBrush}"
-                BorderThickness="1,0,0,0">
+                BorderThickness="0,0,1,0">
                 <Grid Width="110">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="40" />
@@ -406,13 +505,13 @@
                         Foreground="{ThemeResource ReaderSecondaryTextBrush}"
                          />
                     <Button x:Uid="CloseThumbnailsLabel1" HorizontalAlignment="Right" Margin="0,0,4,0" Style="{StaticResource CompactButtonStyle}" Click="CloseThumbnails_Click"><FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE711;" FontSize="12" /></Button>
-                    <ScrollViewer x:Name="ThumbnailScroller"
+                    <ScrollViewer x:Name="ThumbnailScroller" VerticalContentAlignment="Top"
                         Grid.Row="1"
                         HorizontalScrollBarVisibility="Disabled"
                         VerticalScrollBarVisibility="Auto"
                         ViewChanging="ThumbnailScroller_ViewChanging"
                         ViewChanged="ThumbnailScroller_ViewChanged" SizeChanged="ThumbnailScroller_SizeChanged">
-                        <Grid x:Name="ThumbnailExtent" Width="94" Margin="6,10,6,20">
+                        <Grid x:Name="ThumbnailExtent" Width="94" VerticalAlignment="Top" Margin="6,2,6,16">
                             <Canvas x:Name="ThumbnailBackdrops" IsHitTestVisible="False" />
                             <Canvas x:Name="ThumbnailPanel" />
                         </Grid>
@@ -422,8 +521,8 @@
 
             <ScrollViewer
                 x:Name="DocumentScroller"
-                Grid.Column="0"
-                Margin="13,7,13,7"
+                Grid.Column="1"
+                Margin="16,10,16,10"
                 AutomationProperties.Name="Document scroller"
                 HorizontalScrollBarVisibility="Hidden"
                 VerticalScrollBarVisibility="Auto"
@@ -443,14 +542,14 @@
             </ScrollViewer>
 
             <!-- Search presentation only: no hit testing and no PDF/ink changes. -->
-            <Canvas x:Name="SearchFocusLayer" Grid.Column="0" Margin="13,7,13,7"
+            <Canvas x:Name="SearchFocusLayer" Grid.Column="1" Margin="16,10,16,10"
                 Visibility="Collapsed" IsHitTestVisible="False">
                 <Path x:Name="SearchDimPath" Fill="#58000000" />
                 <Path x:Name="SearchMatchPath" Fill="#66FFD84D" Stroke="#E5AD16" StrokeThickness="1" />
             </Canvas>
 
             <!-- Annotation tools float above the page without changing its viewport. -->
-            <Border x:Name="AnnotationToolbar" Grid.Column="0" Height="46" Margin="12,12,12,0"
+            <Border x:Name="AnnotationToolbar" Grid.Column="1" Height="46" Margin="12,12,12,0"
                 Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top">
                 <Grid>
                     <Rectangle RadiusX="6" RadiusY="6" Fill="{ThemeResource ReaderSurfaceBrush}" Stroke="{ThemeResource ReaderBorderBrush}" StrokeThickness="1" />
@@ -604,12 +703,8 @@
         </Grid>
 
         <!-- ===================== Floating HUD toolbar (Quick Look style) ===================== -->
-        <!-- Reserve the toolbar's reveal area so hovering after idle never inks the page. -->
-        <Border x:Name="HudRevealZone" Grid.RowSpan="2" Width="320" Height="56"
-            HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,8"
-            Background="Transparent" Visibility="Collapsed" />
         <Border
-            x:Name="HudBar"
+            x:Name="HudBar" Opacity="0" IsHitTestVisible="False"
             Grid.RowSpan="2"
             HorizontalAlignment="Center"
             VerticalAlignment="Bottom"
@@ -684,6 +779,7 @@
                             TextAlignment="Center" />
                         <Button.Flyout>
                             <Flyout x:Name="ZoomInputFlyout" Placement="Top">
+                                <StackPanel>
                                 <StackPanel Orientation="Horizontal" Padding="4">
                                     <TextBox
                                         x:Name="ZoomInputBox"
@@ -706,6 +802,9 @@
                                         MinWidth="46"
                                         Click="ZoomInputOkButton_Click" />
                                 </StackPanel>
+                                <Button x:Uid="FitWidthCommand" HorizontalAlignment="Stretch" Margin="0,6,0,0" Click="FitWidth_Click" />
+                                <Button x:Uid="FitButton" x:Name="FitButton" HorizontalAlignment="Stretch" Margin="0,4,0,0" Click="FitButton_Click" />
+                                </StackPanel>
                             </Flyout>
                         </Button.Flyout>
                     </Button>
@@ -717,26 +816,6 @@
                         <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE710;" FontSize="16" />
                     </Button>
 
-                    <!-- Zoom Slider (Native UWP Slider) -->
-                    <Slider x:Uid="ZoomSlider"
-                        x:Name="ZoomSlider"
-                        Width="84"
-                        Margin="4,0"
-                        Minimum="25"
-                        Maximum="400"
-                        Value="100"
-                        StepFrequency="1"
-                        IsThumbToolTipEnabled="False"
-
-                        VerticalAlignment="Center"
-                        ValueChanged="ZoomSlider_ValueChanged" />
-
-                    <Button x:Uid="FitButton"
-                        x:Name="FitButton"
-                        Style="{StaticResource HudButtonStyle}"
-                        Click="FitButton_Click">
-                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE9A6;" FontSize="16" />
-                    </Button>
                 </StackPanel>
             </Grid>
         </Border>

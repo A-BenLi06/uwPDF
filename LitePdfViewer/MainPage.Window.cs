@@ -38,11 +38,12 @@ namespace LitePdfViewer
 
         private void InitializeReaderChrome()
         {
-            hudIdleTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+            hudIdleTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
             hudIdleTimer.Tick += (s, e) =>
             {
                 hudIdleTimer.Stop();
                 if (hudPointerOver || hudFlyoutOpen || HasHudFocus()) return;
+                HudBar.IsHitTestVisible = false;
                 hudFade = new Storyboard();
                 var fade = new DoubleAnimation { To = 0, Duration = new Duration(TimeSpan.FromMilliseconds(200)) };
                 Storyboard.SetTarget(fade, HudBar);
@@ -50,17 +51,23 @@ namespace LitePdfViewer
                 hudFade.Children.Add(fade);
                 hudFade.Begin();
             };
-            MainChrome.AddHandler(PointerMovedEvent, new PointerEventHandler((s, e) => RevealHud()), true);
+            MainChrome.AddHandler(PointerMovedEvent, new PointerEventHandler((s, e) =>
+            {
+                var point = e.GetCurrentPoint(MainChrome);
+                if (!point.IsInContact && point.Position.Y >= MainChrome.ActualHeight - 60 &&
+                    Math.Abs(point.Position.X - MainChrome.ActualWidth / 2) <= HudBar.ActualWidth / 2 + 12)
+                    RevealHud();
+            }), true);
+            MainChrome.AddHandler(TappedEvent, new TappedEventHandler((s, e) =>
+            {
+                if (e.PointerDeviceType == Windows.Devices.Input.PointerDeviceType.Touch &&
+                    e.GetPosition(MainChrome).Y >= MainChrome.ActualHeight - 64) RevealHud();
+            }), true);
             // A hovering pen switches the document before tip-down, so its first
             // stroke reaches InkPresenter instead of the text-selection overlay.
             DocumentScroller.AddHandler(PointerEnteredEvent, new PointerEventHandler(DocumentPenDetected), true);
             DocumentScroller.AddHandler(PointerMovedEvent, new PointerEventHandler(DocumentPenDetected), true);
             DocumentScroller.AddHandler(PointerPressedEvent, new PointerEventHandler(DocumentPenDetected), true);
-            MainChrome.AddHandler(PointerPressedEvent, new PointerEventHandler((s, e) => RevealHud()), true);
-            HudBar.SizeChanged += (s, e) => HudRevealZone.Width = e.NewSize.Width;
-            HudRevealZone.PointerEntered += (s, e) => RevealHud();
-            HudRevealZone.PointerMoved += (s, e) => RevealHud();
-            HudRevealZone.PointerPressed += (s, e) => { RevealHud(); e.Handled = true; };
             HudBar.PointerEntered += (s, e) => { hudPointerOver = true; RevealHud(); };
             HudBar.PointerExited += (s, e) => { hudPointerOver = false; RevealHud(); };
             HudBar.GotFocus += (s, e) => RevealHud();
@@ -69,13 +76,20 @@ namespace LitePdfViewer
             ZoomInputFlyout.Closed += (s, e) => { hudFlyoutOpen = false; RevealHud(); };
             PageNumberFlyout.Opened += (s, e) => { hudFlyoutOpen = true; RevealHud(); };
             PageNumberFlyout.Closed += (s, e) => { hudFlyoutOpen = false; RevealHud(); };
-            Loaded += (s, e) => RevealHud();
-            Unloaded += (s, e) => { hudIdleTimer.Stop(); if (hudFade != null) hudFade.Stop(); };
+            Unloaded += (s, e) =>
+            {
+                hudIdleTimer.Stop();
+                if (hudFade != null) hudFade.Stop();
+                hudPointerOver = false;
+                HudBar.IsHitTestVisible = false;
+                HudBar.Opacity = 0;
+            };
         }
 
         private bool HasHudFocus()
         {
             var focused = FocusManager.GetFocusedElement() as DependencyObject;
+            if (!(focused is Control) || ((Control)focused).FocusState != FocusState.Keyboard) return false;
             while (focused != null)
             {
                 if (focused == HudBar) return true;
@@ -87,6 +101,7 @@ namespace LitePdfViewer
         private void RevealHud()
         {
             if (hudFade != null) { hudFade.Stop(); hudFade = null; }
+            HudBar.IsHitTestVisible = true;
             HudBar.Opacity = 1;
             hudIdleTimer.Stop();
             if (HudBar.Visibility == Visibility.Visible) hudIdleTimer.Start();
@@ -95,6 +110,21 @@ namespace LitePdfViewer
         private void ReaderToolbar_SizeChanged(object sender, SizeChangedEventArgs e)
         {
             UpdateAnnotationToolbarLayout(e.NewSize.Width);
+            if (CompactSave == null || CompactShare == null) return;
+            ConfigureCompactAction(SaveButton, CompactSave, e.NewSize.Width < 390);
+            ConfigureCompactAction(ShareButton, CompactShare, e.NewSize.Width < 460);
+        }
+
+        private static void ConfigureCompactAction(Button button, MenuFlyoutItem item, bool compact)
+        {
+            button.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+            item.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
+            item.Text = Windows.UI.Xaml.Automation.AutomationProperties.GetName(button);
+        }
+
+        private void TitleText_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            FileTitleRegion.MaxWidth = Math.Max(0, e.NewSize.Width - TitlePageCount.ActualWidth - 8);
         }
 
         private void SearchPanel_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -123,11 +153,6 @@ namespace LitePdfViewer
             var appView = ApplicationView.GetForCurrentView();
             appView.SetPreferredMinSize(new Size(500, 320));
             RestoreSystemTitleBarColors();
-            // Keep the system title row available for dragging at every window width.
-            CoreApplication.GetCurrentView().TitleBar.ExtendViewIntoTitleBar = false;
-            Window.Current.SetTitleBar(null);
-            appView.Title = string.Empty;
-
             DocumentScroller.DirectManipulationStarted += (s, e) =>
             {
                 initialReadingViewPending = false;
@@ -162,13 +187,13 @@ namespace LitePdfViewer
 
         private async Task ApplyPreviewWindowSizeAsync(ulong token, bool hasIntrinsicSize)
         {
-            if (token != activeRenderToken || userSized) return;
+            if (token != activeRenderToken || userSized || !documentTabActive || !TabAllowsWindowResize) return;
             // A manual resize while the work-area query is pending must win.
             previewSizeInitialized = true;
             try
             {
                 var workArea = await ReadWorkAreaAsync();
-                if (token != activeRenderToken || userSized) return;
+                if (token != activeRenderToken || userSized || !documentTabActive || !TabAllowsWindowResize) return;
                 var size = PreviewSizing.Calculate(hasIntrinsicSize ? firstPageSize.Width : 0,
                     hasIntrinsicSize ? firstPageSize.Height : 0, thumbsRequested, workArea.Width, workArea.Height);
                 applyingPreviewSizeToken = token;
@@ -250,9 +275,6 @@ namespace LitePdfViewer
             if (updateLimits)
             {
                 DocumentScroller.MinZoomFactor = Math.Min(0.25f, zoom);
-                isUpdatingZoomSlider = true;
-                try { ZoomSlider.Minimum = DocumentScroller.MinZoomFactor * 100; }
-                finally { isUpdatingZoomSlider = false; }
             }
             return zoom;
         }

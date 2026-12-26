@@ -15,7 +15,6 @@ namespace LitePdfViewer
         private const double ThumbnailRowHeight = 156;
         private const double ThumbnailButtonHeight = 148;
         private const double ThumbnailPreviewHeightLimit = 112;
-        private const double ThumbnailCaptionSpace = 20;
         private const int ThumbnailRowBuffer = 2;
         private double? nextThumbnailOffset;
         private DateTime thumbnailWheelQuietAt;
@@ -151,7 +150,8 @@ namespace LitePdfViewer
         {
             var height = ThumbnailPreviewHeight(index);
             var left = (ThumbnailExtent.Width - ThumbWidth) / 2;
-            var top = index * ThumbnailRowHeight + (ThumbnailButtonHeight - ThumbnailCaptionSpace - height) / 2;
+            // The card starts inside the button padding and its one-pixel border.
+            var top = index * ThumbnailRowHeight + 7;
             return new Rect(left, top, ThumbWidth, height);
         }
 

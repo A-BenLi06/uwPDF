@@ -46,13 +46,13 @@ namespace LitePdfViewer
                     var title = ApplicationView.GetForCurrentView().TitleBar;
                     ThemeAssert(!title.BackgroundColor.HasValue && !title.ForegroundColor.HasValue &&
                         !title.InactiveBackgroundColor.HasValue && !title.InactiveForegroundColor.HasValue &&
-                        !title.ButtonBackgroundColor.HasValue && !title.ButtonForegroundColor.HasValue &&
-                        !title.ButtonInactiveBackgroundColor.HasValue && !title.ButtonInactiveForegroundColor.HasValue &&
+                        title.ButtonBackgroundColor == Windows.UI.Colors.Transparent && !title.ButtonForegroundColor.HasValue &&
+                        title.ButtonInactiveBackgroundColor == Windows.UI.Colors.Transparent && !title.ButtonInactiveForegroundColor.HasValue &&
                         !title.ButtonHoverBackgroundColor.HasValue && !title.ButtonHoverForegroundColor.HasValue &&
                         !title.ButtonPressedBackgroundColor.HasValue && !title.ButtonPressedForegroundColor.HasValue,
-                        "All native caption colors delegate to Windows, including accent preference and button states");
-                    ThemeAssert(!Windows.ApplicationModel.Core.CoreApplication.GetCurrentView().TitleBar.ExtendViewIntoTitleBar,
-                        "Native draggable titlebar retained");
+                        "Transparent caption buttons retain native interactions");
+                    ThemeAssert(Windows.ApplicationModel.Core.CoreApplication.GetCurrentView().TitleBar.ExtendViewIntoTitleBar,
+                        "Unified title bar");
                     ThemeAssert(dialog.RequestedTheme == RequestedTheme, "Dialog live theme binding");
                     ThemeAssert(dark ? ThumbIdleTextBrush.Color.R > 150 : ThumbIdleTextBrush.Color.R < 150,
                         "Code-created thumbnail labels update");

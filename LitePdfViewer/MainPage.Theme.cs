@@ -118,23 +118,22 @@ namespace LitePdfViewer
             ThumbSelectedTextBrush.Color = accent;
             ThumbSelectedBorderBrush.Color = accent;
 
+            TabHost?.RefreshTheme();
             RestoreSystemTitleBarColors();
             ApplyOpenPopupThemes();
         }
 
         private static void RestoreSystemTitleBarColors()
         {
-            // Null delegates to Windows, including its accent-on-titlebars switch,
-            // activation, high contrast and caption-button states. Transparent is
-            // not a system default: native titlebars ignore the alpha channel.
+            // App paints the caption surface. Windows handles hover and press feedback.
             var title = ApplicationView.GetForCurrentView().TitleBar;
             title.BackgroundColor = null;
             title.ForegroundColor = null;
             title.InactiveBackgroundColor = null;
             title.InactiveForegroundColor = null;
-            title.ButtonBackgroundColor = null;
+            title.ButtonBackgroundColor = Colors.Transparent;
             title.ButtonForegroundColor = null;
-            title.ButtonInactiveBackgroundColor = null;
+            title.ButtonInactiveBackgroundColor = Colors.Transparent;
             title.ButtonInactiveForegroundColor = null;
             title.ButtonHoverBackgroundColor = null;
             title.ButtonHoverForegroundColor = null;

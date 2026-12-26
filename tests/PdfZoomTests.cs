@@ -10,9 +10,7 @@ namespace Windows.UI.Xaml.Controls
 
 namespace LitePdfViewer
 {
-    public sealed class ZoomTimer { public bool Running; public void Stop() { Running=false; } }
     public sealed class ZoomFrame { public double Width = double.NaN; }
-    public sealed class ZoomSliderStub { public double Minimum; }
     public sealed class ZoomCanvasStub { public double Height=1000, ActualHeight=1000; }
     public sealed class ZoomScroller
     {
@@ -44,11 +42,9 @@ namespace LitePdfViewer
         private readonly List<object> pageViews = new List<object> { new object() };
         private readonly ZoomScroller DocumentScroller = new ZoomScroller();
         private readonly ZoomFrame PageFrame = new ZoomFrame();
-        private readonly ZoomSliderStub ZoomSlider = new ZoomSliderStub();
         private readonly ZoomCanvasStub PageStack = new ZoomCanvasStub();
         private bool initialReadingViewPending;
         private uint? pageNumberJumpTarget;
-        private bool isUpdatingZoomSlider;
         private double lastColumnWidth = 612;
         private const double PageBorderThickness = 1;
         private object pendingLayoutAnchor;
@@ -59,8 +55,7 @@ namespace LitePdfViewer
         private uint? selectionPointer;
         private void RedrawSelectionPages() { }
         private bool fitPageToViewport;
-        private float? programmaticZoomTarget, pendingSliderZoom;
-        private ZoomTimer sliderZoomTimer = new ZoomTimer();
+        private float? programmaticZoomTarget;
         private int changing;
         private float lastObservedZoom = 1;
         private readonly object document = new object();
@@ -88,14 +83,13 @@ namespace LitePdfViewer
                 DocumentScroller.ViewportWidth=viewport[0]; DocumentScroller.ViewportHeight=viewport[1];
                 DocumentScroller.ZoomFactor=previous; DocumentScroller.VerticalOffset=400;
                 DocumentScroller.MinZoomFactor=.08f; fitPageToViewport=true;
-                pendingSliderZoom=.64f; sliderZoomTimer.Running=true; pageNumberJumpTarget=4;
+                pageNumberJumpTarget=4;
                 var before=DocumentScroller.Requests;
                 ResetInitialView();
                 Check(DocumentScroller.ZoomFactor==1 && !fitPageToViewport && DocumentScroller.Requests==before+1 &&
                     DocumentScroller.AnimationDisabled && DocumentScroller.VerticalOffset==0 && DocumentScroller.HorizontalOffset==0,
                     "Opening did not reset directly to a stable 100% at the document start.");
-                Check(pendingSliderZoom==null && !sliderZoomTimer.Running && DocumentScroller.MinZoomFactor==.25f &&
-                    ZoomSlider.Minimum==25 && !isUpdatingZoomSlider,"Previous fit/slider state leaked into a newly opened document.");
+                Check(DocumentScroller.MinZoomFactor==.25f,"Previous fit state leaked into a newly opened document.");
                 Check(!pageNumberJumpTarget.HasValue, "The previous document's jump target survived reopening.");
                 TryApplyInitialView();
                 Check(!initialReadingViewPending,"A settled initial view retained startup ownership");
@@ -157,17 +151,14 @@ namespace LitePdfViewer
             Check(!DocumentScroller.AnimationDisabled, "A zoom fully within the viewport lost its animation.");
 
             SetZoom(0, false);
-            Check(DocumentScroller.ZoomFactor == .25f && DocumentScroller.AnimationDisabled, "Minimum zoom/slider behavior changed.");
+            Check(DocumentScroller.ZoomFactor == .25f && DocumentScroller.AnimationDisabled, "Minimum zoom behavior changed.");
             SetZoom(100, true);
             Check(DocumentScroller.ZoomFactor == 4, "Maximum zoom changed.");
             int count = DocumentScroller.Requests;
             SetZoom(4, true);
             Check(DocumentScroller.Requests == count, "Unchanged zoom restarted animation.");
             Check(changing > 0, "Zoom did not notify the render scheduler.");
-            // A queued slider intent must not override a newer zoom button/fit.
-            pendingSliderZoom=.8f; sliderZoomTimer.Running=true;
             SetZoom(1.25f,true);
-            Check(pendingSliderZoom==null && !sliderZoomTimer.Running,"Stale slider work remained queued after manual zoom");
             // Precision touchpad zoom does not raise PointerPressed and may
             // publish its final view after DirectManipulationCompleted.
             programmaticZoomTarget=null; fitPageToViewport=true;

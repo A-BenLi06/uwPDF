@@ -120,11 +120,8 @@ namespace LitePdfViewer
         private double penStrokeSize = 3;
         private Color highlighterColor = Color.FromArgb(255, 255, 241, 0); // #FFF100
         private double highlighterStrokeSize = 12;
-        private bool isUpdatingZoomSlider;
         private DateTime zoomSettledAt = DateTime.MinValue;
         private float lastObservedZoom = 1f;
-        private float? pendingSliderZoom;
-        private DispatcherTimer sliderZoomTimer;
         private bool thumbsRequested;
         private Storyboard sidebarStoryboard;
         private bool isPromptingSave;
@@ -266,12 +263,17 @@ namespace LitePdfViewer
             if (file != null) await OpenDocumentRequestAsync(file);
         }
 
+        private async Task OpenDocumentRequestAsync(StorageFile file)
+        {
+            await TabHost.OpenAsync(file);
+        }
+
         private async Task<bool> ConfirmDocumentChangeAsync()
         {
             if (!HasUnsavedChanges()) return true;
             var token = activeRenderToken;
             var result = await PromptSaveUnsavedChangesAsync();
-            if (readerWindowClosed || token != activeRenderToken || result == SavePromptResult.Cancel) return false;
+            if (token != activeRenderToken || result == SavePromptResult.Cancel) return false;
             if (result == SavePromptResult.Save) return await SaveCurrentAnnotationsWithFeedbackAsync();
 
             try { await DiscardDraftAsync(); }
@@ -749,7 +751,23 @@ namespace LitePdfViewer
             view.Host = host;
             view.Image = image;
             view.InkLayer = inkLayer;
-            view.Chrome.Child = host;
+            // Composition shadows follow the realized page without changing scroll or ink geometry.
+            var shadowHost = new Grid { IsHitTestVisible = false };
+            var compositor = Windows.UI.Xaml.Hosting.ElementCompositionPreview.GetElementVisual(shadowHost).Compositor;
+            var layer = compositor.CreateSpriteVisual();
+            var shadow = compositor.CreateDropShadow();
+            shadow.BlurRadius = 9;
+            shadow.Opacity = .20f;
+            shadow.Offset = new System.Numerics.Vector3(0, 2, 0);
+            layer.Shadow = shadow;
+            layer.Brush = compositor.CreateColorBrush(Colors.White);
+            shadowHost.SizeChanged += (s, args) => layer.Size =
+                new System.Numerics.Vector2((float)args.NewSize.Width, (float)args.NewSize.Height);
+            Windows.UI.Xaml.Hosting.ElementCompositionPreview.SetElementChildVisual(shadowHost, layer);
+            var paper = new Grid();
+            paper.Children.Add(shadowHost);
+            paper.Children.Add(host);
+            view.Chrome.Child = paper;
             AttachTextLayers(view);
             AttachInkSelection(view);
             AttachDetailLayer(view);
@@ -869,7 +887,7 @@ namespace LitePdfViewer
             ReleaseRetiredRenderSurfaces();
             pendingLayoutAnchor = null;
             fitReferencePage = 0;
-            CancelPendingSliderZoom(); programmaticZoomTarget = null;
+            programmaticZoomTarget = null;
             ClearTextSelection();
             ClearInkSelection();
             if (textSource != null) { textSource.Dispose(); textSource = null; }
@@ -930,7 +948,7 @@ namespace LitePdfViewer
                 {
                     return;
                 }
-                if (!Window.Current.Visible)
+                if (!documentTabActive || !Window.Current.Visible)
                 {
                     await WaitForRenderWorkAsync();
                     continue;
@@ -1085,7 +1103,7 @@ namespace LitePdfViewer
 
         private bool IsZoomSettled()
         {
-            return DateTime.UtcNow >= zoomSettledAt && pendingSliderZoom == null;
+            return DateTime.UtcNow >= zoomSettledAt;
         }
 
         private double ComputeRenderTargetWidth(PageView view, out bool matchesDisplay)
@@ -1566,6 +1584,15 @@ namespace LitePdfViewer
             return number != 0;
         }
 
+        private void FitWidth_Click(object sender, RoutedEventArgs e)
+        {
+            ZoomInputFlyout.Hide();
+            if (document == null || DocumentScroller.ViewportWidth <= 0) return;
+            var zoom = (float)(DocumentScroller.ViewportWidth / (lastColumnWidth + 2 * PageBorderThickness));
+            DocumentScroller.MinZoomFactor = Math.Min(.25f, zoom);
+            SetZoom(zoom, true);
+        }
+
         private void FitToWindow()
         {
             FitToWindow(true);
@@ -1574,7 +1601,6 @@ namespace LitePdfViewer
         private void FitToWindow(bool animated)
         {
             initialReadingViewPending = false;
-            CancelPendingSliderZoom();
             pendingLayoutAnchor = null;
             fitPageToViewport = true;
             var fitIndex = pageIndex;
@@ -1599,6 +1625,7 @@ namespace LitePdfViewer
 
         private void FitButton_Click(object sender, RoutedEventArgs e)
         {
+            ZoomInputFlyout.Hide();
             FitToWindow(true);
         }
 
@@ -1606,16 +1633,12 @@ namespace LitePdfViewer
         private void ResetInitialView()
         {
             pageNumberJumpTarget = null;
-            CancelPendingSliderZoom();
             pendingLayoutAnchor = null;
             // Opening a file is a reading operation. Whole-page fit is explicit;
             // otherwise a tall page or delayed window resize shrinks text again.
             fitPageToViewport = false;
             initialReadingViewPending = true;
             DocumentScroller.MinZoomFactor = 0.25f;
-            isUpdatingZoomSlider = true;
-            try { ZoomSlider.Minimum = 25; }
-            finally { isUpdatingZoomSlider = false; }
             UpdatePageCentering();
             MarkZoomChanging();
             RequestZoomChange(0, 0, 1, true);
@@ -1641,7 +1664,6 @@ namespace LitePdfViewer
         private void SetZoom(float newZoom, bool animated)
         {
             initialReadingViewPending = false;
-            CancelPendingSliderZoom();
             pendingLayoutAnchor = null;
             fitPageToViewport = false;
             newZoom = (float)Math.Max(DocumentScroller.MinZoomFactor, Math.Min(DocumentScroller.MaxZoomFactor, newZoom));
@@ -1686,12 +1708,6 @@ namespace LitePdfViewer
             return content > 0 && viewport > 0 && (content * from > viewport) != (content * to > viewport);
         }
 
-        private void CancelPendingSliderZoom()
-        {
-            pendingSliderZoom = null;
-            if (sliderZoomTimer != null) sliderZoomTimer.Stop();
-        }
-
         private void ObserveNativeZoom(float next, float final)
         {
             // Startup can publish views from the replaced content. Explicit
@@ -1702,53 +1718,12 @@ namespace LitePdfViewer
             fitPageToViewport = false;
             pendingLayoutAnchor = null;
             programmaticZoomTarget = null;
-            CancelPendingSliderZoom();
         }
 
         private void DocumentScroller_ViewChanging(object sender, ScrollViewerViewChangingEventArgs e)
         {
             ObserveNativeZoom(e.NextView.ZoomFactor, e.FinalView.ZoomFactor);
             AttachCachedPagesForNextView(e.NextView);
-        }
-
-        private void ZoomSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
-        {
-            if (isUpdatingZoomSlider || DocumentScroller == null)
-            {
-                return;
-            }
-
-            initialReadingViewPending = false;
-
-            // ValueChanged fires for every pixel of a drag; coalesce to ~30 Hz so the
-            // ScrollViewer and page layout are not hammered with intermediate zooms.
-            fitPageToViewport = false; pendingLayoutAnchor = null;
-            pendingSliderZoom = (float)(e.NewValue / 100.0);
-            MarkZoomChanging();
-            if (sliderZoomTimer == null)
-            {
-                sliderZoomTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
-                sliderZoomTimer.Tick += SliderZoomTimer_Tick;
-            }
-
-            if (!sliderZoomTimer.IsEnabled)
-            {
-                sliderZoomTimer.Start();
-            }
-        }
-
-        private void SliderZoomTimer_Tick(object sender, object e)
-        {
-            sliderZoomTimer.Stop();
-            if (pendingSliderZoom == null)
-            {
-                return;
-            }
-
-            var zoom = pendingSliderZoom.Value;
-            pendingSliderZoom = null;
-            MarkZoomChanging();
-            SetZoom(zoom, false);
         }
 
         private void MarkZoomChanging()
@@ -1829,18 +1804,6 @@ namespace LitePdfViewer
                 ZoomLabel.Text = text;
             }
 
-            if (ZoomSlider != null && pendingSliderZoom == null && Math.Abs(ZoomSlider.Value - percent) >= 1)
-            {
-                isUpdatingZoomSlider = true;
-                try
-                {
-                    ZoomSlider.Value = Math.Max(ZoomSlider.Minimum, Math.Min(ZoomSlider.Maximum, percent));
-                }
-                finally
-                {
-                    isUpdatingZoomSlider = false;
-                }
-            }
         }
 
         private void ScrollToPage(uint index, bool animated, Point? linkPosition = null)
@@ -1925,6 +1888,7 @@ namespace LitePdfViewer
             }
 
             TryApplyInitialView();
+            RestoreDocumentTabView();
 
             RestoreLayoutAnchor();
             UpdateSearchFocus();
@@ -2013,7 +1977,7 @@ namespace LitePdfViewer
             var dirty = HasUnsavedChanges();
             if (SaveButton != null)
             {
-                SaveButton.IsEnabled = document != null && !savingPdf;
+                CompactSave.IsEnabled = SaveButton.IsEnabled = document != null && !savingPdf;
             }
 
             // Tooltip and title text only change when the flag flips; this runs on
@@ -2025,6 +1989,7 @@ namespace LitePdfViewer
             }
 
             lastDirtyShown = dirty;
+            TabDirtyChanged?.Invoke(this, EventArgs.Empty);
 
             if (SaveButton != null)
             {
@@ -2777,10 +2742,6 @@ namespace LitePdfViewer
             if (HudBar != null)
             {
                 HudBar.MaxWidth = Math.Max(260, availableWidth - 24);
-                if (ZoomSlider != null)
-                {
-                    ZoomSlider.Visibility = availableWidth < 460 ? Visibility.Collapsed : Visibility.Visible;
-                }
             }
         }
 
@@ -2826,8 +2787,7 @@ namespace LitePdfViewer
                 UpdateAnnotationToolbarLayout(ReaderToolbar.ActualWidth);
             }
             HudBar.Visibility = hasDocument ? Visibility.Visible : Visibility.Collapsed;
-            HudRevealZone.Visibility = hasDocument ? Visibility.Visible : Visibility.Collapsed;
-            if (hudIdleTimer != null) RevealHud();
+            TitlePageCount.Visibility = hasDocument ? Visibility.Visible : Visibility.Collapsed;
             if (InkControlsPanel != null)
             {
                 InkControlsPanel.Visibility = hasDocument ? Visibility.Visible : Visibility.Collapsed;
@@ -2836,13 +2796,12 @@ namespace LitePdfViewer
             ZoomInButton.IsEnabled = hasDocument;
             ZoomOutButton.IsEnabled = hasDocument;
             ZoomPercentButton.IsEnabled = hasDocument;
-            ZoomSlider.IsEnabled = hasDocument;
             FitButton.IsEnabled = hasDocument;
 
             InkSelectButton.IsEnabled = hasDocument;
             TopSelectButton.IsEnabled = hasDocument;
             AnnotationToolsButton.IsEnabled = hasDocument;
-            ShareButton.IsEnabled = hasDocument;
+            ShareButton.IsEnabled = CompactShare.IsEnabled = hasDocument;
             PresentCommand.IsEnabled = hasDocument && !savingPdf && !preparingPrint && printSession == null;
             ShowInExplorerCommand.IsEnabled = hasDocument && currentFile != null;
             PrintCommand.IsEnabled = hasDocument && !preparingPrint && printSession == null && IsPrintingSupported();
@@ -2857,7 +2816,7 @@ namespace LitePdfViewer
 
             if (SaveButton != null)
             {
-                SaveButton.IsEnabled = hasDocument && !savingPdf;
+                CompactSave.IsEnabled = SaveButton.IsEnabled = hasDocument && !savingPdf;
             }
             UpdateDirtyState();
 

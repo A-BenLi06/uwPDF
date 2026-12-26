@@ -18,6 +18,17 @@ namespace LitePdfViewer
             }
         }
 
+        internal bool Transfer(string key, object from, object to)
+        {
+            lock (owners)
+            {
+                object owner;
+                if (!owners.TryGetValue(key, out owner) || !ReferenceEquals(owner, from)) return false;
+                owners[key] = to;
+                return true;
+            }
+        }
+
         internal bool IsOpen(string key)
         {
             lock (owners) return owners.ContainsKey(key);

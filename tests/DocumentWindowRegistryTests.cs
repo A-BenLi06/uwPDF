@@ -26,6 +26,11 @@ namespace LitePdfViewer
             registry.Close(samePdf, first);
             Assert(registry.TryOpen(samePdf, second), "Closing the original reader did not release the file.");
 
+            Assert(!registry.Transfer(samePdf, first, second), "A stale source transferred another reader.");
+            Assert(registry.Transfer(samePdf, second, first), "Transfer did not preserve ownership.");
+            registry.Close(samePdf, second);
+            Assert(!registry.TryOpen(samePdf, second), "Source cleanup released the new owner.");
+
             var ready = new ManualResetEventSlim();
             int acquired = 0;
             Func<Task> openCompeting = () => Task.Run(() =>

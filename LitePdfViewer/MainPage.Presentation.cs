@@ -50,7 +50,7 @@ namespace LitePdfViewer
         private async void StartPresentation(object sender, RoutedEventArgs e)
         {
             if (show != null || restoringReaderSize || document == null || pageViews.Count == 0 || savingPdf ||
-                preparingPrint || printSession != null || readerWindowClosed || windowDocumentChanges.CurrentCount == 0) return;
+                preparingPrint || printSession != null || !documentTabActive || !TabHost.CanPresent) return;
 
             var view = ApplicationView.GetForCurrentView();
             var session = new SlideShow { Index = pageIndex, Count = document.PageCount,
@@ -60,6 +60,7 @@ namespace LitePdfViewer
             MainChrome.Width = MainChrome.ActualWidth;
             MainChrome.Height = MainChrome.ActualHeight;
             show = session;
+            TabHost.SetPresenting(true);
             try
             {
                 if (session.OwnsFullScreen && !view.TryEnterFullScreenMode())
@@ -113,6 +114,7 @@ namespace LitePdfViewer
             var session = show;
             if (session == null) return;
             show = null;
+            TabHost.SetPresenting(false);
             slideTimer.Stop();
             var view = ApplicationView.GetForCurrentView();
             // ExitFullScreenMode can return before the window returns to its
@@ -129,7 +131,7 @@ namespace LitePdfViewer
             SlideError.Text = "";
             MainChrome.IsHitTestVisible = true;
             if (!restoringReaderSize) MainChrome.Width = MainChrome.Height = double.NaN;
-            if (!readerWindowClosed) DocumentScroller.Focus(FocusState.Programmatic);
+            if (documentTabActive) DocumentScroller.Focus(FocusState.Programmatic);
             if (session.Snapshot != null) await ClosePrintSessionAsync(session.Snapshot);
         }
 
