@@ -235,3 +235,8 @@ Verified that all 34 uwPDF worktrees under C:\tmp were clean and their commits r
 Unregistered 35 project QA deployments older than 1.0.27 for the current user with PreserveApplicationData. Checked each manifest before recycling its inactive deployment directory. Verified that the developer preview and both 1.0.27 QA registrations still have manifests.
 
 Recycled 718 historical packaging files from AppPackages, CI, the duplicate 1.0.15 audit set and superseded candidates. The files and loose deployments total 2,943,186,242 bytes before filesystem accounting. Left the Recycle Bin intact for recovery. Kept release metadata and scripts. Verified SHA-256 against the installer manifests for 120 files across 15 release and latest candidate sets, and inventoried 20 local Store upload files. Local CSV inventories are in artifacts/package-cleanup-20261219-132850.
+
+## 2026-12-26 20:50:59 +08:00 — Merge upstream workflow updates into main
+
+- Merged origin/main at bacb6f8 into local main at ac7dd6e to retain the 1.0.27.0 reader work and the upstream GitHub Actions updates. The merge applied cleanly and changed only the build, CI, and release workflows before this log entry.
+- Ran scripts/Invoke-CiTests.ps1 on the merged tree. All 24 regression suites passed, along with the release asset, release source, and localization checks. The localization check covered 239 resources in four languages.
