@@ -757,4 +757,8 @@ https://github.com/A-BenLi06/uwPDF/issues</value>
   <data name="PinPdfFailed" xml:space="preserve"><value>Windows could not pin this PDF to Start.</value></data>
   <data name="UnpinPdfFailed" xml:space="preserve"><value>Windows could not unpin this PDF from Start.</value></data>
   <data name="PinnedPdfUnavailable" xml:space="preserve"><value>The pinned PDF is unavailable. It may have been deleted or access may have changed. Locate and open the PDF again, then pin it from the reader.</value></data>
+  <data name="PresentCommand.Text" xml:space="preserve"><value>Present (F5)</value></data>
+  <data name="EndPresentation.Content" xml:space="preserve"><value>Exit (Esc)</value></data>
+  <data name="PresentationUnavailable" xml:space="preserve"><value>Windows could not enter full screen.</value></data>
+  <data name="SlideUnavailable" xml:space="preserve"><value>This page could not be displayed.</value></data>
 </root>

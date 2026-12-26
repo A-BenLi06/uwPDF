@@ -306,6 +306,7 @@
         </Style>
     </Page.Resources>
 
+    <Grid>
     <Grid x:Name="MainChrome" Background="{ThemeResource ReaderCanvasBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -349,6 +350,7 @@
                             <MenuFlyout Opening="ReaderMoreFlyout_Opening">
                                 <MenuFlyoutItem x:Uid="OpenInNewWindowCommand" Click="NewWindow_Click" />
                                 <MenuFlyoutItem x:Uid="ShowInExplorerCommand" x:Name="ShowInExplorerCommand" Click="ShowInExplorerCommand_Click" />
+                                <MenuFlyoutItem x:Name="PresentCommand" x:Uid="PresentCommand" Click="StartPresentation" />
                                 <MenuFlyoutItem x:Uid="PrintCommand" x:Name="PrintCommand" Click="PrintCommand_Click" />
                                 <MenuFlyoutItem x:Uid="HistoryCommand" Click="HistoryButton_Click" />
                                 <MenuFlyoutItem x:Uid="OcrCommand" Click="OcrButton_Click" />
@@ -741,5 +743,38 @@
 
         <!-- Separate print visuals never affect the reader's layout or input. -->
         <Canvas x:Name="PrintCanvas" Grid.RowSpan="2" Opacity="0" IsHitTestVisible="False" />
+    </Grid>
+    <Grid x:Name="Presentation" Visibility="Collapsed" Background="Black" RequestedTheme="Dark"
+        SizeChanged="SlideSizeChanged" PointerMoved="SlidePointerMoved" PointerWheelChanged="SlideWheel">
+        <ContentControl x:Name="SlideSurface" IsTabStop="True" TabNavigation="Cycle"
+            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+            ManipulationMode="TranslateX,TranslateY" ManipulationCompleted="SlideSwipe"
+            Tapped="SlideTap" RightTapped="SlideBack">
+            <Grid Background="Transparent">
+                <Image x:Name="SlideImage" Stretch="Uniform" />
+                <ProgressRing x:Name="SlideLoading" Width="40" Height="40" />
+                <TextBlock x:Name="SlideError" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Border x:Name="SlideCover" Visibility="Collapsed" />
+            </Grid>
+        </ContentControl>
+        <Border x:Name="SlideControls" Visibility="Collapsed" Background="#ED202020" CornerRadius="8"
+            Padding="6" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,20">
+            <StackPanel>
+                <TextBlock x:Name="SlideNumberError" Margin="6" Visibility="Collapsed" />
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="SlidePrevious" Click="SlidePreviousClick" Style="{StaticResource HudButtonStyle}">
+                        <FontIcon Glyph="&#xE76B;" />
+                    </Button>
+                    <TextBox x:Name="SlideNumber" Width="74" InputScope="Number" TextAlignment="Center"
+                        GotFocus="SlideNumberFocused" LostFocus="SlideNumberBlurred" KeyDown="SlideNumberKey" />
+                    <TextBlock x:Name="SlideCount" VerticalAlignment="Center" Margin="6,0,8,0" />
+                    <Button x:Name="SlideNext" Click="SlideNextClick" Style="{StaticResource HudButtonStyle}">
+                        <FontIcon Glyph="&#xE76C;" />
+                    </Button>
+                    <Button x:Uid="EndPresentation" Click="EndPresentationClick" Margin="10,0,0,0" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
     </Grid>
 </Page>

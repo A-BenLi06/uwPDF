@@ -757,4 +757,8 @@ https://github.com/A-BenLi06/uwPDF/issues</value>
   <data name="PinPdfFailed" xml:space="preserve"><value>Windows 無法將此 PDF 釘選到 [開始]。</value></data>
   <data name="UnpinPdfFailed" xml:space="preserve"><value>Windows 無法從 [開始] 取消釘選此 PDF。</value></data>
   <data name="PinnedPdfUnavailable" xml:space="preserve"><value>無法存取已釘選的 PDF。檔案可能已刪除，或存取權限已變更。請找到並重新開啟該 PDF，再從閱讀器釘選。</value></data>
+  <data name="PresentCommand.Text" xml:space="preserve"><value>簡報 (F5)</value></data>
+  <data name="EndPresentation.Content" xml:space="preserve"><value>結束 (Esc)</value></data>
+  <data name="PresentationUnavailable" xml:space="preserve"><value>Windows 無法進入全螢幕模式。</value></data>
+  <data name="SlideUnavailable" xml:space="preserve"><value>無法顯示此頁。</value></data>
 </root>

@@ -90,6 +90,15 @@ GitHub downloads use the sideload identity `Ben.LitePdfViewerPreview`. The sourc
 | :---: | :---: |
 | [![PDF highlights and freehand ink with lasso resize and rotation handles](docs/screenshots/pdf-annotating.png)](docs/screenshots/pdf-annotating.png) | [![Save history dialog with saved versions, page preview, and restore command](docs/screenshots/snapshot-and-recall.png)](docs/screenshots/snapshot-and-recall.png) |
 
+### Full-screen presentation
+
+Choose **More → Present** or press **F5** to show the current PDF page full screen. Press **Esc** to return to the original reading position and zoom.
+
+- Move forward with a click, Space, Enter, Page Down, → or ↓. Right-click, Backspace, Page Up, ← or ↑ go back. Presentation remotes that send these keys work too.
+- Scroll the wheel or swipe left or up to advance. Swipe right or down to go back. Home and End jump to the first and last pages.
+- Move the mouse or tap to reveal the controls. Press **G** to select the page number, type a number and press Enter.
+- Press **B** for a black screen or **W** for white. Press the same key again to resume.
+
 ### Sharing, Printing & Windows Integration
 
 - Share the PDF through the native Windows sharing interface after saving pending annotations.
@@ -100,7 +109,7 @@ GitHub downloads use the sideload identity `Ben.LitePdfViewerPreview`. The sourc
   <img src="docs/screenshots/uwp-share-api.png" alt="uwPDF sharing a PDF through the native Windows share interface" width="640" />
 </p>
 
-The current app does not provide tabs, detachable document windows, facing-page layouts, a bookmark tree, a presentation mode, text editing, underline/strikethrough tools, sticky notes, page reordering/extraction, split/merge tools, or image export.
+The current app does not provide tabs, detachable document windows, facing-page layouts, a bookmark tree, text editing, underline/strikethrough tools, sticky notes, page reordering/extraction, split/merge tools, or image export.
 
 The More menu includes an offline privacy policy and a support link. See [Privacy policy](PRIVACY.md) for local document, draft, annotation and save-history storage, sharing, printing and data cleanup.
 

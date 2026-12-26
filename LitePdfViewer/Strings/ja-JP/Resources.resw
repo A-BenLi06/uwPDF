@@ -757,4 +757,8 @@ https://github.com/A-BenLi06/uwPDF/issues</value>
   <data name="PinPdfFailed" xml:space="preserve"><value>Windows でこの PDF をスタートにピン留めできませんでした。</value></data>
   <data name="UnpinPdfFailed" xml:space="preserve"><value>Windows でこの PDF のピン留めをスタートから外せませんでした。</value></data>
   <data name="PinnedPdfUnavailable" xml:space="preserve"><value>ピン留めされた PDF にアクセスできません。ファイルが削除されたか、アクセス権が変更された可能性があります。PDF を探して開き直し、リーダーからピン留めしてください。</value></data>
+  <data name="PresentCommand.Text" xml:space="preserve"><value>プレゼンテーション (F5)</value></data>
+  <data name="EndPresentation.Content" xml:space="preserve"><value>終了 (Esc)</value></data>
+  <data name="PresentationUnavailable" xml:space="preserve"><value>全画面表示に切り替えられませんでした。</value></data>
+  <data name="SlideUnavailable" xml:space="preserve"><value>このページを表示できません。</value></data>
 </root>

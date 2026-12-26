@@ -158,6 +158,7 @@ namespace LitePdfViewer
             InitializeThumbnailInput();
             InitializeSharing();
             InitializePrinting();
+            InitializePresentation();
             try
             {
                 dpiScale = DisplayInformation.GetForCurrentView().RawPixelsPerViewPixel;
@@ -168,7 +169,7 @@ namespace LitePdfViewer
             }
 
             // Catch shortcuts even when a HUD button owns keyboard focus.
-            AddHandler(KeyDownEvent, new KeyEventHandler(Page_KeyDown), true);
+            AddHandler(KeyDownEvent, new KeyEventHandler(PresentationKey), true);
 
             // The two palettes are 60 buttons and 120 ellipses. Building them in the
             // constructor put all of that on the cold-launch path for a flyout most
@@ -863,6 +864,7 @@ namespace LitePdfViewer
 
         private void ResetPageViews()
         {
+            StopPresentation();
             initialReadingViewPending = false;
             ReleaseRetiredRenderSurfaces();
             pendingLayoutAnchor = null;
@@ -2841,6 +2843,7 @@ namespace LitePdfViewer
             TopSelectButton.IsEnabled = hasDocument;
             AnnotationToolsButton.IsEnabled = hasDocument;
             ShareButton.IsEnabled = hasDocument;
+            PresentCommand.IsEnabled = hasDocument && !savingPdf && !preparingPrint && printSession == null;
             ShowInExplorerCommand.IsEnabled = hasDocument && currentFile != null;
             PrintCommand.IsEnabled = hasDocument && !preparingPrint && printSession == null && IsPrintingSupported();
             TopPenButton.IsEnabled = hasDocument;

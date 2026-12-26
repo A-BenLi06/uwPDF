@@ -72,6 +72,7 @@ namespace LitePdfViewer
                     return;
                 }
 
+                StopPresentation();
                 pendingWindowDocumentKey = key;
                 if (!await ConfirmDocumentChangeAsync() || readerWindowClosed) return;
                 await LoadDocumentAsync(file);

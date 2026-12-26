@@ -757,4 +757,8 @@ https://github.com/A-BenLi06/uwPDF/issues</value>
   <data name="PinPdfFailed" xml:space="preserve"><value>Windows 无法将此 PDF 固定到「开始」。</value></data>
   <data name="UnpinPdfFailed" xml:space="preserve"><value>Windows 无法从「开始」取消固定此 PDF。</value></data>
   <data name="PinnedPdfUnavailable" xml:space="preserve"><value>已固定的 PDF 无法访问。文件可能已被删除或访问权限已更改。请找到并重新打开该 PDF，再从阅读器固定。</value></data>
+  <data name="PresentCommand.Text" xml:space="preserve"><value>演示 (F5)</value></data>
+  <data name="EndPresentation.Content" xml:space="preserve"><value>退出 (Esc)</value></data>
+  <data name="PresentationUnavailable" xml:space="preserve"><value>Windows 无法进入全屏模式。</value></data>
+  <data name="SlideUnavailable" xml:space="preserve"><value>无法显示此页。</value></data>
 </root>

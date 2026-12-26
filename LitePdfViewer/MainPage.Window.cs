@@ -155,6 +155,7 @@ namespace LitePdfViewer
 
         private void ReaderWindowSizeChanged(object sender, WindowSizeChangedEventArgs e)
         {
+            if (PresentationWindowChanged()) return;
             if (previewSizeInitialized && !applyingPreviewSize) userSized = true;
             ScheduleRelayout();
         }
