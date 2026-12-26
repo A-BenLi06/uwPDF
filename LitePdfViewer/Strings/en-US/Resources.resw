@@ -734,7 +734,7 @@ https://github.com/A-BenLi06/uwPDF/issues</value>
   <data name="PageJumpButton.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Go to page</value>
   </data>
-  <data name="PageNumberInput.Header" xml:space="preserve">
+  <data name="JumpNumberLabel" xml:space="preserve">
     <value>Page number</value>
   </data>
   <data name="PageJumpGoButton.Content" xml:space="preserve">
@@ -762,4 +762,10 @@ https://github.com/A-BenLi06/uwPDF/issues</value>
   <data name="NewDocumentTab" xml:space="preserve"><value>Open PDF in new tab</value></data>
   <data name="MoveDocumentTab" xml:space="preserve"><value>Move to new window</value></data>
   <data name="FitButton.Content" xml:space="preserve"><value>Fit page</value></data>
+  <data name="JumpFirst.Content" xml:space="preserve"><value>First</value></data>
+  <data name="JumpLast.Content" xml:space="preserve"><value>Last</value></data>
+  <data name="JumpClear" xml:space="preserve"><value>Clear</value></data>
+  <data name="JumpBackspace" xml:space="preserve"><value>Backspace</value></data>
+  <data name="JumpKeypadLabel" xml:space="preserve"><value>Numeric keypad</value></data>
+  <data name="JumpHeading" xml:space="preserve"><value>Go to page</value></data>
 </root>

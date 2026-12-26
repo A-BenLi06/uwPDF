@@ -156,6 +156,7 @@ namespace LitePdfViewer
             InitializeSharing();
             InitializePrinting();
             InitializePresentation();
+            InitializePageJump();
             try
             {
                 dpiScale = DisplayInformation.GetForCurrentView().RawPixelsPerViewPixel;
@@ -1518,56 +1519,6 @@ namespace LitePdfViewer
             UpdateUi();
         }
 
-        private void PageNumberFlyout_Opened(object sender, object e)
-        {
-            pageNumberDocumentToken = activeRenderToken;
-            PageNumberError.Visibility = Visibility.Collapsed;
-            PageNumberInput.Text = (pageIndex + 1).ToString(CultureInfo.CurrentCulture);
-            PageNumberInput.Focus(FocusState.Programmatic);
-            PageNumberInput.SelectAll();
-        }
-
-        private void PageNumberInput_KeyDown(object sender, KeyRoutedEventArgs e)
-        {
-            if (e.Key == Windows.System.VirtualKey.Enter)
-            {
-                e.Handled = true;
-                ApplyPageNumber();
-            }
-            else if (e.Key == Windows.System.VirtualKey.Escape)
-            {
-                e.Handled = true;
-                PageNumberFlyout.Hide();
-            }
-        }
-
-        private void PageJumpGoButton_Click(object sender, RoutedEventArgs e)
-        {
-            ApplyPageNumber();
-        }
-
-        private void ApplyPageNumber()
-        {
-            if (document == null || pageNumberDocumentToken != activeRenderToken)
-            {
-                PageNumberFlyout.Hide();
-                return;
-            }
-
-            uint number;
-            if (!TryReadPageNumber(PageNumberInput.Text, document.PageCount, out number))
-            {
-                PageNumberError.Text = L.Format("PageNumberOutOfRange", document.PageCount);
-                PageNumberError.Visibility = Visibility.Visible;
-                PageNumberInput.Focus(FocusState.Programmatic);
-                PageNumberInput.SelectAll();
-                return;
-            }
-
-            PageNumberFlyout.Hide();
-            GoToPage(number - 1, jumpByNumber: true);
-        }
-
         private static bool TryReadPageNumber(string input, uint pageCount, out uint number)
         {
             number = 0;
@@ -1958,9 +1909,8 @@ namespace LitePdfViewer
             PreviousButton.IsEnabled = hasDocument && pageIndex > 0;
             NextButton.IsEnabled = hasDocument && pageIndex + 1 < document.PageCount;
             PageJumpButton.IsEnabled = hasDocument;
-            PageStatusText.Text = hasDocument
-                ? string.Format(CultureInfo.CurrentCulture, "{0} / {1}", pageIndex + 1, document.PageCount)
-                : "0 / 0";
+            TitleCurrent.Text = hasDocument ? (pageIndex + 1).ToString(CultureInfo.CurrentCulture) : string.Empty;
+            TitleTotal.Text = hasDocument ? " / " + document.PageCount.ToString(CultureInfo.CurrentCulture) : string.Empty;
         }
 
         // ============================== Thumbnails ==============================
@@ -2787,7 +2737,7 @@ namespace LitePdfViewer
                 UpdateAnnotationToolbarLayout(ReaderToolbar.ActualWidth);
             }
             HudBar.Visibility = hasDocument ? Visibility.Visible : Visibility.Collapsed;
-            TitlePageCount.Visibility = hasDocument ? Visibility.Visible : Visibility.Collapsed;
+            TitleNavigation.Visibility = hasDocument ? Visibility.Visible : Visibility.Collapsed;
             if (InkControlsPanel != null)
             {
                 InkControlsPanel.Visibility = hasDocument ? Visibility.Visible : Visibility.Collapsed;

@@ -74,8 +74,6 @@ namespace LitePdfViewer
             HudBar.LostFocus += (s, e) => RevealHud();
             ZoomInputFlyout.Opened += (s, e) => { hudFlyoutOpen = true; RevealHud(); };
             ZoomInputFlyout.Closed += (s, e) => { hudFlyoutOpen = false; RevealHud(); };
-            PageNumberFlyout.Opened += (s, e) => { hudFlyoutOpen = true; RevealHud(); };
-            PageNumberFlyout.Closed += (s, e) => { hudFlyoutOpen = false; RevealHud(); };
             Unloaded += (s, e) =>
             {
                 hudIdleTimer.Stop();
@@ -124,7 +122,20 @@ namespace LitePdfViewer
 
         private void TitleText_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-            FileTitleRegion.MaxWidth = Math.Max(0, e.NewSize.Width - TitlePageCount.ActualWidth - 8);
+            var width = e.NewSize.Width;
+            PreviousButton.Visibility = NextButton.Visibility = width >= 236 ? Visibility.Visible : Visibility.Collapsed;
+            PageJumpButton.MaxWidth = Math.Max(56, width - 4);
+            ResizeFileTitle(width);
+        }
+
+        private void TitleNavigation_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            ResizeFileTitle(((Grid)TitleNavigation.Parent).ActualWidth);
+        }
+
+        private void ResizeFileTitle(double width)
+        {
+            FileTitleRegion.MaxWidth = Math.Max(0, width - (TitleNavigation.Visibility == Visibility.Visible ? TitleNavigation.ActualWidth + 4 : 0));
         }
 
         private void SearchPanel_SizeChanged(object sender, SizeChangedEventArgs e)

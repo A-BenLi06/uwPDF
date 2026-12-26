@@ -51,7 +51,8 @@ try {
     $deadline=[DateTime]::UtcNow.AddSeconds(45)
     do {
         Start-Sleep -Milliseconds 400
-        if(Test-Path "$state/report.txt"){$report=Get-Content "$state/report.txt" -Raw; if($report){break}}
+        $report=Get-Content "$state/report.txt" -Raw -ErrorAction SilentlyContinue
+        if($report){break}
     } while ([DateTime]::UtcNow -lt $deadline -and (Get-Process -Id $qaPid -ErrorAction SilentlyContinue))
     Get-ChildItem $state -Filter '*.png' | Copy-Item -Destination $qa
     Write-Output $qa

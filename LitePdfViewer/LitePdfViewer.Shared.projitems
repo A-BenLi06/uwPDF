@@ -8,6 +8,7 @@
     <Compile Include="MainPage.DocumentWindow.cs" />
     <Compile Include="MainPage.Tiles.cs" />
     <Compile Include="MainPage.Presentation.cs" />
+    <Compile Include="MainPage.PageJump.cs" />
     <Compile Include="ReadingTileContent.cs" />
     <Compile Include="ReadingTileOwnership.cs" />
     <Compile Include="MainPage.PinnedDocuments.cs" />

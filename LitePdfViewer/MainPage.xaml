@@ -437,8 +437,76 @@
                         <TextBlock x:Name="DraftStatusText" FontSize="10" Foreground="{ThemeResource ReaderSecondaryTextBrush}"
                         TextTrimming="CharacterEllipsis" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
                     </StackPanel>
-                    <TextBlock x:Name="TitlePageCount" Grid.Column="1" HorizontalAlignment="Left" Text="{Binding Text, ElementName=PageStatusText}" FontSize="12"
-                        Margin="6,0,0,0" Foreground="{ThemeResource ReaderSecondaryTextBrush}" VerticalAlignment="Center" IsHitTestVisible="False" />
+                    <StackPanel x:Name="TitleNavigation" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left"
+                        Margin="4,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" SizeChanged="TitleNavigation_SizeChanged">
+                        <Button x:Uid="PreviousButton" x:Name="PreviousButton" Style="{StaticResource ReaderButtonStyle}" Click="PreviousButton_Click">
+                            <FontIcon Glyph="&#xE76B;" FontSize="13" />
+                        </Button>
+                        <Button x:Uid="PageJumpButton" x:Name="PageJumpButton" Style="{StaticResource ReaderButtonStyle}"
+                            Width="Auto" MinWidth="56" Click="OpenPageJump">
+                            <TextBlock Margin="8,0" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                                <Run x:Name="TitleCurrent" FontWeight="SemiBold" /><Run x:Name="TitleTotal" Foreground="{ThemeResource ReaderSecondaryTextBrush}" />
+                            </TextBlock>
+                            <FlyoutBase.AttachedFlyout>
+                                <Flyout x:Name="PageNumberFlyout" Placement="Bottom" Opened="PageNumberFlyout_Opened" Closed="PageNumberFlyout_Closed">
+                                    <Flyout.FlyoutPresenterStyle>
+                                        <Style TargetType="FlyoutPresenter">
+                                            <Setter Property="Padding" Value="12" />
+                                            <Setter Property="MaxWidth" Value="340" />
+                                        </Style>
+                                    </Flyout.FlyoutPresenterStyle>
+                                    <ScrollViewer x:Name="JumpViewport" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                        <StackPanel x:Name="JumpPanel" Padding="2">
+                                            <Grid Margin="0,0,0,8">
+                                                <TextBlock x:Name="JumpHeading" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" Margin="4,0" />
+                                                <Button x:Name="KeypadToggle" HorizontalAlignment="Right" Style="{StaticResource ReaderButtonStyle}" Click="ToggleJumpKeypad">
+                                                    <FontIcon Glyph="&#xE765;" />
+                                                </Button>
+                                            </Grid>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <Button x:Name="JumpPrevious" Style="{StaticResource ReaderButtonStyle}" Click="StepJump">
+                                                    <FontIcon Glyph="&#xE76B;" FontSize="14" />
+                                                </Button>
+                                                <TextBox x:Name="PageNumberInput" Grid.Column="1" InputScope="Number"
+                                                    MinWidth="0" TextAlignment="Center" VerticalContentAlignment="Center"
+                                                    Padding="4,0" TextChanged="JumpTextChanged" />
+                                                <TextBlock x:Name="JumpTotal" Grid.Column="2" Margin="8,0,4,0" FontSize="14"
+                                                    Foreground="{ThemeResource ReaderSecondaryTextBrush}" VerticalAlignment="Center" />
+                                                <Button x:Name="JumpNext" Grid.Column="3" Style="{StaticResource ReaderButtonStyle}" Click="StepJump">
+                                                    <FontIcon Glyph="&#xE76C;" FontSize="14" />
+                                                </Button>
+                                            </Grid>
+                                            <TextBlock x:Name="PageNumberError" Margin="4,6,4,0" TextWrapping="Wrap"
+                                                Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
+                                            <Slider x:Name="PageScrubber" Margin="4,4,4,0" Minimum="1" StepFrequency="1"
+                                                IsThumbToolTipEnabled="False" ValueChanged="ScrubberChanged" />
+                                            <Grid Margin="4,-4,4,8">
+                                                <TextBlock x:Name="JumpMinimum" FontSize="12" Foreground="{ThemeResource ReaderSecondaryTextBrush}" />
+                                                <TextBlock x:Name="JumpMaximum" HorizontalAlignment="Right" FontSize="12" Foreground="{ThemeResource ReaderSecondaryTextBrush}" />
+                                            </Grid>
+                                            <Grid x:Name="JumpKeypad" Margin="0,0,0,8" Visibility="Collapsed" />
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <Button x:Uid="JumpFirst" x:Name="JumpFirst" Click="JumpEdge" Margin="2" Padding="3,0" HorizontalAlignment="Stretch" />
+                                                <Button x:Uid="JumpLast" x:Name="JumpLast" Grid.Column="1" Click="JumpEdge" Margin="2" Padding="3,0" HorizontalAlignment="Stretch" />
+                                                <Button x:Uid="PageJumpGoButton" x:Name="PageJumpGoButton" Grid.Column="2" Style="{StaticResource AccentButtonStyle}"
+                                                    MinWidth="0" Padding="4,0" Margin="2" HorizontalAlignment="Stretch" Click="PageJumpGoButton_Click" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                </Flyout>
+                            </FlyoutBase.AttachedFlyout>
+                        </Button>
+                        <Button x:Uid="NextButton" x:Name="NextButton" Style="{StaticResource ReaderButtonStyle}" Click="NextButton_Click">
+                            <FontIcon Glyph="&#xE76C;" FontSize="13" />
+                        </Button>
+                    </StackPanel>
                 </Grid>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">
                     <Button x:Uid="ReaderMoreButton" x:Name="ReaderMoreButton" Style="{StaticResource ReaderButtonStyle}">
@@ -720,42 +788,6 @@
                     StrokeThickness="1" />
                 <StackPanel Orientation="Horizontal" Margin="6,4" VerticalAlignment="Center">
 
-                    <!-- page navigation -->
-                    <Button x:Uid="PreviousButton"
-                        x:Name="PreviousButton"
-                        Style="{StaticResource HudButtonStyle}"
-                        Click="PreviousButton_Click">
-                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE76B;" FontSize="16" />
-                    </Button>
-                    <Button x:Uid="PageJumpButton" x:Name="PageJumpButton"
-                        Style="{StaticResource HudTextButtonStyle}">
-                        <TextBlock x:Name="PageStatusText" MinWidth="52" VerticalAlignment="Center"
-                            FontSize="12" Foreground="{ThemeResource ReaderHudTextBrush}"
-                            Text="0 / 0" TextAlignment="Center" />
-                        <Button.Flyout>
-                            <Flyout x:Name="PageNumberFlyout" Placement="Top" Opened="PageNumberFlyout_Opened">
-                                <StackPanel Width="212" Padding="4">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBox x:Uid="PageNumberInput" x:Name="PageNumberInput" Width="118"
-                                            FontSize="14" InputScope="Number" KeyDown="PageNumberInput_KeyDown" />
-                                        <Button x:Uid="PageJumpGoButton" Margin="8,0,0,0" MinWidth="48"
-                                            VerticalAlignment="Bottom" Click="PageJumpGoButton_Click" />
-                                    </StackPanel>
-                                    <TextBlock x:Name="PageNumberError" Margin="0,6,0,0" TextWrapping="Wrap"
-                                        Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
-                                </StackPanel>
-                            </Flyout>
-                        </Button.Flyout>
-                    </Button>
-                    <Button x:Uid="NextButton"
-                        x:Name="NextButton"
-                        Style="{StaticResource HudButtonStyle}"
-                        Click="NextButton_Click">
-                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE76C;" FontSize="16" />
-                    </Button>
-
-                    <Rectangle Width="1" Height="18" RadiusX="0.5" RadiusY="0.5" Margin="7,0" Fill="{ThemeResource ReaderHudBorderBrush}" />
-
                     <!-- zoom controls -->
                     <Button x:Uid="ZoomOutButton"
                         x:Name="ZoomOutButton"
@@ -839,14 +871,13 @@
         <Border x:Name="SlideControls" Visibility="Collapsed" Background="#ED202020" CornerRadius="8"
             Padding="6" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,20">
             <StackPanel>
-                <TextBlock x:Name="SlideNumberError" Margin="6" Visibility="Collapsed" />
                 <StackPanel Orientation="Horizontal">
                     <Button x:Name="SlidePrevious" Click="SlidePreviousClick" Style="{StaticResource HudButtonStyle}">
                         <FontIcon Glyph="&#xE76B;" />
                     </Button>
-                    <TextBox x:Name="SlideNumber" Width="74" InputScope="Number" TextAlignment="Center"
-                        GotFocus="SlideNumberFocused" LostFocus="SlideNumberBlurred" KeyDown="SlideNumberKey" />
-                    <TextBlock x:Name="SlideCount" VerticalAlignment="Center" Margin="6,0,8,0" />
+                    <Button x:Name="SlideJump" Style="{StaticResource HudTextButtonStyle}" Click="OpenPageJump" MinWidth="68" Height="36">
+                        <TextBlock x:Name="SlideCount" Margin="6,0" VerticalAlignment="Center" />
+                    </Button>
                     <Button x:Name="SlideNext" Click="SlideNextClick" Style="{StaticResource HudButtonStyle}">
                         <FontIcon Glyph="&#xE76C;" />
                     </Button>

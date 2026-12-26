@@ -56,12 +56,15 @@ namespace LitePdfViewer
                 HandleSlideKey(VirtualKey.W);
                 CheckSlide(SlideCover.Visibility == Visibility.Collapsed, "unblank");
                 HandleSlideKey(VirtualKey.G);
-                SlideNumber.Text = "4";
-                SubmitSlideNumber();
-                CheckSlide(show.Index == 1 && SlideNumberError.Visibility == Visibility.Visible, "reject invalid jump");
-                SlideNumber.Text = "3";
-                SubmitSlideNumber();
+                await Task.Delay(450);
+                PageNumberInput.Text = "4";
+                ApplyPageNumber();
+                CheckSlide(show.Index == 1 && PageNumberError.Visibility == Visibility.Visible, "reject invalid jump");
+                PageNumberInput.Text = "3";
+                ApplyPageNumber();
                 CheckSlide(show.Index == 2, "jump");
+                await Task.Delay(300);
+                CheckSlide(!jumpOpen, "flyout dismissed");
                 CheckSlide(HandlePresentationKey(VirtualKey.Escape, false), "Esc");
                 await Task.Delay(1000);
                 report += " returned to " + pageIndex + " at " + DocumentScroller.HorizontalOffset + ", " +

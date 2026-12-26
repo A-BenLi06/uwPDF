@@ -734,7 +734,7 @@ https://github.com/A-BenLi06/uwPDF/issues</value>
   <data name="PageJumpButton.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>跳至頁碼</value>
   </data>
-  <data name="PageNumberInput.Header" xml:space="preserve">
+  <data name="JumpNumberLabel" xml:space="preserve">
     <value>頁碼</value>
   </data>
   <data name="PageJumpGoButton.Content" xml:space="preserve">
@@ -762,4 +762,10 @@ https://github.com/A-BenLi06/uwPDF/issues</value>
   <data name="NewDocumentTab" xml:space="preserve"><value>在新索引標籤中開啟 PDF</value></data>
   <data name="MoveDocumentTab" xml:space="preserve"><value>移至新視窗</value></data>
   <data name="FitButton.Content" xml:space="preserve"><value>符合頁面</value></data>
+  <data name="JumpFirst.Content" xml:space="preserve"><value>首頁</value></data>
+  <data name="JumpLast.Content" xml:space="preserve"><value>末頁</value></data>
+  <data name="JumpClear" xml:space="preserve"><value>清除</value></data>
+  <data name="JumpBackspace" xml:space="preserve"><value>退格</value></data>
+  <data name="JumpKeypadLabel" xml:space="preserve"><value>數字鍵盤</value></data>
+  <data name="JumpHeading" xml:space="preserve"><value>跳至頁面</value></data>
 </root>

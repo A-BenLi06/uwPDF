@@ -24,22 +24,63 @@ namespace LitePdfViewer
             Application.Current.Exit();
         }
 
+        internal async Task CheckJumpAsync(StorageFolder folder)
+        {
+            ShowPageJump(false);
+            await Task.Delay(450);
+            if (!jumpOpen || PageNumberInput.SelectionLength != 1 || JumpKeypad.Visibility != Visibility.Collapsed)
+                throw new Exception("Initial keyboard focus/selection");
+            await TabHost.CaptureAsync(folder, "keyboard.png", JumpPanel);
+            PageNumberInput.Text = "4";
+            await Task.Delay(100);
+            ApplyPageNumber();
+            if (pageIndex != 0 || PageNumberError.Visibility != Visibility.Visible) throw new Exception("Invalid entry");
+            ToggleJumpKeypad(null, null);
+            await Task.Delay(350);
+            if (JumpKeypad.Children.Count != 12 || !PageNumberInput.IsReadOnly) throw new Exception("Touch layout");
+            EnterJumpDigit(2);
+            EnterJumpDigit(1);
+            EnterJumpDigit(-2);
+            if (PageNumberInput.Text != "2") throw new Exception("Keypad edits: " + PageNumberInput.Text);
+            EnterJumpDigit(-1);
+            EnterJumpDigit(2);
+            await Task.Delay(250);
+            await TabHost.CaptureAsync(folder, "touch.png", JumpPanel);
+            ApplyPageNumber();
+            await Task.Delay(500);
+            if (pageIndex != 1 || jumpOpen) throw new Exception("Touch jump");
+            ShowPageJump(true);
+            await Task.Delay(400);
+            jumpScrubbing = true;
+            PageScrubber.Value = 3;
+            await Task.Delay(150);
+            if (pageIndex != 1 || PageNumberInput.Text != "3") throw new Exception("Premature slider jump");
+            FinishScrub();
+            await Task.Delay(450);
+            if (pageIndex != 2 || jumpOpen) throw new Exception("Slider release");
+            ShowPageJump(false);
+            await Task.Delay(400);
+            JumpEdge(JumpFirst, null);
+            await Task.Delay(450);
+            if (pageIndex != 0 || jumpOpen) throw new Exception("First page");
+        }
+
         internal void CheckGeometry(bool multiple)
         {
             if ((FileNameText.Visibility == Visibility.Visible) == multiple ||
                 ThumbnailPane.TransformToVisual(this).TransformPoint(new Windows.Foundation.Point()).X > 1 ||
                 ThumbnailExtent.TransformToVisual(ThumbnailScroller).TransformPoint(new Windows.Foundation.Point()).Y > 5 ||
-                TitlePageCount.Text != PageStatusText.Text || HudBar.IsHitTestVisible)
-                throw new Exception("Reader layout: " + TitlePageCount.Text + ", " + PageStatusText.Text);
+                TitleNavigation.Visibility != Visibility.Visible || PageJumpButton.ActualWidth < 50 || string.IsNullOrEmpty(TitleCurrent.Text) || HudBar.IsHitTestVisible)
+                throw new Exception("Reader layout: " + TitleCurrent.Text + TitleTotal.Text);
         }
     }
 
     internal sealed partial class DocumentTabsHost
     {
-        private async Task CaptureAsync(StorageFolder folder, string name)
+        internal async Task CaptureAsync(StorageFolder folder, string name, UIElement element = null)
         {
             var bitmap = new RenderTargetBitmap();
-            await bitmap.RenderAsync(this);
+            await bitmap.RenderAsync(element ?? this);
             var pixels = await bitmap.GetPixelsAsync();
             var file = await folder.CreateFileAsync(name, CreationCollisionOption.ReplaceExisting);
             using (var stream = await file.OpenAsync(FileAccessMode.ReadWrite))
@@ -61,6 +102,7 @@ namespace LitePdfViewer
             if (caption.Visibility != Visibility.Collapsed) throw new Exception("Single caption");
             ActiveReader.CheckGeometry(false);
             await CaptureAsync(folder, "single.png");
+            await ActiveReader.CheckJumpAsync(folder);
             var view = Windows.UI.ViewManagement.ApplicationView.GetForCurrentView();
             var original = Window.Current.Bounds;
             if (view.TryResizeView(new Windows.Foundation.Size(500, 520)))

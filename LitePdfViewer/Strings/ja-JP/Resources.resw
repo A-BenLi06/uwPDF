@@ -734,7 +734,7 @@ https://github.com/A-BenLi06/uwPDF/issues</value>
   <data name="PageJumpButton.[using:Windows.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>ページへ移動</value>
   </data>
-  <data name="PageNumberInput.Header" xml:space="preserve">
+  <data name="JumpNumberLabel" xml:space="preserve">
     <value>ページ番号</value>
   </data>
   <data name="PageJumpGoButton.Content" xml:space="preserve">
@@ -762,4 +762,10 @@ https://github.com/A-BenLi06/uwPDF/issues</value>
   <data name="NewDocumentTab" xml:space="preserve"><value>新しいタブで PDF を開く</value></data>
   <data name="MoveDocumentTab" xml:space="preserve"><value>新しいウィンドウに移動</value></data>
   <data name="FitButton.Content" xml:space="preserve"><value>ページ全体を表示</value></data>
+  <data name="JumpFirst.Content" xml:space="preserve"><value>先頭</value></data>
+  <data name="JumpLast.Content" xml:space="preserve"><value>最後</value></data>
+  <data name="JumpClear" xml:space="preserve"><value>クリア</value></data>
+  <data name="JumpBackspace" xml:space="preserve"><value>一字削除</value></data>
+  <data name="JumpKeypadLabel" xml:space="preserve"><value>テンキー</value></data>
+  <data name="JumpHeading" xml:space="preserve"><value>ページ移動</value></data>
 </root>

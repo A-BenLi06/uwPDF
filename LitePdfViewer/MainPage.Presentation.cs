@@ -37,12 +37,12 @@ namespace LitePdfViewer
         {
             AutomationProperties.SetName(SlidePrevious, L.Get("PreviousPage"));
             AutomationProperties.SetName(SlideNext, L.Get("NextPage"));
-            AutomationProperties.SetName(SlideNumber, L.Get("PageNumberInput.Header"));
+
             Unloaded += (s, e) => StopPresentation();
             slideTimer.Tick += (s, e) =>
             {
                 slideTimer.Stop();
-                if (SlideNumber.FocusState == FocusState.Unfocused)
+                if (!jumpOpen)
                     SlideControls.Visibility = Visibility.Collapsed;
             };
         }
@@ -74,7 +74,6 @@ namespace LitePdfViewer
                 Presentation.Visibility = Visibility.Visible;
                 SlideLoading.IsActive = true;
                 SlideSurface.Focus(FocusState.Programmatic);
-                SlideCount.Text = "/ " + session.Count.ToString(CultureInfo.CurrentCulture);
                 UpdateSlideNumber();
                 if (readingCopy != null || HasUnsavedChanges())
                 {
@@ -113,6 +112,7 @@ namespace LitePdfViewer
         {
             var session = show;
             if (session == null) return;
+            if (jumpOpen) PageNumberFlyout.Hide();
             show = null;
             TabHost.SetPresenting(false);
             slideTimer.Stop();
@@ -197,7 +197,7 @@ namespace LitePdfViewer
 
         private void UpdateSlideNumber()
         {
-            SlideNumber.Text = (show.Index + 1).ToString(CultureInfo.CurrentCulture);
+            SlideCount.Text = string.Format(CultureInfo.CurrentCulture, "{0} / {1}", show.Index + 1, show.Count);
             SlidePrevious.IsEnabled = show.Index > 0;
             SlideNext.IsEnabled = show.Index + 1 < show.Count;
         }
@@ -220,7 +220,15 @@ namespace LitePdfViewer
 
         private void PresentationKey(object sender, KeyRoutedEventArgs e)
         {
-            if (HandlePresentationKey(e.Key, e.Handled)) e.Handled = true;
+            if (jumpOpen) return;
+            if (!e.Handled && e.Key == VirtualKey.G && document != null &&
+                Window.Current.CoreWindow.GetKeyState(VirtualKey.Control).HasFlag(CoreVirtualKeyStates.Down) &&
+                !Window.Current.CoreWindow.GetKeyState(VirtualKey.Menu).HasFlag(CoreVirtualKeyStates.Down))
+            {
+                e.Handled = true;
+                ShowPageJump(false);
+            }
+            else if (HandlePresentationKey(e.Key, e.Handled)) e.Handled = true;
             else if (show == null) Page_KeyDown(sender, e);
         }
 
@@ -237,12 +245,6 @@ namespace LitePdfViewer
             }
             if (key == VirtualKey.Escape) { StopPresentation(); return true; }
             if (handled) return false;
-            if (SlideNumber.FocusState != FocusState.Unfocused)
-            {
-                if (key != VirtualKey.Tab) return false;
-                SlideSurface.Focus(FocusState.Programmatic);
-                return true;
-            }
             HandleSlideKey(key);
             return true;
         }
@@ -261,8 +263,7 @@ namespace LitePdfViewer
                     SlideControls.Visibility = Visibility.Collapsed;
                     break;
                 case VirtualKey.G:
-                    RevealSlideControls();
-                    SlideNumber.Focus(FocusState.Programmatic);
+                    ShowPageJump(false);
                     break;
                 case VirtualKey.Home: MoveSlide(0); break;
                 case VirtualKey.End: MoveSlide(show.Count - 1L); break;
@@ -286,32 +287,6 @@ namespace LitePdfViewer
             if (SlideCover.Visibility != Visibility.Visible &&
                 e.Pointer.PointerDeviceType == Windows.Devices.Input.PointerDeviceType.Mouse)
                 RevealSlideControls();
-        }
-
-        private void SlideNumberFocused(object sender, RoutedEventArgs e) { SlideNumber.SelectAll(); }
-        private void SlideNumberBlurred(object sender, RoutedEventArgs e)
-        {
-            SlideNumberError.Visibility = Visibility.Collapsed;
-            if (show != null) { UpdateSlideNumber(); RevealSlideControls(); }
-        }
-
-        private void SlideNumberKey(object sender, KeyRoutedEventArgs e)
-        {
-            if (show == null || e.Key != VirtualKey.Enter) return;
-            e.Handled = true;
-            SubmitSlideNumber();
-        }
-
-        private void SubmitSlideNumber()
-        {
-            uint number;
-            if (TryReadPageNumber(SlideNumber.Text, show.Count, out number)) MoveSlide(number - 1);
-            else
-            {
-                SlideNumberError.Text = L.Format("PageNumberOutOfRange", show.Count);
-                SlideNumberError.Visibility = Visibility.Visible;
-                SlideNumber.SelectAll();
-            }
         }
 
         private void SlideWheel(object sender, PointerRoutedEventArgs e)

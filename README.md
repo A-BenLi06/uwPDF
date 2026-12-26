@@ -96,7 +96,8 @@ The toolbar shares the window title row while one PDF is open. Open another PDF 
 
 - Use **Ctrl+Tab** or **Ctrl+Shift+Tab** to cycle. Close with **Ctrl+W** or a middle click. **Ctrl+Shift+T** reopens the last closed PDF in that window.
 - Drag a tab outside the window to read side by side, or right-click it and choose **Move to new window**. Drag a tab or a single document’s filename into another uwPDF window to merge. Resolve any pending edits when prompted before moving.
-- Move the pointer near the bottom center or tap the lower edge to reveal navigation and zoom. Select the percentage for a custom zoom, width fit or whole-page fit. Narrow windows put Share and Save in the More menu.
+- Select the page counter or press **Ctrl+G**. Type a page number and press **Enter**, or drag the slider and release to jump. **Esc** cancels. Touch opens a numeric keypad automatically. The keyboard icon toggles it.
+- Move the pointer near the bottom center or tap the lower edge to reveal zoom controls. Select the percentage for a custom zoom, width fit or whole-page fit. Narrow windows put Share and Save in the More menu.
 
 ### Full-screen presentation
 

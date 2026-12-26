@@ -20,7 +20,7 @@ namespace LitePdfViewer
                 var root = popup.Child as FrameworkElement;
                 if (root == null) continue;
                 // The HUD input flyouts follow the HUD theme.
-                if (IsPopupAncestor(root, ZoomInputBox) || IsPopupAncestor(root, PageNumberInput))
+                if (IsPopupAncestor(root, ZoomInputBox) || (show != null && IsPopupAncestor(root, PageNumberInput)))
                     root.RequestedTheme = ElementTheme.Dark;
                 else BindReaderTheme(root);
             }
