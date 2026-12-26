@@ -240,3 +240,11 @@ Recycled 718 historical packaging files from AppPackages, CI, the duplicate 1.0.
 
 - Merged origin/main at bacb6f8 into local main at ac7dd6e to retain the 1.0.27.0 reader work and the upstream GitHub Actions updates. The merge applied cleanly and changed only the build, CI, and release workflows before this log entry.
 - Ran scripts/Invoke-CiTests.ps1 on the merged tree. All 24 regression suites passed, along with the release asset, release source, and localization checks. The localization check covered 239 resources in four languages.
+
+## 2026-12-26 21:13:07 +08:00 — Publish uwPDF 1.0.27.0 on GitHub
+
+- Built the [release](https://github.com/A-BenLi06/uwPDF/releases/tag/v1.0.27.0) from main at c41f8e1 in a clean detached worktree. The earlier four-platform candidate predated the removal of tabs. The annotated tag v1.0.27.0 resolves to the exact release source.
+- Signed four reader packages and three optional Explorer thumbnail packages with the existing sideload certificate. Included four complete installer ZIPs, the public certificate, combined build metadata and SHA-256 checksums. The Chinese release notes cover the changes since 1.0.15.0 and explain how to install the optional companion.
+- Verified architecture, Windows baselines, WinRT registration, package signatures and payloads, installer contents and dependency signatures. The x86 and x64 thumbnail fixtures passed. Downloaded all 14 draft assets and compared their hashes with the original files and GitHub digests before publication. Confirmed Latest status and rechecked the published digests.
+- Archived the verified files under artifacts/releases/v1.0.27.0 and logs under artifacts/release-audit-1.0.27.0. ARM device testing and Windows 10 Start, Explorer and physical touch acceptance remain outstanding.
+- Removed the shared source junction before cleanup. Git unregistered the temporary worktree but left files in C:\tmp\uwpdf-r27. Local policy blocked recursive removal of the remaining directory.
