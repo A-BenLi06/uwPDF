@@ -322,3 +322,10 @@ Recycled 718 historical packaging files from AppPackages, CI, the duplicate 1.0.
 
 - Added release notes for presentation, tabs, touch navigation and the Xbox reader. Documented shared x64 deployment and the outstanding console checks.
 - Build from a clean detached checkout of this commit to keep local web drafts and earlier test packages out of the release.
+
+## 2026-12-27 15:00:03 +08:00 · Publish uwPDF 1.1.0 on GitHub
+
+- Published [v1.1.0.0](https://github.com/A-BenLi06/uwPDF/releases/tag/v1.1.0.0) as Latest after [CI](https://github.com/A-BenLi06/uwPDF/actions/runs/52071303940) passed. The annotated remote tag resolves to cf5aba46f49cbf78b515dd387d743198fd37a0e1, the exact commit used for all seven signed packages.
+- Verified the OS baselines, native binaries, WinRT registrations, package signatures, installer contents and dependency signatures. The x86 and x64 Explorer rendering tests passed. The release notes describe the Xbox and ARM hardware checks that remain open.
+- Downloaded all 14 draft assets, compared each with local SHA-256 and GitHub digests, then rechecked the public release and Latest status. Archived the files in artifacts/releases/v1.1.0.0 and evidence in artifacts/release-audit-1.1.0.0.
+- Detached the shared source junction. Git unregistered the temporary checkout but left build files in C:/tmp/uwpdf-r110.
