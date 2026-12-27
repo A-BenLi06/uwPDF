@@ -67,6 +67,8 @@ namespace LitePdfViewer
 
         private void RestorePosition(ReadingPosition position)
         {
+            // Sidebar layout can trigger a refit before the saved zoom is applied.
+            fitPageToViewport = false;
             thumbnailPreference = thumbsRequested = position.Thumbnails;
             ThumbsToggle.IsChecked = thumbsRequested;
             SetThumbsVisible(thumbsRequested);

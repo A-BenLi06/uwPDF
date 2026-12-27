@@ -65,6 +65,23 @@ namespace LitePdfViewer
             if (pageIndex != 0 || jumpOpen) throw new Exception("First page");
         }
 
+        internal async Task CheckFitButtonsAsync(StorageFolder folder)
+        {
+            RevealHud();
+            FitWidth_Click(HudFitWidth, null);
+            await Task.Delay(700);
+            if (fitPageToViewport || Math.Abs(DocumentScroller.ZoomFactor * (lastColumnWidth + 2 * PageBorderThickness)
+                - DocumentScroller.ViewportWidth) > 1) throw new Exception("Fit width");
+            FitButton_Click(HudFitPage, null);
+            await Task.Delay(700);
+            if (!fitPageToViewport || Math.Abs(DocumentScroller.ZoomFactor - FitZoom(GetCurrentPageView(), false)) > .005 ||
+                HudFitPage.ActualWidth < 44 || HudFitWidth.ActualWidth < 44 ||
+                string.IsNullOrEmpty(Windows.UI.Xaml.Automation.AutomationProperties.GetName(HudFitWidth)))
+                throw new Exception("Fit page or toolbar geometry");
+            RevealHud();
+            await TabHost.CaptureAsync(folder, "fit.png", HudBar);
+        }
+
         internal void CheckGeometry(bool multiple)
         {
             if ((FileNameText.Visibility == Visibility.Visible) == multiple ||
@@ -113,6 +130,7 @@ namespace LitePdfViewer
                 view.TryResizeView(new Windows.Foundation.Size(original.Width, original.Height));
                 await Task.Delay(600);
             }
+            await ActiveReader.CheckFitButtonsAsync(folder);
             var position = new MainPage.ReadingPosition { Page = 0, Zoom = 1.35f, X = 50, Y = 390, Thumbnails = true };
             if (!await ActiveReader.RestorePositionAsync(position)) throw new Exception("Initial view not applied");
             await Task.Delay(500);
@@ -126,7 +144,7 @@ namespace LitePdfViewer
             if (tabs.Count != 3 || caption.Visibility != Visibility.Visible || caption.ActualHeight > 40)
                 throw new Exception("Tab strip size");
             var actual = ActiveReader.CapturePosition();
-            if (!actual.Thumbnails || Math.Abs(actual.Y - position.Y) > 1 || actual.Zoom != position.Zoom)
+            if (actual.Fit || !actual.Thumbnails || Math.Abs(actual.Y - position.Y) > 1 || actual.Zoom != position.Zoom)
                 throw new Exception("Switch " + actual.Y + " " + actual.Zoom);
             await CaptureAsync(folder, "tabs.png");
             await CloseAsync(tabs[1]);

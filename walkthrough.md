@@ -270,3 +270,9 @@ Recycled 718 historical packaging files from AppPackages, CI, the duplicate 1.0.
 - Select the page number on open for replacement. Touch uses an optional 12-key pad with 44 DIP targets and a read-only display to avoid a second keyboard. The slider previews the target and commits on release to avoid rendering intermediate pages. The flyout checks document and presentation identity before navigating.
 - Updated four locales, README and native QA. Poll the QA report directly to tolerate the file becoming available during a read. Initial full-screen runs failed at entry or initial slide visibility. A subsequent unmodified full-screen check passed, including jump validation and restoration of scroll, zoom and fit state. The tab suite passed keypad, range, slider and tab checks using handlers. Physical touch and a Windows 10 1607 device remain untested.
 - All 27 CI checks passed, with 254 localized resources per language. The x64 Debug APPX passed minimum and target version checks at 10.0.14393.0. Prepared a separate 238-page local demo for the preview only.
+
+## 2026-12-27 12:46:20 +08:00 — Direct page and width fit controls
+
+- Added two touch targets beside zoom so readers can recover a whole page or fill the reading width without opening a menu. Kept the existing localized commands, keyboard shortcut and auto-hide behavior. Used 44 DIP targets for the zoom row and reviewed the rendered toolbar.
+- The new native test exposed stale whole-page fit during manual position restoration. Clear fit before applying sidebar layout so an old refit cannot overwrite a restored zoom. Confirmed 135% and the original offsets survive a tab switch after using both fit actions.
+- The x64 tabs suite, 27 CI checks and APPX minimum and target checks at 10.0.14393.0 passed. The suite invokes handlers directly. Physical touch was not tested.

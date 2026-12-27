@@ -157,6 +157,11 @@ namespace LitePdfViewer
             InitializePrinting();
             InitializePresentation();
             InitializePageJump();
+            AutomationProperties.SetName(HudFitPage, L.Get("FitPage"));
+            ToolTipService.SetToolTip(HudFitPage, L.Get("FitPageTip"));
+            var widthLabel = (string)FitWidthCommand.Content;
+            AutomationProperties.SetName(HudFitWidth, widthLabel);
+            ToolTipService.SetToolTip(HudFitWidth, widthLabel);
             try
             {
                 dpiScale = DisplayInformation.GetForCurrentView().RawPixelsPerViewPixel;

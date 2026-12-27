@@ -790,14 +790,14 @@
 
                     <!-- zoom controls -->
                     <Button x:Uid="ZoomOutButton"
-                        x:Name="ZoomOutButton"
+                        x:Name="ZoomOutButton" MinWidth="44" Height="44"
                         Style="{StaticResource HudButtonStyle}"
                         Click="ZoomOutButton_Click">
                         <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE738;" FontSize="16" />
                     </Button>
 
                     <Button x:Uid="ZoomPercentButton"
-                        x:Name="ZoomPercentButton"
+                        x:Name="ZoomPercentButton" MinWidth="44" Height="44"
                         Style="{StaticResource HudTextButtonStyle}"
                         Click="ZoomPercentButton_Click">
                         <TextBlock
@@ -834,7 +834,7 @@
                                         MinWidth="46"
                                         Click="ZoomInputOkButton_Click" />
                                 </StackPanel>
-                                <Button x:Uid="FitWidthCommand" HorizontalAlignment="Stretch" Margin="0,6,0,0" Click="FitWidth_Click" />
+                                <Button x:Uid="FitWidthCommand" x:Name="FitWidthCommand" HorizontalAlignment="Stretch" Margin="0,6,0,0" Click="FitWidth_Click" />
                                 <Button x:Uid="FitButton" x:Name="FitButton" HorizontalAlignment="Stretch" Margin="0,4,0,0" Click="FitButton_Click" />
                                 </StackPanel>
                             </Flyout>
@@ -842,10 +842,22 @@
                     </Button>
 
                     <Button x:Uid="ZoomInButton"
-                        x:Name="ZoomInButton"
+                        x:Name="ZoomInButton" MinWidth="44" Height="44"
                         Style="{StaticResource HudButtonStyle}"
                         Click="ZoomInButton_Click">
                         <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE710;" FontSize="16" />
+                    </Button>
+
+                    <Rectangle Width="1" Height="18" Margin="5,0" Fill="{ThemeResource ReaderHudTextBrush}" Opacity="0.25" />
+                    <Button x:Name="HudFitPage" Style="{StaticResource HudButtonStyle}" Width="44" Height="44"
+                        Click="FitButton_Click">
+                        <Path Stroke="{ThemeResource ReaderHudTextBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                            Data="M 5,1 H 1 V 5 M 15,1 H 19 V 5 M 1,15 V 19 H 5 M 19,15 V 19 H 15 M 6,4 H 14 V 16 H 6 Z" />
+                    </Button>
+                    <Button x:Name="HudFitWidth" Style="{StaticResource HudButtonStyle}" Width="44" Height="44"
+                        Click="FitWidth_Click">
+                        <Path Stroke="{ThemeResource ReaderHudTextBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                            Data="M 1,2 V 18 M 19,2 V 18 M 4,10 H 16 M 8,6 L 4,10 L 8,14 M 12,6 L 16,10 L 12,14" />
                     </Button>
 
                 </StackPanel>
