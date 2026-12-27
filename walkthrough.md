@@ -276,3 +276,9 @@ Recycled 718 historical packaging files from AppPackages, CI, the duplicate 1.0.
 - Added two touch targets beside zoom so readers can recover a whole page or fill the reading width without opening a menu. Kept the existing localized commands, keyboard shortcut and auto-hide behavior. Used 44 DIP targets for the zoom row and reviewed the rendered toolbar.
 - The new native test exposed stale whole-page fit during manual position restoration. Clear fit before applying sidebar layout so an old refit cannot overwrite a restored zoom. Confirmed 135% and the original offsets survive a tab switch after using both fit actions.
 - The x64 tabs suite, 27 CI checks and APPX minimum and target checks at 10.0.14393.0 passed. The suite invokes handlers directly. Physical touch was not tested.
+
+## 2026-12-27 12:54:31 +08:00 — One fit button in the zoom toolbar
+
+- Combined the two actions in a single 44 DIP button. Manual zoom leads to whole-page fit, then width fit. The icon, tooltip and accessible name follow the existing fit mode so keyboard and gesture changes also update the next action.
+- Kept explicit choices in the percentage menu. Updated README and the native tab test. Verified the page, width and page sequence through the handler, checked both toolbar captures and confirmed tab restoration. Physical touch remains untested.
+- All 27 CI checks passed. The x64 Debug APPX retained minimum and target 10.0.14393.0.

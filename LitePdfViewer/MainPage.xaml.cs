@@ -157,11 +157,7 @@ namespace LitePdfViewer
             InitializePrinting();
             InitializePresentation();
             InitializePageJump();
-            AutomationProperties.SetName(HudFitPage, L.Get("FitPage"));
-            ToolTipService.SetToolTip(HudFitPage, L.Get("FitPageTip"));
-            var widthLabel = (string)FitWidthCommand.Content;
-            AutomationProperties.SetName(HudFitWidth, widthLabel);
-            ToolTipService.SetToolTip(HudFitWidth, widthLabel);
+            UpdateFitButton();
             try
             {
                 dpiScale = DisplayInformation.GetForCurrentView().RawPixelsPerViewPixel;
@@ -1538,6 +1534,21 @@ namespace LitePdfViewer
             }
             number = (uint)value;
             return number != 0;
+        }
+
+        private void UpdateFitButton()
+        {
+            FitPageIcon.Visibility = fitPageToViewport ? Visibility.Collapsed : Visibility.Visible;
+            FitWidthIcon.Visibility = fitPageToViewport ? Visibility.Visible : Visibility.Collapsed;
+            var label = fitPageToViewport ? (string)FitWidthCommand.Content : L.Get("FitPage");
+            AutomationProperties.SetName(HudFit, label);
+            ToolTipService.SetToolTip(HudFit, fitPageToViewport ? label : L.Get("FitPageTip"));
+        }
+
+        private void HudFit_Click(object sender, RoutedEventArgs e)
+        {
+            if (fitPageToViewport) FitWidth_Click(sender, e);
+            else FitButton_Click(sender, e);
         }
 
         private void FitWidth_Click(object sender, RoutedEventArgs e)

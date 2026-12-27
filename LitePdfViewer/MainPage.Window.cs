@@ -29,7 +29,18 @@ namespace LitePdfViewer
         private bool applyingPreviewSize;
         private ulong applyingPreviewSizeToken;
         private Task<Size> pendingWorkAreaRead;
-        private bool fitPageToViewport;
+        private bool pageFitActive;
+        private bool fitPageToViewport
+        {
+            get { return pageFitActive; }
+            set
+            {
+                if (pageFitActive == value) return;
+                pageFitActive = value;
+                UpdateFitButton();
+            }
+        }
+
         private bool? thumbnailPreference;
         private DispatcherTimer hudIdleTimer;
         private Storyboard hudFade;

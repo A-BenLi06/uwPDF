@@ -65,21 +65,28 @@ namespace LitePdfViewer
             if (pageIndex != 0 || jumpOpen) throw new Exception("First page");
         }
 
-        internal async Task CheckFitButtonsAsync(StorageFolder folder)
+        internal async Task CheckFitButtonAsync(StorageFolder folder)
         {
             RevealHud();
-            FitWidth_Click(HudFitWidth, null);
-            await Task.Delay(700);
-            if (fitPageToViewport || Math.Abs(DocumentScroller.ZoomFactor * (lastColumnWidth + 2 * PageBorderThickness)
-                - DocumentScroller.ViewportWidth) > 1) throw new Exception("Fit width");
-            FitButton_Click(HudFitPage, null);
+            HudFit_Click(HudFit, null);
             await Task.Delay(700);
             if (!fitPageToViewport || Math.Abs(DocumentScroller.ZoomFactor - FitZoom(GetCurrentPageView(), false)) > .005 ||
-                HudFitPage.ActualWidth < 44 || HudFitWidth.ActualWidth < 44 ||
-                string.IsNullOrEmpty(Windows.UI.Xaml.Automation.AutomationProperties.GetName(HudFitWidth)))
+                HudFit.ActualWidth < 44 || FitWidthIcon.Visibility != Visibility.Visible ||
+                Windows.UI.Xaml.Automation.AutomationProperties.GetName(HudFit) != (string)FitWidthCommand.Content)
                 throw new Exception("Fit page or toolbar geometry");
             RevealHud();
             await TabHost.CaptureAsync(folder, "fit.png", HudBar);
+            HudFit_Click(HudFit, null);
+            await Task.Delay(700);
+            if (fitPageToViewport || FitPageIcon.Visibility != Visibility.Visible ||
+                Windows.UI.Xaml.Automation.AutomationProperties.GetName(HudFit) != L.Get("FitPage") ||
+                Math.Abs(DocumentScroller.ZoomFactor * (lastColumnWidth + 2 * PageBorderThickness)
+                - DocumentScroller.ViewportWidth) > 1) throw new Exception("Fit width");
+            RevealHud();
+            await TabHost.CaptureAsync(folder, "width.png", HudBar);
+            HudFit_Click(HudFit, null);
+            await Task.Delay(700);
+            if (!fitPageToViewport) throw new Exception("Return to page fit");
         }
 
         internal void CheckGeometry(bool multiple)
@@ -130,7 +137,7 @@ namespace LitePdfViewer
                 view.TryResizeView(new Windows.Foundation.Size(original.Width, original.Height));
                 await Task.Delay(600);
             }
-            await ActiveReader.CheckFitButtonsAsync(folder);
+            await ActiveReader.CheckFitButtonAsync(folder);
             var position = new MainPage.ReadingPosition { Page = 0, Zoom = 1.35f, X = 50, Y = 390, Thumbnails = true };
             if (!await ActiveReader.RestorePositionAsync(position)) throw new Exception("Initial view not applied");
             await Task.Delay(500);
