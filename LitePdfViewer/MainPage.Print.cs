@@ -56,6 +56,7 @@ namespace LitePdfViewer
         }
         private static bool IsPrintingSupported()
         {
+            if (App.IsXbox) return false;
             if(printingSupported.HasValue) return printingSupported.Value;
             try { printingSupported=PrintManager.IsSupported(); } catch { printingSupported=false; }
             return printingSupported.Value;

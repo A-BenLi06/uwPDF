@@ -15,7 +15,8 @@ function Extract-Method([string]$Source, [string]$Start, [string]$End) {
 $pageSource = Get-Content -LiteralPath (Join-Path $repoRoot 'LitePdfViewer/MainPage.xaml.cs') -Raw
 $windowSource = Get-Content -LiteralPath (Join-Path $repoRoot 'LitePdfViewer/MainPage.Window.cs') -Raw
 $methods = (Extract-Method $pageSource 'private async Task LoadDocumentAsync(' 'private void ThumbsToggle_Click(') +
-    (Extract-Method $windowSource 'private async Task ApplyPreviewWindowSizeAsync(' 'private float FitZoom(')
+    (Extract-Method $windowSource 'private async Task ApplyPreviewWindowSizeAsync(' 'private float FitZoom(') +
+    (Extract-Method $windowSource 'private void FocusXboxReader(' 'private void ReaderToolbar_SizeChanged(')
 switch ($NegativeControl) {
     'NoFinalFit' { $methods = $methods.Replace('                RebuildLayout();', '') }
     'WaitForSizing' { $methods = $methods.Replace('var previewSizing = ApplyPreviewWindowSizeAsync(renderToken, hasIntrinsicSize);', "var previewSizing = ApplyPreviewWindowSizeAsync(renderToken, hasIntrinsicSize);`n await previewSizing;") }
@@ -41,5 +42,5 @@ foreach ($relative in @('LitePdfViewer/MainPage.xaml.cs', 'LitePdfViewer/MainPag
 }
 [pscustomobject]@{
     completed_utc = [DateTime]::UtcNow.ToString('o'); source_sha256 = $hashes
-    scope = 'Actual LoadDocumentAsync, ApplyPreviewWindowSizeAsync, ReadWorkAreaAsync and legacy probe with platform/work doubles and a single-thread synchronization context; first-page/worker independence, final layout dispatch, file-switch races, manual resize, probe sharing/cleanup and nonfatal sizing failures. The final-layout double checks dispatch/zoom-mode ownership, not actual viewport math. Excludes actual window/monitor behavior, PDF rendering and measured latency'
+    scope = 'Actual document startup, auto-sizing, work-area probe, and Xbox focus-target selection with platform/work doubles. Covers first-paint independence, final desktop layout dispatch, file-switch races, manual resize, probe cleanup and Xbox bypass of desktop work-area and resize APIs. Excludes actual Xbox focus routing, Windows display behavior, PDF rendering and measured latency.'
 } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $outputRoot 'result.json') -Encoding UTF8

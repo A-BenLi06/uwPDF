@@ -17,6 +17,7 @@ namespace LitePdfViewer
         private string ocrLanguage = ApplicationData.Current.LocalSettings.Values["OcrLanguage"] as string;
         private PdfTextSource CreateTextSource(StorageFile file)
         {
+            if (App.IsXbox) return new PdfTextSource(file);
             var ocr = new PdfOcrSource(file, ocrLanguage);
             var forced = new System.Collections.Generic.HashSet<uint>(forcedOcrPages);
             return new PdfTextSource(file, ocr.ReadAsync, forced.Contains);
@@ -24,7 +25,7 @@ namespace LitePdfViewer
 
         private async void OcrButton_Click(object sender, RoutedEventArgs args)
         {
-            if (document == null || savingPdf || ocrDialogOpen || historyOpen) return;
+            if (App.IsXbox || document == null || savingPdf || ocrDialogOpen || historyOpen) return;
             HideReaderMore();
             var token = activeRenderToken;
             var view = GetCurrentPageView();

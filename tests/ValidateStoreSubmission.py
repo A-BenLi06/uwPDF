@@ -23,7 +23,11 @@ for name in ('Package.appxmanifest', 'Package.ARM64.appxmanifest'):
     manifest = ET.parse(ROOT / 'LitePdfViewer' / name)
     assert not list(manifest.findall('./{*}Capabilities/*')), name
     versions.add(manifest.find('./{*}Identity').attrib['Version'])
-assert versions == {'1.0.15.0'}
+assembly = (ROOT / 'LitePdfViewer/Properties/AssemblyInfo.cs').read_text(encoding='utf-8-sig')
+file_version = re.search(r'AssemblyFileVersion\("([0-9]+\.[0-9]+\.[0-9]+\.0)"\)', assembly)
+assert file_version and versions == {file_version.group(1)}, 'Package and executable versions must agree.'
+extension = ET.parse(ROOT / 'ExplorerThumbnails/AppxManifest.xml')
+assert extension.find('./{*}Identity').attrib['Version'] in versions, 'Explorer package version differs.'
 source = (ROOT / 'LitePdfViewer/MainPage.xaml.cs').read_text(encoding='utf-8-sig')
 assert 'RegisterCloseRequestedHandler' not in source and 'SystemNavigationManagerPreview' not in source
 subprocess.run([sys.executable, str(ROOT / 'scripts/Sync-StorePrivacy.py'), '--check'], check=True)

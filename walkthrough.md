@@ -308,3 +308,12 @@ Recycled 718 historical packaging files from AppPackages, CI, the duplicate 1.0.
 - Observe IsPaneOpen for toolbar and thumbnail state changes. Release thumbnails after PaneClosed, ignoring a stale close if the pane has already reopened. Preserve the desktop preference across compact layout changes and tab restoration.
 - The native x64 suite checked desktop width recovery, 320 and 390 DIP overlay geometry, Back handling, rapid reopening, control-driven close and tab restoration. Reviewed the resulting screenshots. The close test sets IsPaneOpen directly. Physical outside taps and an ARM phone remain untested.
 - All 27 CI checks passed. Built x64 and ARM Debug packages and verified minimum and target 10.0.14393.0. Temporarily resolved the cached ARM tools against this checkout and restored the local manifest.
+
+## 2026-12-27 14:41:24 +08:00 · uwPDF 1.1.0 on PC, phone and Xbox
+
+- Set the app manifests, file version and Explorer companion to 1.1.0.0. Validate the manifests against the executable file version so a stale hard-coded release number cannot pass unnoticed.
+- Adapted the Xbox branch to the current shared reader. Device-family detection selects controller focus, TV-safe layout, larger controls, contextual hints and a local PDF list with a sample. Tabs, page entry, thumbnails, zoom, text search and presentation use the current reader state.
+- Keep Xbox read-only and open the original PDF to preserve embedded annotations. Hide editing, OCR, sharing, printing, tiles and separate windows there. PC and phone retain the editing workflow. Updated four locales and the README.
+- Passed all 27 CI checks and isolated desktop UWP presentation, tabs (including phone widths) and Xbox mode tests. Xbox tests exercise command handlers. Console deployment, real controller routing, external picking, TV margins and resume remain unverified on hardware.
+- Verified Debug builds for x86, x64 and ARM at UWP 14393 and ARM64 at its existing 17763 minimum. Verified the x64 .NET Native Release sideload package at 14393, including native registrations, development signature, file blocks and three dependency signatures. No trust settings changed.
+- Store source validation passed on the staged tree. The working directory also contains an untracked website with divergent privacy text. Left that content untouched.

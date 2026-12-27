@@ -329,10 +329,11 @@ namespace LitePdfViewer
             var menu = new MenuFlyout();
             menu.Opened += (s, e) => ApplyOpenPopupThemes();
             AddTextCommand(menu, L.Get("CopyCommand"), hasSelection, CopySelectedText);
-            AddTextCommand(menu, L.Get("HighlightSelection"), hasSelection && view.HighlightsLoaded, () => HighlightSelection(view));
+            if (!App.IsXbox)
+                AddTextCommand(menu, L.Get("HighlightSelection"), hasSelection && view.HighlightsLoaded, () => HighlightSelection(view));
             AddTextCommand(menu, L.Get("SelectAllPage"), view.Glyphs != null && view.Glyphs.Count > 0, () => SelectAllPageText(view));
             var highlight = highlightPoint.HasValue ? FindHighlight(view, highlightPoint.Value) : null;
-            if (highlight != null)
+            if (!App.IsXbox && highlight != null)
             {
                 AddTextCommand(menu, L.Get("DeleteHighlight"), true, () =>
                 {

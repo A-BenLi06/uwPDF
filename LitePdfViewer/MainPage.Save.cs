@@ -186,6 +186,8 @@ namespace LitePdfViewer
 
         private async Task<StorageFile> PrepareReadingFileAsync(StorageFile original, ulong token)
         {
+            // Without editable overlays, display the document's own annotation appearances.
+            if (App.IsXbox) return original;
             annotationOwner = Guid.NewGuid().ToString("N");
             embeddedPages.Clear();
             var folder = await GetAnnotationFolderAsync();
@@ -204,7 +206,7 @@ namespace LitePdfViewer
 
         private async Task SavePdfAnnotationsAsync()
         {
-            if (currentFile == null || document == null) return;
+            if (App.IsXbox || currentFile == null || document == null) return;
             savingPdf = true;
             MainCommandBar.IsEnabled = false;
             AnnotationToolbar.IsHitTestVisible = false;

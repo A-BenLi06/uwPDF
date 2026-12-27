@@ -53,24 +53,24 @@ namespace LitePdfViewer
         {
             if (activeTab == null) return;
             bool multi = tabs.Count > 1;
-            bool compact = MainPage.UseCompactLayout(ActualWidth);
+            bool compact = !App.IsXbox && MainPage.UseCompactLayout(ActualWidth);
             bool separateTitle = compact && !multi && title.SystemOverlayRightInset + title.SystemOverlayLeftInset > 0;
             caption.Visibility = (multi || separateTitle) && !presenting ? Visibility.Visible : Visibility.Collapsed;
             rail.Visibility = add.Visibility = multi ? Visibility.Visible : Visibility.Collapsed;
             narrowTitle.Visibility = separateTitle ? Visibility.Visible : Visibility.Collapsed;
             narrowTitle.Text = activeTab.Label.Text;
-            if (presenting) { Window.Current.SetTitleBar(null); return; }
-            var left = title.SystemOverlayLeftInset;
-            var right = title.SystemOverlayRightInset;
-            caption.Height = Math.Max(compact && multi ? 44 : 36, title.Height);
-            add.Width = add.Height = compact ? 44 : 30;
+            if (presenting) { if (!App.IsXbox) Window.Current.SetTitleBar(null); return; }
+            var left = title?.SystemOverlayLeftInset ?? 0;
+            var right = title?.SystemOverlayRightInset ?? 0;
+            caption.Height = Math.Max((compact || App.IsXbox) && multi ? 44 : 36, title?.Height ?? 0);
+            add.Width = add.Height = compact || App.IsXbox ? 44 : 30;
             caption.Margin = new Thickness(left, 0, right + 6, 0);
             Grid.SetColumnSpan(dragRegion, 2);
-            ActiveReader.ConfigureCaption(multi || separateTitle, left, right, title.Height, compact);
+            ActiveReader.ConfigureCaption(multi || separateTitle, left, right, title?.Height ?? 0, compact);
             if (separateTitle) Window.Current.SetTitleBar(dragRegion);
             if (multi)
             {
-                Window.Current.SetTitleBar(dragRegion);
+                if (!App.IsXbox) Window.Current.SetTitleBar(dragRegion);
                 var space = Math.Max(110, ActualWidth - left - right - 96);
                 rail.MaxWidth = space;
                 var width = Math.Max(106, Math.Min(206, Math.Floor(space / tabs.Count) - 3));
@@ -115,7 +115,14 @@ namespace LitePdfViewer
             }
         }
 
-        private async Task ReopenAsync()
+        internal bool CanReopen { get { return closed.Count > 0 && CanPresent; } }
+
+        internal void CycleXboxTab()
+        {
+            if (CanPresent && tabs.Count > 1) SelectTab(tabs[(tabs.IndexOf(activeTab) + 1) % tabs.Count]);
+        }
+
+        internal async Task ReopenAsync()
         {
             if (closed.Count == 0) return;
             var entry = closed[closed.Count - 1];

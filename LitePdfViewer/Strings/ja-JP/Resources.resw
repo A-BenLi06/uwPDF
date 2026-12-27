@@ -768,4 +768,11 @@ https://github.com/A-BenLi06/uwPDF/issues</value>
   <data name="JumpBackspace" xml:space="preserve"><value>一字削除</value></data>
   <data name="JumpKeypadLabel" xml:space="preserve"><value>テンキー</value></data>
   <data name="JumpHeading" xml:space="preserve"><value>ページ移動</value></data>
+  <data name="OpenLocalPdf" xml:space="preserve"><value>ローカルの PDF を開く</value></data>
+  <data name="SamplePdf" xml:space="preserve"><value>サンプル PDF</value></data>
+  <data name="DocumentScroller.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>PDF 閲覧領域</value></data>
+  <data name="ReopenTab" xml:space="preserve"><value>閉じたタブを再度開く</value></data>
+  <data name="XboxControls" xml:space="preserve"><value>LB / RB  ページ    LT / RT  ズーム    X  サムネイル    Y  ページ移動    ビュー  次のタブ</value></data>
+  <data name="XboxSlides" xml:space="preserve"><value>LB / RB  ページ    Y  ページ移動    B  終了</value></data>
+  <data name="XboxPresent" xml:space="preserve"><value>プレゼンテーション</value></data>
 </root>

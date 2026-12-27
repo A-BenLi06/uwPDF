@@ -33,5 +33,5 @@ foreach ($path in @('LitePdfViewer/MainPage.xaml.cs','LitePdfViewer/MainPage.Sea
     $hashes[$path]=(Get-FileHash -LiteralPath (Join-Path $repoRoot $path)).Hash
 }
 [pscustomobject]@{completed_utc=[DateTime]::UtcNow.ToString('o');source_sha256=$hashes
-    scope='Actual reader and search KeyDown handlers with action/key-state doubles. Covers page navigation, match navigation, modifier keys, IME state, Enter shortcuts and existing commands. Excludes actual OS system-menu routing and input latency.'} |
+    scope='Actual reader and search KeyDown handlers with action/key-state doubles. Covers page navigation, match navigation, modifiers, IME, Enter, and Xbox controller versus keyboard mapping. Excludes actual OS key and focus routing.'} |
     ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $outputRoot 'result.json') -Encoding UTF8

@@ -19,6 +19,7 @@ namespace LitePdfViewer
 
         private async void ReaderMoreFlyout_Opening(object sender, object e)
         {
+            if (App.IsXbox) return;
             var file = document == null ? null : currentFile;
             CompactDocument.Visibility = compactLayout && file != null ? Visibility.Visible : Visibility.Collapsed;
             CompactDocument.Text = FileNameText.Text;

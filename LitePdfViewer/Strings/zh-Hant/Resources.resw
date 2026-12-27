@@ -768,4 +768,11 @@ https://github.com/A-BenLi06/uwPDF/issues</value>
   <data name="JumpBackspace" xml:space="preserve"><value>退格</value></data>
   <data name="JumpKeypadLabel" xml:space="preserve"><value>數字鍵盤</value></data>
   <data name="JumpHeading" xml:space="preserve"><value>跳至頁面</value></data>
+  <data name="OpenLocalPdf" xml:space="preserve"><value>開啟本機 PDF</value></data>
+  <data name="SamplePdf" xml:space="preserve"><value>範例 PDF</value></data>
+  <data name="DocumentScroller.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>PDF 閱讀區</value></data>
+  <data name="ReopenTab" xml:space="preserve"><value>重新開啟已關閉的索引標籤</value></data>
+  <data name="XboxControls" xml:space="preserve"><value>LB / RB  翻頁    LT / RT  縮放    X  縮圖    Y  跳頁    檢視鍵  切換索引標籤</value></data>
+  <data name="XboxSlides" xml:space="preserve"><value>LB / RB  翻頁    Y  跳頁    B  結束</value></data>
+  <data name="XboxPresent" xml:space="preserve"><value>簡報</value></data>
 </root>

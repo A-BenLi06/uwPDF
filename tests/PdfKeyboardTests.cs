@@ -10,7 +10,9 @@ namespace Windows.System
 {
     public enum VirtualKey { Menu=18, Control=17, Shift=16, Enter=13, F=70, O=79, P=80, S=83, C=67, A=65,
         Escape=27, Space=32, PageDown=34, Right=39, Down=40, Back=8, PageUp=33,
-        Left=37, Up=38, Home=36, End=35, Add=107, Subtract=109, Number0=48, NumberPad0=96 }
+        Left=37, Up=38, Home=36, End=35, Add=107, Subtract=109, Number0=48, NumberPad0=96,
+        NavigationView=136, NavigationUp=138, NavigationCancel=143,
+        GamepadA=195, GamepadB=196, GamepadDPadDown=204, GamepadRightThumbstickLeft=218 }
 }
 namespace Windows.UI.Core
 {
@@ -30,9 +32,10 @@ namespace Windows.UI.Xaml
 namespace Windows.UI.Xaml.Controls
 { public class TextBox { } public class PasswordBox { } }
 namespace Windows.UI.Xaml.Input
-{ public sealed class KeyRoutedEventArgs { public VirtualKey Key; public object OriginalSource; public bool Handled; } }
+{ public sealed class KeyRoutedEventArgs { public VirtualKey Key, OriginalKey; public object OriginalSource; public bool Handled; } }
 namespace LitePdfViewer
 {
+    internal static class App { internal static bool IsXbox; }
     public sealed class FakeDocument { public uint PageCount=3; }
     public sealed class FakeScroller { public float ZoomFactor=1; }
     public sealed partial class MainPage
@@ -52,21 +55,22 @@ namespace LitePdfViewer
         public readonly List<bool> MatchDirections = new List<bool>();
         public int SearchCloses;
         public uint Page { get { return pageIndex; } }
-        public bool Send(VirtualKey key, bool alt=false, bool control=false, object original=null, bool alreadyHandled=false)
+        public bool Send(VirtualKey key, bool alt=false, bool control=false, object original=null, bool alreadyHandled=false,
+            VirtualKey? originalKey=null)
         {
             Window.Current.CoreWindow.Alt=alt; Window.Current.CoreWindow.Control=control;
             Window.Current.CoreWindow.Shift=false;
-            var e=new KeyRoutedEventArgs { Key=key, OriginalSource=original, Handled=alreadyHandled };
+            var e=new KeyRoutedEventArgs { Key=key, OriginalKey=originalKey ?? key, OriginalSource=original, Handled=alreadyHandled };
             Page_KeyDown(this,e); return e.Handled;
         }
         public bool SendSearch(VirtualKey key, bool alt=false, bool control=false, bool shift=false,
-            bool composing=false, bool alreadyHandled=false)
+            bool composing=false, bool alreadyHandled=false, VirtualKey? originalKey=null)
         {
             Window.Current.CoreWindow.Alt=alt;
             Window.Current.CoreWindow.Control=control;
             Window.Current.CoreWindow.Shift=shift;
             searchTextComposing=composing;
-            var e=new KeyRoutedEventArgs { Key=key, OriginalSource=new TextBox(), Handled=alreadyHandled };
+            var e=new KeyRoutedEventArgs { Key=key, OriginalKey=originalKey ?? key, OriginalSource=new TextBox(), Handled=alreadyHandled };
             SearchTextBox_KeyDown(e.OriginalSource,e);
             Page_KeyDown(this,e);
             return e.Handled;
@@ -141,7 +145,26 @@ internal static class PdfKeyboardTests
             Check(page.Send(VirtualKey.Down) && page.Page==1 &&
                 page.Send(VirtualKey.Up) && page.Page==0 && page.MatchDirections.Count==4,
                 "Reader arrows stopped changing pages");
-            Console.WriteLine("PASS: search arrows and Enter navigate matches, text input retains caret and IME keys, and reader shortcuts remain available");
+
+            LitePdfViewer.App.IsXbox = true;
+            var xboxPage = new LitePdfViewer.MainPage();
+            xboxPage.SelectText();
+            Check(!xboxPage.Send(VirtualKey.Space, originalKey: VirtualKey.GamepadA) &&
+                !xboxPage.Send(VirtualKey.Down, originalKey: VirtualKey.GamepadDPadDown) &&
+                !xboxPage.Send(VirtualKey.Escape, originalKey: VirtualKey.GamepadB) &&
+                xboxPage.Send(VirtualKey.C, control: true) && xboxPage.Navigations == 0 && xboxPage.Copies == 1,
+                "Mapped Xbox controller keys escaped native focus or altered the selection.");
+            Check(!xboxPage.SendSearch(VirtualKey.Up, originalKey: VirtualKey.NavigationUp) &&
+                !xboxPage.SendSearch(VirtualKey.Escape, originalKey: VirtualKey.NavigationCancel) &&
+                xboxPage.MatchDirections.Count == 0 && xboxPage.SearchCloses == 0,
+                "Mapped Xbox remote input escaped native search focus.");
+            Check(xboxPage.SendSearch(VirtualKey.Down) && xboxPage.MatchDirections.Count == 1 &&
+                xboxPage.Send(VirtualKey.Down) && xboxPage.Page == 1,
+                "Xbox lost physical keyboard reading and search shortcuts.");
+            Check(!xboxPage.Send(VirtualKey.S, control: true) && !xboxPage.Send(VirtualKey.P, control: true) &&
+                xboxPage.Saves == 0 && xboxPage.Prints == 0,
+                "Xbox exposed unsupported save or print shortcuts.");
+            Console.WriteLine("PASS: reader and search shortcuts distinguish keyboard input from native Xbox gamepad and remote focus keys");
             return 0;
         }
         catch(Exception error) { Console.Error.WriteLine(error.Message); return 1; }

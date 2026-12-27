@@ -14,6 +14,11 @@ namespace LitePdfViewer
         internal Task PickTabAsync() { return OpenViaPickerAsync(); }
         internal void ConfigureCaption(bool tabs, double left, double right, double height, bool compact)
         {
+            if (App.IsXbox)
+            {
+                FileNameText.Visibility = tabs ? Visibility.Collapsed : Visibility.Visible;
+                return;
+            }
             SetCompactLayout(compact);
             MainCommandBar.Height = compact ? 48 : tabs ? 40 : Math.Max(40, height);
             ReaderToolbar.Margin = tabs ? new Thickness(0) : new Thickness(left, 0, right, 0);
@@ -123,7 +128,8 @@ namespace LitePdfViewer
         internal void ResumeDocumentTab()
         {
             documentTabActive = true;
-            DocumentScroller.Focus(FocusState.Programmatic);
+            if (App.IsXbox) FocusXboxReader();
+            else DocumentScroller.Focus(FocusState.Programmatic);
             WakeRenderer();
         }
 

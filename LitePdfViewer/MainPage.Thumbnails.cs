@@ -216,6 +216,7 @@ namespace LitePdfViewer
             if (button == null || button.Tag == null) return;
             if (compactLayout && thumbsRequested) CloseThumbnails_Click(sender, e);
             GoToPage((uint)button.Tag);
+            if (App.IsXbox) FocusXboxReader();
         }
 
         private void UpdateThumbnailSelection()

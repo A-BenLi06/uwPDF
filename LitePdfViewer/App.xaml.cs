@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Windows.ApplicationModel.Activation;
 using Windows.ApplicationModel.Core;
 using Windows.Storage;
+using Windows.System.Profile;
 using Windows.UI.Core;
 using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
@@ -13,6 +14,9 @@ namespace LitePdfViewer
 {
     sealed partial class App : Application
     {
+        internal static bool IsXbox { get; } =
+            string.Equals(AnalyticsInfo.VersionInfo.DeviceFamily, "Windows.Xbox", StringComparison.Ordinal);
+
         internal DocumentWindowRegistry WindowDocuments { get; } = new DocumentWindowRegistry();
         internal ReadingTileOwnership ReadingTiles { get; } = new ReadingTileOwnership();
 
@@ -35,8 +39,13 @@ namespace LitePdfViewer
                 System.Diagnostics.Debug.WriteLine("Unhandled XAML error: " + args.Exception);
 #endif
             InitializeComponent();
-            ApplicationView.PreferredLaunchWindowingMode = ApplicationViewWindowingMode.PreferredLaunchViewSize;
-            ApplicationView.PreferredLaunchViewSize = new Windows.Foundation.Size(800, 600);
+            if (IsXbox)
+                RequiresPointerMode = ApplicationRequiresPointerMode.WhenRequested;
+            else
+            {
+                ApplicationView.PreferredLaunchWindowingMode = ApplicationViewWindowingMode.PreferredLaunchViewSize;
+                ApplicationView.PreferredLaunchViewSize = new Windows.Foundation.Size(800, 600);
+            }
             Suspending += OnSuspending;
             Resuming += async (sender, args) =>
                 await ForEachReaderAsync(host => { host.RecoverRenderSurfaces(); return Task.CompletedTask; });
@@ -44,7 +53,7 @@ namespace LitePdfViewer
 
         protected override void OnLaunched(LaunchActivatedEventArgs e)
         {
-            if (PinnedPdfTileId.IsActivation(e.Arguments, e.TileId))
+            if (!IsXbox && PinnedPdfTileId.IsActivation(e.Arguments, e.TileId))
             {
                 EnsureWindow(null).ActiveReader?.OpenPinnedDocument(e.TileId);
                 return;
@@ -129,6 +138,7 @@ namespace LitePdfViewer
 
         internal async Task<bool> OpenInNewWindowAsync(StorageFile file, DocumentTabsHost.Transfer transfer = null)
         {
+            if (IsXbox) return false;
             var view = CoreApplication.CreateNewView();
             ReaderWindow reader = null;
             await view.Dispatcher.RunAsync(CoreDispatcherPriority.Normal, () =>
@@ -157,6 +167,7 @@ namespace LitePdfViewer
 
         private void ActivateReadingTile(DocumentTabsHost host)
         {
+            if (IsXbox) return;
             var page = host.ActiveReader;
             if (ReadingTiles.ActivateWindow(host, page)) page?.ScheduleReadingTile();
         }

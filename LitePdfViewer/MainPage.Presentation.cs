@@ -54,7 +54,7 @@ namespace LitePdfViewer
 
             var view = ApplicationView.GetForCurrentView();
             var session = new SlideShow { Index = pageIndex, Count = document.PageCount,
-                OwnsFullScreen = !view.IsFullScreenMode };
+                OwnsFullScreen = !App.IsXbox && !view.IsFullScreenMode };
             // Keep the actual ScrollViewer viewport fixed, including fractional offsets
             // and fit mode. Only the sibling presentation surface follows the display.
             MainChrome.Width = MainChrome.ActualWidth;
@@ -75,6 +75,7 @@ namespace LitePdfViewer
                 SlideLoading.IsActive = true;
                 SlideSurface.Focus(FocusState.Programmatic);
                 UpdateSlideNumber();
+                if (App.IsXbox) RevealSlideControls();
                 if (readingCopy != null || HasUnsavedChanges())
                 {
                     // The reader strips editable annotations from its base layer.
@@ -104,7 +105,7 @@ namespace LitePdfViewer
                 return true;
             }
             if (show == null) return false;
-            if (!ApplicationView.GetForCurrentView().IsFullScreenMode) StopPresentation();
+            if (!App.IsXbox && !ApplicationView.GetForCurrentView().IsFullScreenMode) StopPresentation();
             return true;
         }
 
@@ -131,7 +132,8 @@ namespace LitePdfViewer
             SlideError.Text = "";
             MainChrome.IsHitTestVisible = true;
             if (!restoringReaderSize) MainChrome.Width = MainChrome.Height = double.NaN;
-            if (documentTabActive) DocumentScroller.Focus(FocusState.Programmatic);
+            if (documentTabActive && App.IsXbox) FocusXboxReader();
+            else if (documentTabActive) DocumentScroller.Focus(FocusState.Programmatic);
             if (session.Snapshot != null) await ClosePrintSessionAsync(session.Snapshot);
         }
 
@@ -220,6 +222,11 @@ namespace LitePdfViewer
 
         private void PresentationKey(object sender, KeyRoutedEventArgs e)
         {
+            if (App.IsXbox && IsXboxNavigationKey(e.OriginalKey))
+            {
+                if (!e.Handled && XboxCommand(e.OriginalKey)) e.Handled = true;
+                return;
+            }
             if (jumpOpen) return;
             if (!e.Handled && e.Key == VirtualKey.G && document != null &&
                 Window.Current.CoreWindow.GetKeyState(VirtualKey.Control).HasFlag(CoreVirtualKeyStates.Down) &&

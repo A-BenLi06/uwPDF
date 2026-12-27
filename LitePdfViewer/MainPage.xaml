@@ -148,6 +148,7 @@
 
         <!-- HUD icon button (dark floating toolbar) -->
         <Style x:Key="HudButtonStyle" TargetType="Button">
+            <Setter Property="UseSystemFocusVisuals" Value="True" />
             <Setter Property="Width" Value="32" />
             <Setter Property="Height" Value="32" />
             <Setter Property="Padding" Value="0" />
@@ -247,6 +248,7 @@
 
         <!-- HUD text button style -->
         <Style x:Key="HudTextButtonStyle" TargetType="Button">
+            <Setter Property="UseSystemFocusVisuals" Value="True" />
             <Setter Property="Height" Value="28" />
             <Setter Property="Padding" Value="4,0" />
             <Setter Property="Margin" Value="1,0" />
@@ -342,6 +344,7 @@
 
         <!-- Thumbnail card button -->
         <Style x:Key="ThumbCardStyle" TargetType="Button">
+            <Setter Property="UseSystemFocusVisuals" Value="True" />
             <Setter Property="VerticalContentAlignment" Value="Top" />
             <Setter Property="Padding" Value="6" />
             <Setter Property="Margin" Value="0,0,0,10" />
@@ -444,7 +447,7 @@
                         </Button>
                         <Button x:Uid="PageJumpButton" x:Name="PageJumpButton" Style="{StaticResource ReaderButtonStyle}"
                             Width="Auto" MinWidth="56" Click="OpenPageJump">
-                            <TextBlock Margin="8,0" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                            <TextBlock x:Name="PageCounterText" Margin="8,0" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
                                 <Run x:Name="TitleCurrent" FontWeight="SemiBold" /><Run x:Name="TitleTotal" Foreground="{ThemeResource ReaderSecondaryTextBrush}" />
                             </TextBlock>
                             <FlyoutBase.AttachedFlyout>
@@ -512,16 +515,16 @@
                     <Button x:Uid="ReaderMoreButton" x:Name="ReaderMoreButton" Style="{StaticResource ReaderButtonStyle}">
                         <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE712;" />
                         <Button.Flyout>
-                            <MenuFlyout Opening="ReaderMoreFlyout_Opening">
+                            <MenuFlyout x:Name="ReaderMoreFlyout" Opening="ReaderMoreFlyout_Opening">
                                 <MenuFlyoutItem x:Name="CompactDocument" IsEnabled="False" Visibility="Collapsed" />
                                 <MenuFlyoutItem x:Name="CompactSave" Click="SaveButton_Click" Visibility="Collapsed" />
                                 <MenuFlyoutItem x:Name="CompactShare" Click="ShareButton_Click" Visibility="Collapsed" />
-                                <MenuFlyoutItem x:Uid="OpenInNewWindowCommand" Click="NewWindow_Click" />
+                                <MenuFlyoutItem x:Uid="OpenInNewWindowCommand" x:Name="OpenInNewWindowCommand" Click="NewWindow_Click" />
                                 <MenuFlyoutItem x:Uid="ShowInExplorerCommand" x:Name="ShowInExplorerCommand" Click="ShowInExplorerCommand_Click" />
                                 <MenuFlyoutItem x:Name="PresentCommand" x:Uid="PresentCommand" Click="StartPresentation" />
                                 <MenuFlyoutItem x:Uid="PrintCommand" x:Name="PrintCommand" Click="PrintCommand_Click" />
-                                <MenuFlyoutItem x:Uid="HistoryCommand" Click="HistoryButton_Click" />
-                                <MenuFlyoutItem x:Uid="OcrCommand" Click="OcrButton_Click" />
+                                <MenuFlyoutItem x:Uid="HistoryCommand" x:Name="HistoryCommand" Click="HistoryButton_Click" />
+                                <MenuFlyoutItem x:Uid="OcrCommand" x:Name="OcrCommand" Click="OcrButton_Click" />
                                 <MenuFlyoutItem x:Name="PinDocumentCommand" Click="PinDocumentCommand_Click" />
                                 <MenuFlyoutSeparator />
                                 <MenuFlyoutItem x:Uid="PrivacyCommand" Click="PrivacyCommand_Click" />
@@ -585,7 +588,7 @@
                 <ScrollViewer
                     x:Name="DocumentScroller"
                     Margin="16,10,16,10"
-                    AutomationProperties.Name="Document scroller"
+                    x:Uid="DocumentScroller"
                     HorizontalScrollBarVisibility="Hidden"
                     VerticalScrollBarVisibility="Auto"
                     HorizontalContentAlignment="Center"
@@ -745,11 +748,12 @@
                         FontSize="13"
                         Foreground="{ThemeResource ReaderSecondaryTextBrush}"
                          />
-                    <Button x:Uid="OpenPdfCommandLabel1"
+                    <Button x:Uid="OpenPdfCommandLabel1" x:Name="EmptyOpenButton"
                         Margin="0,18,0,0"
                         HorizontalAlignment="Center"
                         Style="{StaticResource AccentButtonStyle}"
                         Click="OpenButton_Click" />
+                    <Button x:Name="XboxLocalButton" Visibility="Collapsed" HorizontalAlignment="Center" Margin="0,10,0,0" />
                 </StackPanel>
                 <Grid x:Name="SearchPanel" SizeChanged="SearchPanel_SizeChanged" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top"
                     Width="360" Margin="12">
@@ -792,6 +796,8 @@
                     StrokeThickness="1" />
                 <StackPanel Orientation="Horizontal" Margin="6,4" VerticalAlignment="Center">
 
+                    <TextBlock x:Name="XboxHints" Visibility="Collapsed" VerticalAlignment="Center" Margin="12,0"
+                        FontSize="15" Foreground="{ThemeResource ReaderHudTextBrush}" TextWrapping="Wrap" />
                     <!-- zoom controls -->
                     <Button x:Uid="ZoomOutButton"
                         x:Name="ZoomOutButton" MinWidth="44" Height="44"
@@ -885,7 +891,8 @@
         <Border x:Name="SlideControls" Visibility="Collapsed" Background="#ED202020" CornerRadius="8"
             Padding="6" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,20">
             <StackPanel>
-                <StackPanel Orientation="Horizontal">
+                <TextBlock x:Name="XboxSlideHints" Visibility="Collapsed" Foreground="White" Margin="8,2,8,6" FontSize="16" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                     <Button x:Name="SlidePrevious" Click="SlidePreviousClick" Style="{StaticResource HudButtonStyle}">
                         <FontIcon Glyph="&#xE76B;" />
                     </Button>

@@ -50,7 +50,7 @@ namespace LitePdfViewer
 
         private void QueueDraftSave()
         {
-            if (!draftReady || draftPaused || !HasUnsavedChanges()) return;
+            if (App.IsXbox || !draftReady || draftPaused || !HasUnsavedChanges()) return;
             if (draftRevision == persistedDraftRevision && draftError == null) return;
             draftRequested = true;
             if (draftWriteTask == null || draftWriteTask.IsCompleted) draftWriteTask = WriteDraftLoopAsync();
@@ -189,6 +189,7 @@ namespace LitePdfViewer
 
         private async Task RecoverDraftAsync(ulong token)
         {
+            if (App.IsXbox) return;
             var file = currentFile;
             var source = await DraftSourceAsync(file);
             var annotations = await GetAnnotationFolderAsync();
@@ -268,6 +269,7 @@ namespace LitePdfViewer
 
         private async Task DiscardDraftAsync()
         {
+            if (App.IsXbox) return;
             await PauseDraftWritesAsync();
             try { await DeleteCurrentDraftsAsync(); }
             catch { ResumeDraftWrites(); throw; }

@@ -26,7 +26,7 @@ namespace Windows.Foundation
     public delegate void TypedEventHandler<T, U>(T sender, U args);
 }
 namespace Windows.UI.Core { public enum CoreDispatcherPriority { Low } }
-namespace Windows.UI.Xaml { public enum Visibility { Visible, Collapsed } public enum FocusState { Programmatic } }
+namespace Windows.UI.Xaml { public enum Visibility { Visible, Collapsed } public enum FocusState { Programmatic, Keyboard } }
 namespace Windows.Storage
 {
     public sealed class StorageFile
@@ -77,6 +77,11 @@ namespace PdfNative
 }
 namespace Windows.UI.Xaml.Controls
 {
+    public sealed class Control
+    {
+        public FocusState? FocusedAs;
+        public bool Focus(FocusState state) { FocusedAs = state; return true; }
+    }
     public enum WebViewExecutionMode { SeparateThread }
     public sealed class Window
     {
@@ -120,6 +125,7 @@ namespace Windows.Data.Json
 }
 namespace LitePdfViewer
 {
+    internal static class App { internal static bool IsXbox; }
     public sealed class DummyElement { public string Text; public Visibility Visibility; public bool? IsChecked; }
     public sealed class DummyDispatcher
     {
@@ -147,6 +153,8 @@ namespace LitePdfViewer
         private readonly DummyElement ThumbsToggle = new DummyElement();
         private readonly DummyElement FileNameText = new DummyElement();
         private readonly DummyElement EmptyState = new DummyElement();
+        public readonly Control DocumentScroller = new Control();
+        public readonly Control OpenButton = new Control();
         public readonly Grid Host = new Grid();
         public object Content { get { return Host; } }
         public readonly DummyDispatcher Dispatcher = new DummyDispatcher();
@@ -241,6 +249,7 @@ internal static class PdfPreviewStartupTests
     private static StorageFile File(string name) { return new StorageFile { Name = name }; }
     private static void Reset(bool native = false)
     {
+        LitePdfViewer.App.IsXbox = false;
         ApplicationView.Current = new ApplicationView(); PdfNative.PreviewDisplay.Area = native ? new Size(1440, 1000) : new Size();
         PdfNative.PreviewDisplay.Throw = false; WebView.Created.Clear(); WebView.ThrowOnBlank = false;
     }
@@ -325,13 +334,29 @@ internal static class PdfPreviewStartupTests
         WebView.Created[1].ScreenWidth = 1800; WebView.Created[1].FinishNavigation(); await b;
         Check(ApplicationView.Current.Resizes[1].Width > firstWidth, "The later file reused stale monitor dimensions.");
     }
+    private static async Task CheckXboxSizingAndFocus()
+    {
+        Reset();
+        LitePdfViewer.App.IsXbox = true;
+        var page = new LitePdfViewer.MainPage();
+        var open = page.Open(File("xbox"));
+        Check(open.IsCompleted && !page.Initialized && ApplicationView.Current.Resizes.Count == 0 && WebView.Created.Count == 0,
+            "Xbox started a desktop window resize or work-area probe.");
+        await open;
+        Check(page.RenderFiles.Count == 1 && page.WorkerTokens.Count == 1 && page.FocusCalls == 0 &&
+            page.DocumentScroller.FocusedAs == FocusState.Keyboard,
+            "Xbox did not start the reader or visibly focus the scroll viewer.");
+        await page.Open(new StorageFile { Name = "xbox-bad", LoadFails = true });
+        Check(!page.HasDocument && page.OpenButton.FocusedAs == FocusState.Keyboard,
+            "A failed Xbox document left the reader without an available focus target.");
+    }
     public static int Main()
     {
         try
         {
-            foreach (Func<Task> test in new Func<Task>[] { CheckNativeSizingDoesNotBlockPaint, CheckSharedLegacyProbe, CheckStaleFirstPageAndReadingPosition, CheckManualSizeAndOwnership, CheckFailureIsolationAndFreshProbe })
+            foreach (Func<Task> test in new Func<Task>[] { CheckNativeSizingDoesNotBlockPaint, CheckSharedLegacyProbe, CheckStaleFirstPageAndReadingPosition, CheckManualSizeAndOwnership, CheckFailureIsolationAndFreshProbe, CheckXboxSizingAndFocus })
                 using (var context = new UiContext()) { Console.WriteLine(test.Method.Name); context.Run(test); }
-            Console.WriteLine("PASS: production startup keeps 100% through deferred layout, first paint/worker independence, stale-file/resize races, user zoom/reading position, manual size, single probe and cleanup"); return 0;
+            Console.WriteLine("PASS: desktop deferred layout preserves reading state; Xbox skips desktop sizing and focuses the available reader control"); return 0;
         }
         catch (Exception error) { Console.Error.WriteLine(error.Message); return 1; }
     }

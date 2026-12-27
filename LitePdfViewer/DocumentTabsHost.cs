@@ -49,7 +49,7 @@ namespace LitePdfViewer
         }
 
         private readonly List<ClosedTab> closed = new List<ClosedTab>();
-        private readonly CoreApplicationViewTitleBar title = CoreApplication.GetCurrentView().TitleBar;
+        private readonly CoreApplicationViewTitleBar title = App.IsXbox ? null : CoreApplication.GetCurrentView().TitleBar;
         private DocumentTab activeTab;
         private bool presenting;
         internal bool CanPresent { get { return !windowClosed && sessionChanges.CurrentCount > 0; } }
@@ -70,7 +70,7 @@ namespace LitePdfViewer
                 Margin = new Thickness(6, 0, 0, 0), HorizontalAlignment = HorizontalAlignment.Left
             };
             AutomationProperties.SetName(rail, L.Get("DocumentTabs"));
-            title.ExtendViewIntoTitleBar = true;
+            if (title != null) title.ExtendViewIntoTitleBar = true;
             caption.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             caption.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             caption.Children.Add(dragRegion);
@@ -90,12 +90,15 @@ namespace LitePdfViewer
                 rail.ChangeView(Math.Max(0, Math.Min(rail.ScrollableWidth, rail.HorizontalOffset - delta)), null, null, true);
                 e.Handled = true;
             };
-            title.LayoutMetricsChanged += (sender, args) => LayoutCaption();
+            if (title != null) title.LayoutMetricsChanged += (sender, args) => LayoutCaption();
             SizeChanged += (s, e) => LayoutCaption();
             AddHandler(KeyDownEvent, new KeyEventHandler(TabKey), true);
-            AllowDrop = true;
-            DragOver += OnDragOver;
-            Drop += OnDrop;
+            if (!App.IsXbox)
+            {
+                AllowDrop = true;
+                DragOver += OnDragOver;
+                Drop += OnDrop;
+            }
 
             Grid.SetRow(readerArea, 1);
             Children.Add(readerArea);
@@ -110,7 +113,9 @@ namespace LitePdfViewer
 
         private void ReaderBackRequested(object sender, Windows.UI.Core.BackRequestedEventArgs e)
         {
-            if (!e.Handled && !presenting && ActiveReader != null) e.Handled = ActiveReader.DismissCompactPanel();
+            if (e.Handled || ActiveReader == null) return;
+            if (App.IsXbox) e.Handled = ActiveReader.XboxBack();
+            else if (!presenting) e.Handled = ActiveReader.DismissCompactPanel();
         }
 
         internal MainPage ActiveReader { get { return activeTab?.Reader; } }
@@ -229,10 +234,20 @@ namespace LitePdfViewer
             var body = new Grid();
             body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             body.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            body.Children.Add(tab.Label);
+            if (App.IsXbox)
+            {
+                tab.Label.FontSize = 16;
+                var select = new Button { Content = tab.Label, HorizontalAlignment = HorizontalAlignment.Stretch,
+                    Background = new SolidColorBrush(Colors.Transparent), Padding = new Thickness(0),
+                    Height = 44, MinWidth = 0, UseSystemFocusVisuals = true };
+                select.Click += (s, e) => { if (CanPresent && tabs.Contains(tab)) SelectTab(tab); };
+                tab.Close.Width = tab.Close.Height = 44;
+                body.Children.Add(select);
+            }
+            else body.Children.Add(tab.Label);
             Grid.SetColumn(tab.Close, 1);
             body.Children.Add(tab.Close);
-            tab.Header = new Border { Child = body, Height = 32, CornerRadius = new CornerRadius(7,7,0,0),
+            tab.Header = new Border { Child = body, Height = App.IsXbox ? 44 : 32, CornerRadius = new CornerRadius(7,7,0,0),
                 Margin = new Thickness(0, 0, 3, 0), VerticalAlignment = VerticalAlignment.Bottom };
             tab.Header.PointerEntered += (s, e) => { tab.Hover = true; PaintTab(tab); };
             tab.Header.PointerExited += (s, e) => { tab.Hover = false; PaintTab(tab); };
@@ -247,17 +262,20 @@ namespace LitePdfViewer
                 e.Handled = true;
                 await CloseAsync(tab);
             }), true);
-            EnableDrag(tab.Header, tab);
-            EnableDrag(tab.Reader.FileDragHandle, tab);
-            tab.Header.RightTapped += (s, e) =>
+            if (!App.IsXbox)
             {
-                var menu = new MenuFlyout();
-                var move = new MenuFlyoutItem { Text = L.Get("MoveDocumentTab") };
-                move.Click += async (sender, args) => await MoveAsync(tab, null);
-                menu.Items.Add(move);
-                menu.ShowAt(tab.Header);
-                e.Handled = true;
-            };
+                EnableDrag(tab.Header, tab);
+                EnableDrag(tab.Reader.FileDragHandle, tab);
+                tab.Header.RightTapped += (s, e) =>
+                {
+                    var menu = new MenuFlyout();
+                    var move = new MenuFlyoutItem { Text = L.Get("MoveDocumentTab") };
+                    move.Click += async (sender, args) => await MoveAsync(tab, null);
+                    menu.Items.Add(move);
+                    menu.ShowAt(tab.Header);
+                    e.Handled = true;
+                };
+            }
             tabs.Add(tab);
             strip.Children.Add(tab.Header);
             UpdateHeader(tab);
@@ -276,7 +294,8 @@ namespace LitePdfViewer
         {
             if (activeTab == tab)
             {
-                ApplicationView.GetForCurrentView().Title = tab.File == null ? string.Empty : tab.File.Name;
+                if (App.IsXbox) tab.Reader.ResumeDocumentTab();
+                else ApplicationView.GetForCurrentView().Title = tab.File == null ? string.Empty : tab.File.Name;
                 return;
             }
             if (activeTab != null)
@@ -290,7 +309,7 @@ namespace LitePdfViewer
             LayoutCaption();
             tab.Reader.ResumeDocumentTab();
             ActiveReaderChanged?.Invoke(this, EventArgs.Empty);
-            ApplicationView.GetForCurrentView().Title = tab.File == null ? string.Empty : tab.File.Name;
+            if (!App.IsXbox) ApplicationView.GetForCurrentView().Title = tab.File == null ? string.Empty : tab.File.Name;
         }
 
         private async Task CloseAsync(DocumentTab tab)

@@ -36,6 +36,18 @@ namespace PdfNative
 }
 namespace LitePdfViewer
 {
+    internal static class App { internal static bool IsXbox; }
+    internal sealed class PdfOcrSource
+    {
+        internal static int Instances, Reads;
+        internal PdfOcrSource(Windows.Storage.StorageFile file, string language) { Instances++; }
+        internal Task<List<TextGlyph>> ReadAsync(uint index, CancellationToken cancellation)
+        {
+            Reads++;
+            return Task.FromResult(new List<TextGlyph> { new TextGlyph { Text = "scan", FromOcr = true } });
+        }
+    }
+
     public sealed partial class MainPage
     {
         private sealed class PageView { public uint Index; public List<TextGlyph> Glyphs; public double LayoutWidth=600, LayoutHeight=800; }
@@ -62,6 +74,9 @@ namespace LitePdfViewer
             }
         }
         private object document=new object();
+        private string ocrLanguage="en";
+        private readonly HashSet<uint> forcedOcrPages=new HashSet<uint>();
+        internal PdfTextSource CreateReaderTextSource() { return CreateTextSource(new Windows.Storage.StorageFile()); }
         private PdfTextSource textSource=new PdfTextSource(new Windows.Storage.StorageFile());
         private int searchVersion;
         private bool searchBusy;
@@ -331,6 +346,36 @@ internal static class Tests
         find=page.Find(false,false); ui.Pump(find); find.GetAwaiter().GetResult();
         Assert(page.Status=="第17/17个","Backward navigation did not wrap to the final result");
     }
+    private static void ReaderOcrAvailability()
+    {
+        var reader = new MainPage();
+        SetPage("");
+        using (var source = reader.CreateReaderTextSource())
+        {
+            var pending = source.ReadPageAsync(0);
+            ui.Pump(pending);
+            Assert(pending.GetAwaiter().GetResult()[0].FromOcr && PdfOcrSource.Instances == 1 && PdfOcrSource.Reads == 1,
+                "A Windows image-only page no longer used the OCR fallback.");
+        }
+
+        App.IsXbox = true;
+        try
+        {
+            using (var source = reader.CreateReaderTextSource())
+            {
+                var pending = source.ReadPageAsync(0);
+                ui.Pump(pending);
+                Assert(pending.GetAwaiter().GetResult().Count == 0 && PdfOcrSource.Instances == 1 && PdfOcrSource.Reads == 1,
+                    "An image-only Xbox page invoked unsupported OCR.");
+                SetPage("native");
+                pending = source.ReadPageAsync(1);
+                ui.Pump(pending);
+                Assert(pending.GetAwaiter().GetResult()[0].Text == "n" && PdfOcrSource.Reads == 1,
+                    "Disabling OCR also disabled the Xbox PDF text layer.");
+            }
+        }
+        finally { App.IsXbox = false; }
+    }
     public static int Main()
     {
         try
@@ -339,8 +384,8 @@ internal static class Tests
             Assert(ThreadPool.SetMinThreads(1,1) && ThreadPool.SetMaxThreads(1,1),"Could not configure isolated worker pool");
             Probe.UiThread=Thread.CurrentThread.ManagedThreadId;
             ui=new UiContext(); SynchronizationContext.SetSynchronizationContext(ui);
-            Geometry(); CancellationAndDisposal(); OcrFallback(); Search();
-            Console.WriteLine("PASS: queued glyph/search workers, UTF-16/quad mapping, bounded cancellation, disposal, OCR fallback/override/cancellation/disposal, cached search/wrap and stale query/file rejection.");
+            Geometry(); CancellationAndDisposal(); OcrFallback(); ReaderOcrAvailability(); Search();
+            Console.WriteLine("PASS: queued glyph/search workers, UTF-16/quad mapping, bounded cancellation, disposal, OCR fallback and Xbox native text, cached search/wrap and stale query/file rejection.");
             return 0;
         }
         catch (Exception ex) { Console.Error.WriteLine(ex); return 1; }

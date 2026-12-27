@@ -18,7 +18,7 @@ namespace LitePdfViewer
         private string historyWarning;
         private async void HistoryButton_Click(object sender, RoutedEventArgs args)
         {
-            if (document == null || historyOpen || ocrDialogOpen || savingPdf) return;
+            if (App.IsXbox || document == null || historyOpen || ocrDialogOpen || savingPdf) return;
             historyOpen = true; HideReaderMore();
             var token = activeRenderToken;
             try
@@ -100,6 +100,7 @@ namespace LitePdfViewer
 
         private async Task RestoreSnapshotAndReloadAsync(PdfSnapshot snapshot)
         {
+            if (App.IsXbox) return;
             if (saveInProgress != null) await saveInProgress;
             var annotations = await GetAnnotationFolderAsync();
             if (System.IO.Path.GetDirectoryName(System.IO.Path.GetDirectoryName(snapshot.Folder.Path)) != annotations.Path)

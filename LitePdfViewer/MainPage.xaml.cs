@@ -9,8 +9,8 @@ using Windows.Foundation;
 using Windows.Graphics.Display;
 using Windows.Graphics.Imaging;
 using Windows.Storage;
-using Windows.Storage.Pickers;
 using Windows.Storage.Streams;
+using Windows.System;
 using Windows.UI;
 using Windows.UI.Input.Inking;
 using Windows.UI.Xaml;
@@ -133,12 +133,18 @@ namespace LitePdfViewer
         public MainPage()
         {
             InitializeComponent();
+            InitializeXboxReaderFeatures();
             rasterBackend.DeviceLost += ClearLostRenderSurfaces;
             Loaded += (sender, args) =>
             {
                 Window.Current.VisibilityChanged += ReaderWindowVisibilityChanged;
                 StartMemoryMonitoring(); StartDisplayMonitoring(); StartThemeMonitoring();
                 WakeRenderer();
+                if (App.IsXbox)
+                {
+                    if (document != null) RevealHud();
+                    FocusXboxReader();
+                }
             };
             Unloaded += (sender, args) =>
             {
@@ -205,7 +211,7 @@ namespace LitePdfViewer
                 StorageFile file = null;
                 if (string.Equals(arguments, "sample", StringComparison.OrdinalIgnoreCase))
                 {
-                    file = await StorageFile.GetFileFromApplicationUriAsync(new Uri("ms-appx:///TestAssets/SkimSample.pdf"));
+                    file = await StorageFile.GetFileFromApplicationUriAsync(new Uri(SamplePdfUri));
                 }
                 else if (arguments.StartsWith("ms-appx:///", StringComparison.OrdinalIgnoreCase))
                 {
@@ -218,7 +224,7 @@ namespace LitePdfViewer
                     if (string.Equals(uri.Host, "sample", StringComparison.OrdinalIgnoreCase) ||
                         uri.AbsolutePath.IndexOf("sample", StringComparison.OrdinalIgnoreCase) >= 0)
                     {
-                        file = await StorageFile.GetFileFromApplicationUriAsync(new Uri("ms-appx:///TestAssets/SkimSample.pdf"));
+                        file = await StorageFile.GetFileFromApplicationUriAsync(new Uri(SamplePdfUri));
                     }
                 }
                 else if (Path.IsPathRooted(arguments))
@@ -254,8 +260,9 @@ namespace LitePdfViewer
 
         private async Task OpenViaPickerAsync()
         {
-            var file = await CreateDocumentPicker().PickSingleFileAsync();
+            var file = await PickDocumentAsync();
             if (file != null) await OpenDocumentRequestAsync(file);
+            else if (App.IsXbox) FocusXboxReader();
         }
 
         private async Task OpenDocumentRequestAsync(StorageFile file)
@@ -346,8 +353,9 @@ namespace LitePdfViewer
                 // gives the user a chance to scroll or select a different page.
                 ResetInitialView();
                 ScheduleRelayout();
-                Focus(FocusState.Programmatic);
+                if (!App.IsXbox) Focus(FocusState.Programmatic);
                 UpdateUi();
+                if (App.IsXbox) FocusXboxReader();
 
                 // Work-area probing and automatic window sizing must not hold
                 // the first page or the visible-page render loop behind them.
@@ -380,6 +388,7 @@ namespace LitePdfViewer
                 ResetThumbnails();
                 EmptyState.Visibility = Visibility.Visible;
                 FileNameText.Text = L.Format("OpenFailed", ex.Message);
+                if (App.IsXbox) FocusXboxReader();
             }
 
             UpdateUi();
@@ -642,6 +651,31 @@ namespace LitePdfViewer
             };
             AutomationProperties.SetName(image, L.Format("RenderedPageAccessible", view.Index + 1));
 
+            var host = new Grid
+            {
+                Width = view.LayoutWidth,
+                Height = view.LayoutHeight,
+                Background = PageFillBrush
+            };
+            host.Children.Add(image);
+            view.Host = host;
+            view.Image = image;
+            view.Chrome.Child = host;
+            if (!App.IsXbox)
+            {
+                view.InkLayer = CreatePageInkLayer(view);
+                host.Children.Add(view.InkLayer);
+            }
+
+            AttachTextLayers(view);
+            if (view.InkLayer != null) AttachInkSelection(view);
+            AttachDetailLayer(view);
+            if (view.Source != null) image.Source = view.Source;
+            realizedPages.Add((int)view.Index);
+        }
+
+        private InkCanvas CreatePageInkLayer(PageView view)
+        {
             var inkLayer = new InkCanvas
             {
                 Width = view.LayoutWidth,
@@ -673,45 +707,7 @@ namespace LitePdfViewer
                 }
             };
 
-            var host = new Grid
-            {
-                Width = view.LayoutWidth,
-                Height = view.LayoutHeight,
-                Background = PageFillBrush
-            };
-            host.Children.Add(image);
-            host.Children.Add(inkLayer);
-
-            view.Host = host;
-            view.Image = image;
-            view.InkLayer = inkLayer;
-            // Composition shadows follow the realized page without changing scroll or ink geometry.
-            var shadowHost = new Grid { IsHitTestVisible = false };
-            var compositor = Windows.UI.Xaml.Hosting.ElementCompositionPreview.GetElementVisual(shadowHost).Compositor;
-            var layer = compositor.CreateSpriteVisual();
-            var shadow = compositor.CreateDropShadow();
-            shadow.BlurRadius = 9;
-            shadow.Opacity = .20f;
-            shadow.Offset = new System.Numerics.Vector3(0, 2, 0);
-            layer.Shadow = shadow;
-            layer.Brush = compositor.CreateColorBrush(Colors.White);
-            shadowHost.SizeChanged += (s, args) => layer.Size =
-                new System.Numerics.Vector2((float)args.NewSize.Width, (float)args.NewSize.Height);
-            Windows.UI.Xaml.Hosting.ElementCompositionPreview.SetElementChildVisual(shadowHost, layer);
-            var paper = new Grid();
-            paper.Children.Add(shadowHost);
-            paper.Children.Add(host);
-            view.Chrome.Child = paper;
-            AttachTextLayers(view);
-            AttachInkSelection(view);
-            AttachDetailLayer(view);
-
-            if (view.Source != null)
-            {
-                image.Source = view.Source;
-            }
-
-            realizedPages.Add((int)view.Index);
+            return inkLayer;
         }
 
         private void VirtualizePage(PageView view)
@@ -738,7 +734,7 @@ namespace LitePdfViewer
 
             // Detach the container so the discarded presenter keeps no claim on the
             // strokes we are about to carry forward.
-            view.InkLayer.InkPresenter.StrokeContainer = new InkStrokeContainer();
+            if (view.InkLayer != null) view.InkLayer.InkPresenter.StrokeContainer = new InkStrokeContainer();
             view.Chrome.Child = null;
             PageStack.Children.Remove(view.Chrome);
             view.Chrome = null;
@@ -807,8 +803,11 @@ namespace LitePdfViewer
             view.Host.Height = view.LayoutHeight;
             view.Image.Width = view.LayoutWidth;
             view.Image.Height = view.LayoutHeight;
-            view.InkLayer.Width = view.LayoutWidth;
-            view.InkLayer.Height = view.LayoutHeight;
+            if (view.InkLayer != null)
+            {
+                view.InkLayer.Width = view.LayoutWidth;
+                view.InkLayer.Height = view.LayoutHeight;
+            }
             RedrawTextLayers(view);
             ReleasePageDetail(view);
             UpdateDetailLayer(view);
@@ -1318,6 +1317,8 @@ namespace LitePdfViewer
 
         private async void Page_KeyDown(object sender, KeyRoutedEventArgs e)
         {
+            // Let Xbox focus navigation and engaged controls process controller input.
+            if (App.IsXbox && IsXboxNavigationKey(e.OriginalKey)) return;
             if (savingPdf) { e.Handled = true; return; }
 
             // Native controls (including pen-size sliders) own handled keys.
@@ -1335,7 +1336,7 @@ namespace LitePdfViewer
                 return;
             }
 
-            if (control && e.Key == Windows.System.VirtualKey.P && document != null)
+            if (!App.IsXbox && control && e.Key == Windows.System.VirtualKey.P && document != null)
             {
                 e.Handled = true;
                 await ShowPrintUiAsync();
@@ -1349,7 +1350,7 @@ namespace LitePdfViewer
                 return;
             }
 
-            if (control && e.Key == Windows.System.VirtualKey.S)
+            if (!App.IsXbox && control && e.Key == Windows.System.VirtualKey.S)
             {
                 e.Handled = true;
                 await SaveCurrentAnnotationsWithFeedbackAsync();
@@ -1434,6 +1435,12 @@ namespace LitePdfViewer
                     FitToWindow(true);
                     break;
             }
+        }
+
+        private static bool IsXboxNavigationKey(VirtualKey key)
+        {
+            return (key >= VirtualKey.NavigationView && key <= VirtualKey.NavigationCancel) ||
+                (key >= VirtualKey.GamepadA && key <= VirtualKey.GamepadRightThumbstickLeft);
         }
 
         private void GoToPage(uint nextIndex, bool jumpByNumber = false, Point? linkPosition = null)
@@ -1660,6 +1667,7 @@ namespace LitePdfViewer
 
         private void ZoomInputBox_KeyDown(object sender, KeyRoutedEventArgs e)
         {
+            if (App.IsXbox && IsXboxNavigationKey(e.OriginalKey)) return;
             if (e.Key == Windows.System.VirtualKey.Enter)
             {
                 e.Handled = true;
@@ -2085,7 +2093,7 @@ namespace LitePdfViewer
         // InkCanvas, so it works whether or not the page is currently realized.
         private async Task LoadInkAsync(PageView view)
         {
-            if (view.InkLoaded || view.IsLoadingInk)
+            if (App.IsXbox || view.InkLoaded || view.IsLoadingInk)
             {
                 return;
             }
@@ -2458,6 +2466,7 @@ namespace LitePdfViewer
 
         private void SetInkTool(InkTool tool)
         {
+            if (App.IsXbox) return;
             ClearInkSelection();
             if (tool != InkTool.None) ClearTextSelection();
             if (InkSelectButton != null) InkSelectButton.IsChecked = tool == InkTool.InkSelect;
@@ -2488,7 +2497,7 @@ namespace LitePdfViewer
         // stroke-size sliders triggered continuously while being dragged.
         private void RefreshRealizedInkCanvases()
         {
-            if (realizedPages.Count == 0)
+            if (App.IsXbox || realizedPages.Count == 0)
             {
                 return;
             }
@@ -2529,7 +2538,7 @@ namespace LitePdfViewer
 
         private void ApplyInkAttributes()
         {
-            if (realizedPages.Count == 0)
+            if (App.IsXbox || realizedPages.Count == 0)
             {
                 return;
             }
@@ -2714,6 +2723,11 @@ namespace LitePdfViewer
                 AnnotationToolsButton.IsChecked = false;
                 UpdateAnnotationToolbarLayout(ReaderToolbar.ActualWidth);
             }
+            if (App.IsXbox)
+            {
+                DocumentScroller.IsTabStop = hasDocument;
+                if (hasDocument) RevealHud();
+            }
             HudBar.Visibility = hasDocument ? Visibility.Visible : Visibility.Collapsed;
             TitleNavigation.Visibility = hasDocument ? Visibility.Visible : Visibility.Collapsed;
             ResizeFileTitle(TitleArea.ActualWidth);
@@ -2803,7 +2817,7 @@ namespace LitePdfViewer
 
             public bool IsRealized
             {
-                get { return InkLayer != null; }
+                get { return Host != null; }
             }
 
             public InkStrokeContainer EnsureStrokes()

@@ -348,7 +348,7 @@ namespace LitePdfViewer
                 var view = pageViews[i];
                 if (view.Source == null) continue;
                 if (!view.IsRealized) RealizePage(view);
-                if (i >= first && i <= last && !view.InkLoaded && !view.IsLoadingInk)
+                if (!App.IsXbox && i >= first && i <= last && !view.InkLoaded && !view.IsLoadingInk)
                 {
                     var ignored = RestoreVisibleInkAsync(view, activeRenderToken);
                 }

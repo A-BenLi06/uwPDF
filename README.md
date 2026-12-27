@@ -18,6 +18,8 @@ uwPDF is a UWP/XAML application inspired by the original Microsoft Edge PDF expe
   <img src="docs/screenshots/sample-pdf-1.png" alt="uwPDF reading a PDF with page thumbnails and the floating reading controls" width="720" />
 </p>
 
+**Source version 1.1.0** uses one reader for PC, Windows phones and Xbox. The Xbox layout is read-only. See [controller controls and testing status](#xbox-reader).
+
 ## Core Highlights
 
 - **Native Windows components.** System PDF rendering, Windows Ink, native file picking, sharing, and printing.
@@ -28,14 +30,12 @@ uwPDF is a UWP/XAML application inspired by the original Microsoft Edge PDF expe
 
 ## Download & Install
 
-The latest published release is [uwPDF 1.0.15.0](https://github.com/A-BenLi06/uwPDF/releases/tag/v1.0.15.0). It provides signed sideload packages and complete installer ZIPs for four architectures.
+Use the [GitHub Releases page](https://github.com/A-BenLi06/uwPDF/releases) to check which builds have been published. Select the installer ZIP for your device and the checksum file from the same release.
 
-| Architecture | Declared minimum Windows version | Recommended download |
-| :--- | :--- | :--- |
-| x86 | Windows 10 1607 (14393) | [x86 installer ZIP](https://github.com/A-BenLi06/uwPDF/releases/download/v1.0.15.0/uwPDF_1.0.15.0_x86_Install.zip) |
-| x64 | Windows 10 1607 (14393) | [x64 installer ZIP](https://github.com/A-BenLi06/uwPDF/releases/download/v1.0.15.0/uwPDF_1.0.15.0_x64_Install.zip) |
-| ARM (32-bit) | Windows 10 1607 (14393) | [ARM installer ZIP](https://github.com/A-BenLi06/uwPDF/releases/download/v1.0.15.0/uwPDF_1.0.15.0_ARM_Install.zip) |
-| ARM64 | Windows 10 1809 (17763) | [ARM64 installer ZIP](https://github.com/A-BenLi06/uwPDF/releases/download/v1.0.15.0/uwPDF_1.0.15.0_ARM64_Install.zip) |
+| Architecture | Declared minimum Windows version |
+| :--- | :--- |
+| x86, x64, ARM (32-bit) | Windows 10 1607 (14393) |
+| ARM64 | Windows 10 1809 (17763) |
 
 Windows 11 meets these OS version requirements. These are package minimums; build and package validation do not establish runtime compatibility on every supported device. ARM device testing and Windows 10 Start menu tile appearance remain pending according to the release notes.
 
@@ -43,10 +43,10 @@ Windows 11 meets these OS version requirements. These are package minimums; buil
 2. Right-click `Add-AppDevPackage.ps1`, choose **Run with PowerShell**, and follow the prompts to install the certificate, dependencies, and application. Windows may request administrator approval or permission to sideload apps.
 3. The packages use a self-signed development certificate. For manual installation, trust the supplied public `uwPDF.cer` in **Local Computer → Trusted People** and install the required dependencies before opening the `.appx` or `.msix` package.
 
-The release includes [SHA256SUMS.txt](https://github.com/A-BenLi06/uwPDF/releases/download/v1.0.15.0/SHA256SUMS.txt). Compare your download with its listed SHA-256, for example:
+Compare the SHA-256 of the installer with its entry in the release's checksum file.
 
 ```powershell
-Get-FileHash .\uwPDF_1.0.15.0_x64_Install.zip -Algorithm SHA256
+Get-FileHash .\uwPDF_*_x64_Install.zip -Algorithm SHA256
 ```
 
 GitHub downloads use the sideload identity `Ben.LitePdfViewerPreview`. The source also defines the separate Microsoft Store identity `BenLi06.uwPDF-LitePDFViewer`; Store identity configuration alone does not confirm public Store availability.
@@ -108,6 +108,25 @@ Choose **More → Present** or press **F5** to show the current PDF page full sc
 - Scroll the wheel or swipe left or up to advance. Swipe right or down to go back. Home and End jump to the first and last pages.
 - Move the mouse or tap to reveal the controls. Press **G** to select the page number, type a number and press Enter.
 - Press **B** for a black screen or **W** for white. Press the same key again to resume.
+
+### Xbox reader
+
+The x64 application selects its TV layout on Xbox. Open a PDF with the system picker, or choose **Open local PDF** from the start screen or **More**. The local list shows PDFs in the root of the app’s local folder and includes a bundled sample.
+
+| Controller | Action |
+| --- | --- |
+| D-pad or left stick | Move focus between commands |
+| A | Select a command or engage the reading area to scroll |
+| B | Disengage scrolling, dismiss a panel or leave presentation mode |
+| LB / RB | Previous or next page |
+| LT / RT | Zoom out or in |
+| X / Y | Toggle Pages or open the page keypad |
+| View / Menu | Cycle documents or open More |
+| During presentation | A advances, left/right change slides, Y jumps and Menu shows controls |
+
+Use **+** for another PDF and the tab’s **×** to close it. **More → Reopen closed tab** restores the document and reading position. Search uses the PDF’s text layer. The reader opens the original PDF so embedded annotations remain visible. Editing, OCR, printing, sharing, Live Tiles and separate windows are unavailable in the Xbox layout.
+
+The desktop test `pwsh -File scripts/Test-Presentation.ps1 -Xbox` exercises the Xbox policy and controller handlers in an isolated UWP package. Console installation, physical controller routing, the system picker, TV overscan and suspend/resume still need a console check.
 
 ### Sharing, Printing & Windows Integration
 

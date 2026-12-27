@@ -768,4 +768,11 @@ https://github.com/A-BenLi06/uwPDF/issues</value>
   <data name="JumpBackspace" xml:space="preserve"><value>Backspace</value></data>
   <data name="JumpKeypadLabel" xml:space="preserve"><value>Numeric keypad</value></data>
   <data name="JumpHeading" xml:space="preserve"><value>Go to page</value></data>
+  <data name="OpenLocalPdf" xml:space="preserve"><value>Open local PDF</value></data>
+  <data name="SamplePdf" xml:space="preserve"><value>Sample PDF</value></data>
+  <data name="DocumentScroller.[using:Windows.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>PDF reading area</value></data>
+  <data name="ReopenTab" xml:space="preserve"><value>Reopen closed tab</value></data>
+  <data name="XboxControls" xml:space="preserve"><value>LB / RB  Page    LT / RT  Zoom    X  Pages    Y  Go to page    View  Next tab</value></data>
+  <data name="XboxSlides" xml:space="preserve"><value>LB / RB  Page    Y  Go to page    B  Exit</value></data>
+  <data name="XboxPresent" xml:space="preserve"><value>Present</value></data>
 </root>

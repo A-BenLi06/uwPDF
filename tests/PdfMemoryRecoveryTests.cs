@@ -53,6 +53,8 @@ namespace Windows.UI.Xaml.Controls
 }
 namespace LitePdfViewer
 {
+    internal static class App { internal static bool IsXbox; }
+
     public sealed partial class MainPage
     {
         const long MiB = 1024 * 1024;
@@ -323,6 +325,25 @@ namespace LitePdfViewer
             Require(page.pageViews[2].IsRealized && !page.pageViews[3].IsRealized && page.inkRestoreRequests.Count == 0,
                 "An upcoming viewport failed to attach its cached raster, or speculatively loaded a cold page or ink.");
         }
+        public static void CheckXboxPageRealization()
+        {
+            var page = new MainPage();
+            page.Populate();
+            foreach (var view in page.pageViews)
+            {
+                page.VirtualizePage(view);
+                view.InkLoaded = false;
+            }
+
+            App.IsXbox = true;
+            try
+            {
+                page.RestoreVisiblePages();
+                Require(page.pageViews[1].IsRealized && page.inkRestoreRequests.Count == 0,
+                    "Xbox did not realize the cached PDF page without restoring editable sidecar ink.");
+            }
+            finally { App.IsXbox = false; }
+        }
         static void Require(bool condition, string message) { if (!condition) throw new Exception(message); }
     }
 }
@@ -363,6 +384,7 @@ class PdfMemoryRecoveryTests
         LitePdfViewer.MainPage.CheckWarmCacheScheduling();
         LitePdfViewer.MainPage.CheckCachedPageRealization();
         LitePdfViewer.MainPage.CheckNextViewportRealization();
-        Console.WriteLine("PASS: production memory policy/events, coalesced NewLimit, unload/reload, foreground/dirty preservation, cache eviction, rendering failure recovery, warm-cache scheduling and cached-page realization");
+        LitePdfViewer.MainPage.CheckXboxPageRealization();
+        Console.WriteLine("PASS: production memory policy/events, coalesced NewLimit, unload/reload, foreground/dirty preservation, cache eviction, rendering failure recovery, warm-cache scheduling and cached-page realization including Xbox read-only mode");
     }
 }

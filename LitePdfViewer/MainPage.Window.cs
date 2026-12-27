@@ -173,7 +173,7 @@ namespace LitePdfViewer
             HudBar.IsHitTestVisible = true;
             HudBar.Opacity = 1;
             hudIdleTimer.Stop();
-            if (HudBar.Visibility == Visibility.Visible) hudIdleTimer.Start();
+            if (!App.IsXbox && HudBar.Visibility == Visibility.Visible) hudIdleTimer.Start();
         }
 
         private bool compactLayout;
@@ -222,6 +222,12 @@ namespace LitePdfViewer
             return true;
         }
 
+        private void FocusXboxReader()
+        {
+            Control target = document != null && pageViews.Count > 0 ? (Control)DocumentScroller : OpenButton;
+            target.Focus(FocusState.Keyboard);
+        }
+
         private void ReaderToolbar_SizeChanged(object sender, SizeChangedEventArgs e)
         {
             UpdateAnnotationToolbarLayout(e.NewSize.Width);
@@ -230,7 +236,7 @@ namespace LitePdfViewer
 
         private void UpdateCompactActions(double width)
         {
-            if (CompactSave == null || CompactShare == null) return;
+            if (App.IsXbox || CompactSave == null || CompactShare == null) return;
             ConfigureCompactAction(SaveButton, CompactSave, compactLayout || width < 390);
             ConfigureCompactAction(ShareButton, CompactShare, compactLayout || width < 460);
         }
@@ -282,13 +288,17 @@ namespace LitePdfViewer
         {
             SetThumbsVisible(false);
             if (!compactLayout) thumbnailPreference = false;
+            if (App.IsXbox) FocusXboxReader();
         }
 
         private void InitializePreviewWindow()
         {
-            var appView = ApplicationView.GetForCurrentView();
-            appView.SetPreferredMinSize(new Size(320, 320));
-            RestoreSystemTitleBarColors();
+            if (!App.IsXbox)
+            {
+                var appView = ApplicationView.GetForCurrentView();
+                appView.SetPreferredMinSize(new Size(320, 320));
+                RestoreSystemTitleBarColors();
+            }
             DocumentScroller.DirectManipulationStarted += (s, e) =>
             {
                 initialReadingViewPending = false;
@@ -323,7 +333,7 @@ namespace LitePdfViewer
 
         private async Task ApplyPreviewWindowSizeAsync(ulong token, bool hasIntrinsicSize)
         {
-            if (compactLayout || token != activeRenderToken || userSized || !documentTabActive || !TabAllowsWindowResize) return;
+            if (App.IsXbox || compactLayout || token != activeRenderToken || userSized || !documentTabActive || !TabAllowsWindowResize) return;
             // A manual resize while the work-area query is pending must win.
             previewSizeInitialized = true;
             try
@@ -429,7 +439,7 @@ namespace LitePdfViewer
         }
         private void ActivatePenInput()
         {
-            if (document == null || savingPdf) return;
+            if (App.IsXbox || document == null || savingPdf) return;
             if (currentInkTool == InkTool.None) SetInkTool(lastPenTool);
             if (AnnotationToolbar.Visibility != Visibility.Visible) SetAnnotationToolbarOpen(true);
         }

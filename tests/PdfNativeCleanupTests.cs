@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Windows.Storage;
@@ -32,12 +33,25 @@ namespace Windows.Storage
     }
     public sealed class StorageFolder
     {
+        public StorageFile AnnotationState;
         public Task<StorageFile> CreateFileAsync(string name) { return Task.FromResult(new StorageFile { Path=name }); }
+        public Task<StorageFile> TryGetItemAsync(string name) { return Task.FromResult(AnnotationState); }
     }
+    public static class FileIO { public static Task<string> ReadTextAsync(StorageFile file) { return Task.FromResult("{}"); } }
     public sealed class ApplicationData
     {
         public static ApplicationData Current=new ApplicationData();
         public StorageFolder TemporaryFolder=new StorageFolder();
+    }
+}
+namespace Windows.Data.Json
+{
+    public sealed class JsonValue { public double GetNumber() { return 0; } }
+    public sealed class JsonObject
+    {
+        public static JsonObject Parse(string text) { return new JsonObject(); }
+        public string GetNamedString(string key) { return "existing-owner"; }
+        public JsonValue[] GetNamedArray(string key) { return new[] { new JsonValue() }; }
     }
 }
 namespace Windows.Storage.Pickers
@@ -116,12 +130,23 @@ namespace PdfNative
 }
 namespace LitePdfViewer
 {
+    internal static class App { internal static bool IsXbox; }
+
     public sealed partial class MainPage
     {
         private object document=new object();
         private StorageFile currentFile=new StorageFile();
         private bool exportBusy;
         private ulong activeRenderToken=1;
+        private string annotationOwner;
+        private readonly HashSet<uint> embeddedPages=new HashSet<uint>();
+        private StorageFile readingCopy;
+        private readonly StorageFolder annotations=new StorageFolder { AnnotationState=new StorageFile { Path="pdf-state.json" } };
+        public int AnnotationLookups;
+        private Task<StorageFolder> GetAnnotationFolderAsync() { AnnotationLookups++; return Task.FromResult(annotations); }
+        public StorageFile Original { get { return currentFile; } }
+        public bool DesktopCopyPrepared { get { return readingCopy != null && annotationOwner == "existing-owner" && embeddedPages.Contains(0); } }
+        public Task<StorageFile> PrepareForReading() { return PrepareReadingFileAsync(currentFile, activeRenderToken); }
         private string ClearEmbeddedAnnotations() { return "[]"; }
         private Task AppendExportAnnotationsAsync(PdfAnnotationWriter writer, ulong token, StorageFolder sourceFolder = null)
         {
@@ -180,6 +205,23 @@ internal static class Tests
                 Assert(PickerCount==0, "Saving must not open an export picker");
                 Assert((mode=="success" || mode=="canceled") ? Error==null : Error==mode.Replace('-',' '), "Wrong export error: "+Error);
             }
+
+            Mode="success"; Native=null;
+            var reader=new LitePdfViewer.MainPage();
+            LitePdfViewer.App.IsXbox=true;
+            try
+            {
+                var reading=reader.PrepareForReading();
+                Ui.PumpUntil(() => reading.IsCompleted);
+                Assert(reading.GetAwaiter().GetResult()==reader.Original && reader.AnnotationLookups==0 &&
+                    !reader.InputClosed && Native==null, "Xbox touched editable sidecars or stripped embedded annotations.");
+            }
+            finally { LitePdfViewer.App.IsXbox=false; }
+            var desktopReading=reader.PrepareForReading();
+            Ui.PumpUntil(() => desktopReading.IsCompleted);
+            Assert(desktopReading.GetAwaiter().GetResult()!=reader.Original && reader.AnnotationLookups==1 &&
+                reader.DesktopCopyPrepared && Native!=null && Native.Closed, "Windows no longer prepares an editable reading copy.");
+
             Native=new CloseProbe();
             PdfTextDocument.Opening=new TaskCompletionSource<PdfTextDocument>();
             var source=new LitePdfViewer.PdfTextSource(new StorageFile());
@@ -189,7 +231,7 @@ internal static class Tests
             Ui.PumpUntil(() => pending.IsCompleted);
             Assert(pending.IsFaulted && pending.Exception.InnerException is ObjectDisposedException, "Late open did not report disposal");
             Assert(Native.Closed && Native.CloseCount==1, "Late-open native document leaked");
-            Console.WriteLine("PASS: UI heartbeat during writer cleanup (success/failure/cancellation), cleanup ordering and abandoned text open.");
+            Console.WriteLine("PASS: UI heartbeat during writer cleanup, cleanup ordering, abandoned text open and original PDF reading on Xbox.");
             return 0;
         }
         catch (Exception ex) { Console.Error.WriteLine(ex); return 1; }

@@ -66,7 +66,7 @@ namespace LitePdfViewer
             JumpMinimum.Text = 1.ToString(CultureInfo.CurrentCulture);
             JumpMaximum.Text = jumpCount.ToString(CultureInfo.CurrentCulture);
             JumpTotal.Text = "/ " + JumpMaximum.Text;
-            ConfigureJumpInput(touch);
+            ConfigureJumpInput(touch || App.IsXbox);
             SetJumpTarget((jumpShow == null ? pageIndex : jumpShow.Index) + 1);
             PageNumberFlyout.ShowAt(jumpShow == null ? PageJumpButton : SlideJump);
         }
@@ -128,6 +128,7 @@ namespace LitePdfViewer
         {
             PageNumberInput.Focus(FocusState.Programmatic);
             PageNumberInput.SelectAll();
+            if (App.IsXbox && jumpTouch) ((Button)JumpKeypad.Children[0]).Focus(FocusState.Keyboard);
         }
 
         private void PageNumberFlyout_Opened(object sender, object e) { FocusJumpInput(); }
@@ -143,11 +144,21 @@ namespace LitePdfViewer
                 SlideSurface.Focus(FocusState.Programmatic);
                 RevealSlideControls();
             }
+            else if (App.IsXbox) FocusXboxReader();
             else DocumentScroller.Focus(FocusState.Programmatic);
         }
 
         private void JumpKeys(object sender, KeyRoutedEventArgs e)
         {
+            if (App.IsXbox && IsXboxNavigationKey(e.OriginalKey))
+            {
+                if (!e.Handled && e.OriginalKey == VirtualKey.GamepadB && !PageScrubber.IsFocusEngaged)
+                {
+                    PageNumberFlyout.Hide();
+                    e.Handled = true;
+                }
+                return;
+            }
             if (e.OriginalSource is Slider && (e.Key == VirtualKey.Up || e.Key == VirtualKey.Down)) return;
             if (e.Key == VirtualKey.Escape) PageNumberFlyout.Hide();
             else if (e.Key == VirtualKey.Enter && !(e.OriginalSource is Button)) ApplyPageNumber();

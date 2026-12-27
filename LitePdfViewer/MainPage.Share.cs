@@ -13,6 +13,7 @@ namespace LitePdfViewer
 
         private void InitializeSharing()
         {
+            if (App.IsXbox) return;
             Loaded += (s, e) => RegisterSharing();
             Unloaded += (s, e) =>
             {

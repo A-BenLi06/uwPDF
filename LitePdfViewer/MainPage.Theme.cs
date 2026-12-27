@@ -125,6 +125,7 @@ namespace LitePdfViewer
 
         private static void RestoreSystemTitleBarColors()
         {
+            if (App.IsXbox) return;
             // App paints the caption surface. Windows handles hover and press feedback.
             var title = ApplicationView.GetForCurrentView().TitleBar;
             title.BackgroundColor = null;

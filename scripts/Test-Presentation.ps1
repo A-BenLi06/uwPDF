@@ -1,4 +1,4 @@
-param([switch]$Tabs)
+param([switch]$Tabs, [switch]$Xbox)
 # Run the real reader in a separate developer package with no file associations.
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
@@ -12,8 +12,14 @@ try {
     if(Get-AppxPackage -Name $qaName){throw 'A presentation QA installation already exists.'}
     New-Item -ItemType Directory -Path $qa -Force | Out-Null
     $app=Get-Content LitePdfViewer/App.xaml.cs -Raw
-    $entry=if($Tabs){'RunTabsQa'}else{'RunPresentationQa'}
-    $fixture=if($Tabs){'DocumentTabsQa.cs'}else{'PresentationQa.cs'}
+    if ($Xbox) {
+        # Force the device policy only in this isolated test application's App.xaml.cs.
+        $device='string.Equals(AnalyticsInfo.VersionInfo.DeviceFamily, "Windows.Xbox", StringComparison.Ordinal)'
+        if (!$app.Contains($device)) { throw 'Xbox device check changed.' }
+        $app=$app.Replace($device,'true')
+    }
+    $entry=if($Xbox){'RunXboxQa'}elseif($Tabs){'RunTabsQa'}else{'RunPresentationQa'}
+    $fixture=if($Xbox){'XboxQa.cs'}elseif($Tabs){'DocumentTabsQa.cs'}else{'PresentationQa.cs'}
     $marker='            if (!string.IsNullOrWhiteSpace(arguments)) host.ActiveReader?.OpenLaunchArguments(arguments);'
     if(!$app.Contains($marker)){throw 'Reader activation hook changed.'}
     $app.Replace($marker,"            host.ActiveReader.$entry();") | Set-Content "$qa/App.xaml.cs" -Encoding utf8
@@ -23,6 +29,7 @@ try {
         <Compile Remove="App.xaml.cs" />
         <Compile Include="$qa\App.xaml.cs" />
         <Compile Include="$root\tests\$fixture" />
+        <Compile Include="$root\tests\ReaderCapture.cs" />
     </ItemGroup></Target>
 </Project>
 "@ | Set-Content "$qa/qa.targets" -Encoding utf8

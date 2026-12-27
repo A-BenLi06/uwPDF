@@ -106,6 +106,7 @@ namespace LitePdfViewer
         private async void FindPrevious_Click(object sender, RoutedEventArgs e) { await FindTextAsync(false, false); }
         private async void SearchTextBox_KeyDown(object sender, KeyRoutedEventArgs e)
         {
+            if (App.IsXbox && IsXboxNavigationKey(e.OriginalKey)) return;
             var key = e.Key;
             var arrow = key == VirtualKey.Up || key == VirtualKey.Down;
             if (searchTextComposing || (e.Handled && !arrow)) return;
