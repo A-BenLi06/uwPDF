@@ -884,6 +884,7 @@ namespace LitePdfViewer
 
         private void ResetPageViews()
         {
+            CancelFitTransition();
             StopPresentation();
             initialReadingViewPending = false;
             ReleaseRetiredRenderSurfaces();
@@ -1557,7 +1558,8 @@ namespace LitePdfViewer
             if (document == null || DocumentScroller.ViewportWidth <= 0) return;
             var zoom = (float)(DocumentScroller.ViewportWidth / (lastColumnWidth + 2 * PageBorderThickness));
             DocumentScroller.MinZoomFactor = Math.Min(.25f, zoom);
-            SetZoom(zoom, true);
+            PrepareFitTransition(Math.Min(DocumentScroller.MaxZoomFactor, zoom));
+            SetZoom(zoom, false);
         }
 
         private void FitToWindow()
@@ -1593,7 +1595,10 @@ namespace LitePdfViewer
         private void FitButton_Click(object sender, RoutedEventArgs e)
         {
             ZoomInputFlyout.Hide();
-            FitToWindow(true);
+            var view = GetCurrentPageView();
+            if (view == null) return;
+            PrepareFitTransition(FitZoom(view, false));
+            FitToWindow(false);
         }
 
         private bool initialReadingViewPending;

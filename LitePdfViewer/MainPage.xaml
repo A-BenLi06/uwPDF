@@ -604,8 +604,13 @@
                 ViewChanged="DocumentScroller_ViewChanged"
                 LayoutUpdated="DocumentScroller_LayoutUpdated">
                 <Grid x:Name="PageFrame" HorizontalAlignment="Center">
-                    <Canvas x:Name="PageBackdrops" IsHitTestVisible="False" />
-                    <Canvas x:Name="PageStack" HorizontalAlignment="Center" />
+                    <Grid>
+                        <Grid.RenderTransform>
+                            <CompositeTransform x:Name="FitTransform" />
+                        </Grid.RenderTransform>
+                        <Canvas x:Name="PageBackdrops" IsHitTestVisible="False" />
+                        <Canvas x:Name="PageStack" HorizontalAlignment="Center" />
+                    </Grid>
                 </Grid>
             </ScrollViewer>
 

@@ -76,8 +76,16 @@ namespace LitePdfViewer
                 throw new Exception("Fit page or toolbar geometry");
             RevealHud();
             await TabHost.CaptureAsync(folder, "fit.png", HudBar);
+            var beforeWidth = DocumentScroller.ZoomFactor;
             HudFit_Click(HudFit, null);
-            await Task.Delay(700);
+            await Task.Delay(110);
+            if (new Windows.UI.ViewManagement.UISettings().AnimationsEnabled &&
+                Math.Abs(beforeWidth - DocumentScroller.ZoomFactor) > .005 &&
+                (fitTransition == null || Math.Abs(FitTransform.ScaleX - 1) < .0001))
+                throw new Exception("Missing intermediate fit animation");
+            await Task.Delay(590);
+            if (fitTransition != null || FitTransform.ScaleX != 1 || FitTransform.TranslateY != 0)
+                throw new Exception("Fit transform did not settle");
             if (fitPageToViewport || FitPageIcon.Visibility != Visibility.Visible ||
                 Windows.UI.Xaml.Automation.AutomationProperties.GetName(HudFit) != L.Get("FitPage") ||
                 Math.Abs(DocumentScroller.ZoomFactor * (lastColumnWidth + 2 * PageBorderThickness)

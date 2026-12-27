@@ -282,3 +282,9 @@ Recycled 718 historical packaging files from AppPackages, CI, the duplicate 1.0.
 - Combined the two actions in a single 44 DIP button. Manual zoom leads to whole-page fit, then width fit. The icon, tooltip and accessible name follow the existing fit mode so keyboard and gesture changes also update the next action.
 - Kept explicit choices in the percentage menu. Updated README and the native tab test. Verified the page, width and page sequence through the handler, checked both toolbar captures and confirmed tab restoration. Physical touch remains untested.
 - All 27 CI checks passed. The x64 Debug APPX retained minimum and target 10.0.14393.0.
+
+## 2026-12-27 13:00:17 +08:00 — Smooth transitions for the fit button
+
+- Commit the native viewport once to avoid scrollbar oscillation when crossing the fit boundary. Animate the paper and its backdrop from their previous on-screen scale and position to the new view with a 220 ms cubic ease-out. Respect the Windows animation preference and cancel on manipulation, wheel input, unload or document reset.
+- The native x64 tab suite checked the fit sequence from 53% to 88% and back, including an intermediate scale when Windows animations are enabled and a neutral transform at rest. This test calls the button handler directly. Physical touch remains untested.
+- All 27 CI checks passed. Verified the x64 Debug package minimum and target at 10.0.14393.0.

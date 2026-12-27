@@ -47,8 +47,68 @@ namespace LitePdfViewer
         private bool hudPointerOver;
         private bool hudFlyoutOpen;
 
+        // Commit the native scroll extent once, then ease the paper from its
+        // former screen position without changing the scrollbar layout again.
+        private Storyboard fitTransition;
+        private float? pendingFitZoom;
+        private double previousFitScale;
+        private Point previousFitOrigin;
+
+        private void PrepareFitTransition(float target)
+        {
+            var zoom = DocumentScroller.ZoomFactor;
+            previousFitOrigin = PageStack.TransformToVisual(DocumentScroller).TransformPoint(new Point());
+            previousFitScale = zoom * FitTransform.ScaleX;
+            CancelFitTransition();
+            if (Math.Abs(target - zoom) >= .005 && new UISettings().AnimationsEnabled)
+                pendingFitZoom = target;
+        }
+
+        private void CancelFitTransition()
+        {
+            pendingFitZoom = null;
+            if (fitTransition != null) fitTransition.Stop();
+            fitTransition = null;
+        }
+
+        private void StartFitTransition(object sender, ScrollViewerViewChangedEventArgs e)
+        {
+            if (!pendingFitZoom.HasValue || e.IsIntermediate) return;
+            var zoom = DocumentScroller.ZoomFactor;
+            var target = pendingFitZoom.Value;
+            pendingFitZoom = null;
+            if (Math.Abs(target - zoom) > .005) return;
+            var origin = PageFrame.TransformToVisual(DocumentScroller).TransformPoint(new Point());
+            var ratio = previousFitScale / zoom;
+            var transition = new Storyboard { FillBehavior = FillBehavior.Stop };
+            AddFitAnimation(transition, "ScaleX", ratio, 1);
+            AddFitAnimation(transition, "ScaleY", ratio, 1);
+            AddFitAnimation(transition, "TranslateX", (previousFitOrigin.X - origin.X) / zoom, 0);
+            AddFitAnimation(transition, "TranslateY", (previousFitOrigin.Y - origin.Y) / zoom, 0);
+            fitTransition = transition;
+            transition.Completed += (s, args) => { if (fitTransition == transition) fitTransition = null; };
+            transition.Begin();
+        }
+
+        private void AddFitAnimation(Storyboard transition, string property, double from, double to)
+        {
+            var animation = new DoubleAnimation
+            {
+                From = from, To = to, Duration = TimeSpan.FromMilliseconds(220),
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            };
+            Storyboard.SetTarget(animation, FitTransform);
+            Storyboard.SetTargetProperty(animation, property);
+            transition.Children.Add(animation);
+        }
+
         private void InitializeReaderChrome()
         {
+            DocumentScroller.ViewChanged += StartFitTransition;
+            DocumentScroller.DirectManipulationStarted += (s, e) => CancelFitTransition();
+            DocumentScroller.AddHandler(PointerWheelChangedEvent,
+                new PointerEventHandler((s, e) => CancelFitTransition()), true);
+            Unloaded += (s, e) => CancelFitTransition();
             hudIdleTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
             hudIdleTimer.Tick += (s, e) =>
             {
