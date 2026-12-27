@@ -12,9 +12,10 @@ namespace LitePdfViewer
         internal UIElement FileDragHandle { get { return FileTitleRegion; } }
         internal void EndTabPresentation() { StopPresentation(); }
         internal Task PickTabAsync() { return OpenViaPickerAsync(); }
-        internal void ConfigureCaption(bool tabs, double left, double right, double height)
+        internal void ConfigureCaption(bool tabs, double left, double right, double height, bool compact)
         {
-            MainCommandBar.Height = tabs ? 40 : Math.Max(40, height);
+            SetCompactLayout(compact);
+            MainCommandBar.Height = compact ? 48 : tabs ? 40 : Math.Max(40, height);
             ReaderToolbar.Margin = tabs ? new Thickness(0) : new Thickness(left, 0, right, 0);
             FileNameText.Visibility = tabs ? Visibility.Collapsed : Visibility.Visible;
             if (!tabs) Window.Current.SetTitleBar(WindowDragRegion);
@@ -30,7 +31,7 @@ namespace LitePdfViewer
 
         internal ReadingPosition CapturePosition()
         {
-            return new ReadingPosition { Page = pageIndex, Fit = fitPageToViewport, Thumbnails = thumbsRequested,
+            return new ReadingPosition { Page = pageIndex, Fit = fitPageToViewport, Thumbnails = compactLayout ? (thumbnailPreference ?? document.PageCount > 1) : thumbsRequested,
                 X = restoreTabView ? tabHorizontal : DocumentScroller.HorizontalOffset,
                 Y = restoreTabView ? tabVertical : DocumentScroller.VerticalOffset,
                 Zoom = restoreTabView ? tabZoom : DocumentScroller.ZoomFactor };
@@ -69,7 +70,8 @@ namespace LitePdfViewer
         {
             // Sidebar layout can trigger a refit before the saved zoom is applied.
             fitPageToViewport = false;
-            thumbnailPreference = thumbsRequested = position.Thumbnails;
+            thumbnailPreference = position.Thumbnails;
+            thumbsRequested = !compactLayout && position.Thumbnails;
             ThumbsToggle.IsChecked = thumbsRequested;
             SetThumbsVisible(thumbsRequested);
             UpdateLayout();

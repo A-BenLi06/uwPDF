@@ -136,7 +136,7 @@ namespace LitePdfViewer
         private readonly List<object> pageViews = new List<object>();
         private uint pageIndex;
         private Size firstPageSize;
-        private bool thumbsRequested, userSized, previewSizeInitialized, applyingPreviewSize;
+        private bool compactLayout, thumbsRequested, userSized, previewSizeInitialized, applyingPreviewSize;
         private bool TabAllowsWindowResize = true, documentTabActive = true;
         private ulong applyingPreviewSizeToken;
         private Task<Size> pendingWorkAreaRead;

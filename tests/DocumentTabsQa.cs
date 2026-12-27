@@ -97,6 +97,33 @@ namespace LitePdfViewer
             if (!fitPageToViewport) throw new Exception("Return to page fit");
         }
 
+        internal async Task CheckCompactAsync(StorageFolder folder, int width)
+        {
+            if (!compactLayout || thumbsRequested || DocumentScroller.ActualWidth < width - 18 ||
+                PageJumpButton.ActualWidth < 55 || ReaderMoreButton.ActualHeight < 44 ||
+                AnnotationToolsButton.TransformToVisual(this).TransformPoint(new Windows.Foundation.Point()).X + 44 > ActualWidth)
+                throw new Exception("Compact controls " + ActualWidth + " viewport " + DocumentScroller.ActualWidth);
+            await TabHost.CaptureAsync(folder, "phone-" + width + ".png");
+            if (Math.Abs(DocumentScroller.ZoomFactor * (lastColumnWidth + 2 * PageBorderThickness)
+                - DocumentScroller.ViewportWidth) > 1) throw new Exception("Compact reading width " + DocumentScroller.ZoomFactor);
+            var viewport = DocumentScroller.ActualWidth;
+            ThumbsToggle_Click(null, null);
+            await Task.Delay(400);
+            if (ThumbnailPane.ActualWidth < 100 || PagesDismiss.Visibility != Visibility.Visible ||
+                Math.Abs(viewport - DocumentScroller.ActualWidth) > 1) throw new Exception("Compact drawer");
+            await TabHost.CaptureAsync(folder, "drawer-" + width + ".png");
+            if (!DismissCompactPanel() || thumbsRequested) throw new Exception("Dismiss drawer");
+            SetAnnotationToolbarOpen(true);
+            ShowSearch();
+            await Task.Delay(450);
+            if (SearchTextBox.ActualWidth < 80 || AnnotationToolbar.ActualHeight < 88 ||
+                InkMoreButton.TransformToVisual(this).TransformPoint(new Windows.Foundation.Point()).X + 44 > ActualWidth)
+                throw new Exception("Compact tools");
+            await TabHost.CaptureAsync(folder, "tools-" + width + ".png");
+            ResetSearch();
+            SetAnnotationToolbarOpen(false);
+        }
+
         internal void CheckGeometry(bool multiple)
         {
             if ((FileNameText.Visibility == Visibility.Visible) == multiple ||
@@ -142,6 +169,12 @@ namespace LitePdfViewer
                 await Task.Delay(600);
                 ActiveReader.CheckGeometry(false);
                 await CaptureAsync(folder, "narrow.png");
+                foreach (int width in new[] { 320, 390 })
+                {
+                    if (!view.TryResizeView(new Windows.Foundation.Size(width, 640))) throw new Exception("Phone resize");
+                    await Task.Delay(800);
+                    await ActiveReader.CheckCompactAsync(folder, width);
+                }
                 view.TryResizeView(new Windows.Foundation.Size(original.Width, original.Height));
                 await Task.Delay(600);
             }

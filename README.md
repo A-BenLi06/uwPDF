@@ -57,7 +57,7 @@ GitHub downloads use the sideload identity `Ben.LitePdfViewerPreview`. The sourc
 
 - Open local PDFs through the file picker or Windows `.pdf` file association.
 - Read in a continuous vertical page layout with a thumbnail sidebar and current-page navigation.
-- Open documents at 100% logical scale; use manual zoom or whole-page fit. Manual window sizing is retained when opening another file in the same session.
+- Open documents at 100% logical scale on desktop and shrink oversized pages to the reading width on phones and narrow windows. Use manual zoom or whole-page fit. Manual window sizing is retained when opening another file in the same session.
 - Select text across pages, double-click a word, copy selections, or select all text on the current page.
 - Search document text with highlighted matches, next/previous navigation, and wraparound.
 - Use offline Windows OCR for image-only pages, or recognize the current page with a selected installed recognition language. OCR provides text for selection and search; it does not add a searchable text layer to the saved PDF.
@@ -96,6 +96,7 @@ The toolbar shares the window title row while one PDF is open. Open another PDF 
 
 - Use **Ctrl+Tab** or **Ctrl+Shift+Tab** to cycle. Close with **Ctrl+W** or a middle click. **Ctrl+Shift+T** reopens the last closed PDF in that window.
 - Drag a tab outside the window to read side by side, or right-click it and choose **Move to new window**. Drag a tab or a single document’s filename into another uwPDF window to merge. Resolve any pending edits when prompted before moving.
+- In the compact layout, tap the sidebar icon to open thumbnails over the page. Select a thumbnail, tap outside or press Back to dismiss. Save and Share are in **More**.
 - Select the page counter or press **Ctrl+G**. Type a page number and press **Enter**, or drag the slider and release to jump. **Esc** cancels. Touch opens a numeric keypad automatically. The keyboard icon toggles it.
 - Move the pointer near the bottom center or tap the lower edge to reveal zoom controls. Select the framed page to fit the current page. The same button then shows horizontal arrows to fill the reading width. Select the percentage for custom zoom. Narrow windows put Share and Save in the More menu.
 

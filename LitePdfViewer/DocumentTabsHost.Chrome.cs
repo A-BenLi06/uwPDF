@@ -53,14 +53,21 @@ namespace LitePdfViewer
         {
             if (activeTab == null) return;
             bool multi = tabs.Count > 1;
-            caption.Visibility = multi && !presenting ? Visibility.Visible : Visibility.Collapsed;
+            bool compact = MainPage.UseCompactLayout(ActualWidth);
+            bool separateTitle = compact && !multi && title.SystemOverlayRightInset + title.SystemOverlayLeftInset > 0;
+            caption.Visibility = (multi || separateTitle) && !presenting ? Visibility.Visible : Visibility.Collapsed;
+            rail.Visibility = add.Visibility = multi ? Visibility.Visible : Visibility.Collapsed;
+            narrowTitle.Visibility = separateTitle ? Visibility.Visible : Visibility.Collapsed;
+            narrowTitle.Text = activeTab.Label.Text;
             if (presenting) { Window.Current.SetTitleBar(null); return; }
             var left = title.SystemOverlayLeftInset;
             var right = title.SystemOverlayRightInset;
-            caption.Height = Math.Max(36, title.Height);
+            caption.Height = Math.Max(compact && multi ? 44 : 36, title.Height);
+            add.Width = add.Height = compact ? 44 : 30;
             caption.Margin = new Thickness(left, 0, right + 6, 0);
             Grid.SetColumnSpan(dragRegion, 2);
-            ActiveReader.ConfigureCaption(multi, left, right, title.Height);
+            ActiveReader.ConfigureCaption(multi || separateTitle, left, right, title.Height, compact);
+            if (separateTitle) Window.Current.SetTitleBar(dragRegion);
             if (multi)
             {
                 Window.Current.SetTitleBar(dragRegion);

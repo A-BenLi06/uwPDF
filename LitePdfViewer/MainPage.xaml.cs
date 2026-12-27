@@ -338,7 +338,7 @@ namespace LitePdfViewer
                         firstPageSize = hasIntrinsicSize ? new Size(size.Width * 72 / 96, size.Height * 72 / 96) : new Size(600, 800);
                     }
                 }
-                thumbsRequested = thumbnailPreference ?? document.PageCount > 1;
+                thumbsRequested = !compactLayout && (thumbnailPreference ?? document.PageCount > 1);
                 ThumbsToggle.IsChecked = thumbsRequested;
                 CreatePagePlaceholders(document);
                 await RecoverDraftAsync(renderToken);
@@ -398,7 +398,8 @@ namespace LitePdfViewer
             // Click fires before IsChecked flips, so the toggle's own state lags by one
             // press; track the request here and keep the visual in sync explicitly.
             thumbsRequested = !thumbsRequested;
-            thumbnailPreference = thumbsRequested;
+            if (!compactLayout) thumbnailPreference = thumbsRequested;
+            PagesDismiss.Visibility = compactLayout && thumbsRequested ? Visibility.Visible : Visibility.Collapsed;
             ThumbsToggle.IsChecked = thumbsRequested;
             UpdateThumbnailWindow();
             AnimateThumbnailPane(thumbsRequested);
@@ -412,6 +413,7 @@ namespace LitePdfViewer
         private void SetThumbsVisible(bool requested, bool animated)
         {
             var show = requested && document != null && pageViews.Count > 0;
+            PagesDismiss.Visibility = compactLayout && show ? Visibility.Visible : Visibility.Collapsed;
             if (animated)
             {
                 AnimateThumbnailPane(show);
@@ -1602,6 +1604,12 @@ namespace LitePdfViewer
         }
 
         private bool initialReadingViewPending;
+        private float InitialReadingZoom()
+        {
+            if (!compactLayout || DocumentScroller.ViewportWidth <= 0) return 1;
+            return (float)Math.Min(1, DocumentScroller.ViewportWidth / (lastColumnWidth + 2 * PageBorderThickness));
+        }
+
         private void ResetInitialView()
         {
             pageNumberJumpTarget = null;
@@ -1610,10 +1618,11 @@ namespace LitePdfViewer
             // otherwise a tall page or delayed window resize shrinks text again.
             fitPageToViewport = false;
             initialReadingViewPending = true;
-            DocumentScroller.MinZoomFactor = 0.25f;
+            var initialZoom = InitialReadingZoom();
+            DocumentScroller.MinZoomFactor = Math.Min(.25f, initialZoom);
             UpdatePageCentering();
             MarkZoomChanging();
-            RequestZoomChange(0, 0, 1, true);
+            RequestZoomChange(0, 0, initialZoom, true);
             UpdateZoomControls();
         }
 
@@ -1623,9 +1632,12 @@ namespace LitePdfViewer
             // The replacement Canvas may still have the previous file's extent.
             // Retry after layout rather than keeping a rejected startup request.
             if (Math.Abs(PageStack.ActualHeight - PageStack.Height) > 0.5) return;
-            if (Math.Abs(DocumentScroller.ZoomFactor - 1) < 0.005f)
+            if (compactLayout && DocumentScroller.ViewportWidth <= 0) return;
+            var initialZoom = InitialReadingZoom();
+            if (Math.Abs(DocumentScroller.ZoomFactor - initialZoom) < 0.005f)
             { initialReadingViewPending = false; return; }
-            RequestZoomChange(0, 0, 1, true);
+            DocumentScroller.MinZoomFactor = Math.Min(.25f, initialZoom);
+            RequestZoomChange(0, 0, initialZoom, true);
         }
 
         private void SetZoom(float newZoom)
@@ -2687,6 +2699,21 @@ namespace LitePdfViewer
 
         private void DocumentScroller_SizeChanged(object sender, SizeChangedEventArgs e)
         {
+            // Track the reading width through rotation, keeping the top line
+            // fixed. Leave an explicit pinch zoom and whole-page fit alone.
+            if (compactLayout && document != null && !initialReadingViewPending && !fitPageToViewport &&
+                !restoreTabView && lastColumnWidth > 0 && e.NewSize.Width > 0 &&
+                Math.Abs(e.NewSize.Width - e.PreviousSize.Width) > 1)
+            {
+                var frame = lastColumnWidth + 2 * PageBorderThickness;
+                var previous = DocumentScroller.ZoomFactor;
+                if (Math.Abs(previous - 1) < .005 || Math.Abs(previous * frame - e.PreviousSize.Width) < 1)
+                {
+                    var target = (float)Math.Min(1, e.NewSize.Width / frame);
+                    DocumentScroller.MinZoomFactor = Math.Min(.25f, target);
+                    RequestZoomChange(0, DocumentScroller.VerticalOffset * target / previous, target, true);
+                }
+            }
             UpdateAnnotationToolbarLayout(e.NewSize.Width);
             UpdatePageCentering();
             UpdateSearchFocus();
@@ -2759,6 +2786,7 @@ namespace LitePdfViewer
             }
             HudBar.Visibility = hasDocument ? Visibility.Visible : Visibility.Collapsed;
             TitleNavigation.Visibility = hasDocument ? Visibility.Visible : Visibility.Collapsed;
+            ResizeFileTitle(TitleArea.ActualWidth);
             if (InkControlsPanel != null)
             {
                 InkControlsPanel.Visibility = hasDocument ? Visibility.Visible : Visibility.Collapsed;

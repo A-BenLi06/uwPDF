@@ -36,6 +36,8 @@ namespace LitePdfViewer
             VerticalContentAlignment = VerticalAlignment.Stretch
         };
         private readonly StackPanel strip = new StackPanel { Orientation = Orientation.Horizontal };
+        private readonly TextBlock narrowTitle = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis,
+            FontSize = 13, Margin = new Thickness(12, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
         private readonly Grid caption = new Grid();
         private readonly Border dragRegion = new Border { Background = new SolidColorBrush(Colors.Transparent) };
         private readonly ScrollViewer rail;
@@ -72,6 +74,7 @@ namespace LitePdfViewer
             caption.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             caption.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             caption.Children.Add(dragRegion);
+            caption.Children.Add(narrowTitle);
             caption.Children.Add(rail);
             add = IconButton("\uE710", L.Get("NewDocumentTab"));
             add.Click += async (sender, e) => await ActiveReader.PickTabAsync();
@@ -97,7 +100,17 @@ namespace LitePdfViewer
             Grid.SetRow(readerArea, 1);
             Children.Add(readerArea);
             SelectTab(AddTab(new DocumentTab()));
-            Loaded += (sender, e) => LayoutCaption();
+            Loaded += (sender, e) =>
+            {
+                LayoutCaption();
+                Windows.UI.Core.SystemNavigationManager.GetForCurrentView().BackRequested += ReaderBackRequested;
+            };
+            Unloaded += (sender, e) => Windows.UI.Core.SystemNavigationManager.GetForCurrentView().BackRequested -= ReaderBackRequested;
+        }
+
+        private void ReaderBackRequested(object sender, Windows.UI.Core.BackRequestedEventArgs e)
+        {
+            if (!e.Handled && !presenting && ActiveReader != null) e.Handled = ActiveReader.DismissCompactPanel();
         }
 
         internal MainPage ActiveReader { get { return activeTab?.Reader; } }
@@ -251,10 +264,11 @@ namespace LitePdfViewer
             return tab;
         }
 
-        private static void UpdateHeader(DocumentTab tab)
+        private void UpdateHeader(DocumentTab tab)
         {
             var title = tab.File == null ? L.Get("EmptyDocumentTab") : tab.File.Name;
             tab.Label.Text = tab.Reader.TabHasUnsavedChanges ? "• " + title : title;
+            if (tab == activeTab) narrowTitle.Text = tab.Label.Text;
             ToolTipService.SetToolTip(tab.Header, title);
         }
 

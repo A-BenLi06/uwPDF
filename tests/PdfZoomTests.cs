@@ -54,7 +54,7 @@ namespace LitePdfViewer
         private void DrawInkSelection(object view) { }
         private uint? selectionPointer;
         private void RedrawSelectionPages() { }
-        private bool fitPageToViewport;
+        private bool fitPageToViewport, compactLayout;
         private float? programmaticZoomTarget;
         private int changing;
         private float lastObservedZoom = 1;
@@ -94,6 +94,12 @@ namespace LitePdfViewer
                 TryApplyInitialView();
                 Check(!initialReadingViewPending,"A settled initial view retained startup ownership");
             }
+            compactLayout = true;
+            DocumentScroller.ViewportWidth = 304;
+            ResetInitialView();
+            TryApplyInitialView();
+            Check(Math.Abs(DocumentScroller.ZoomFactor * 614 - 304) < .01 && !initialReadingViewPending, "Phone opening width");
+            compactLayout = false;
             DocumentScroller.ZoomFactor=.64f; DocumentScroller.RejectChanges=true; PageStack.ActualHeight=0;
             ResetInitialView(); var blocked=DocumentScroller.Requests;
             TryApplyInitialView();

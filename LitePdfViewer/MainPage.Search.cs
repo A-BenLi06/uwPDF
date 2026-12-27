@@ -73,6 +73,7 @@ namespace LitePdfViewer
 
         private void ShowSearch()
         {
+            if (compactLayout && thumbsRequested) CloseThumbnails_Click(null, null);
             SearchPanel.Visibility = Visibility.Visible;
             UpdateAnnotationToolbarLayout(ReaderToolbar.ActualWidth);
             UpdateSearchFocus();

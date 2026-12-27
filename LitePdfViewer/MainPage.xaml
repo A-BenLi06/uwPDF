@@ -429,7 +429,7 @@
                     </primitives:ToggleButton>
                 </StackPanel>
                 <Border x:Name="WindowDragRegion" Grid.Column="1" Background="Transparent" />
-                <Grid Grid.Column="1" Margin="6,0,24,0" VerticalAlignment="Center" SizeChanged="TitleText_SizeChanged">
+                <Grid x:Name="TitleArea" Grid.Column="1" Margin="6,0,24,0" VerticalAlignment="Center" SizeChanged="TitleText_SizeChanged">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                     <StackPanel x:Name="FileTitleRegion" HorizontalAlignment="Left" VerticalAlignment="Center">
                         <TextBlock x:Name="FileNameText" HorizontalAlignment="Stretch" TextAlignment="Left"
@@ -513,6 +513,7 @@
                         <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE712;" />
                         <Button.Flyout>
                             <MenuFlyout Opening="ReaderMoreFlyout_Opening">
+                                <MenuFlyoutItem x:Name="CompactDocument" IsEnabled="False" Visibility="Collapsed" />
                                 <MenuFlyoutItem x:Name="CompactSave" Click="SaveButton_Click" Visibility="Collapsed" />
                                 <MenuFlyoutItem x:Name="CompactShare" Click="ShareButton_Click" Visibility="Collapsed" />
                                 <MenuFlyoutItem x:Uid="OpenInNewWindowCommand" Click="NewWindow_Click" />
@@ -550,42 +551,6 @@
                 <ColumnDefinition x:Name="ThumbColumn" Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-
-            <Border
-                x:Name="ThumbnailPane"
-                Grid.Column="0"
-                Width="0"
-                HorizontalAlignment="Left"
-                Visibility="Collapsed"
-                Background="{ThemeResource ReaderSurfaceBrush}"
-                BorderBrush="{ThemeResource ReaderBorderBrush}"
-                BorderThickness="0,0,1,0">
-                <Grid Width="110">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="40" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-                    <TextBlock x:Uid="PagesLabel1"
-                        Margin="16,0,0,0"
-                        VerticalAlignment="Center"
-                        FontSize="11"
-                        FontWeight="SemiBold"
-                        Foreground="{ThemeResource ReaderSecondaryTextBrush}"
-                         />
-                    <Button x:Uid="CloseThumbnailsLabel1" HorizontalAlignment="Right" Margin="0,0,4,0" Style="{StaticResource CompactButtonStyle}" Click="CloseThumbnails_Click"><FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE711;" FontSize="12" /></Button>
-                    <ScrollViewer x:Name="ThumbnailScroller" VerticalContentAlignment="Top"
-                        Grid.Row="1"
-                        HorizontalScrollBarVisibility="Disabled"
-                        VerticalScrollBarVisibility="Auto"
-                        ViewChanging="ThumbnailScroller_ViewChanging"
-                        ViewChanged="ThumbnailScroller_ViewChanged" SizeChanged="ThumbnailScroller_SizeChanged">
-                        <Grid x:Name="ThumbnailExtent" Width="94" VerticalAlignment="Top" Margin="6,2,6,16">
-                            <Canvas x:Name="ThumbnailBackdrops" IsHitTestVisible="False" />
-                            <Canvas x:Name="ThumbnailPanel" />
-                        </Grid>
-                    </ScrollViewer>
-                </Grid>
-            </Border>
 
             <ScrollViewer
                 x:Name="DocumentScroller"
@@ -627,6 +592,7 @@
                 <Grid>
                     <Rectangle RadiusX="6" RadiusY="6" Fill="{ThemeResource ReaderSurfaceBrush}" Stroke="{ThemeResource ReaderBorderBrush}" StrokeThickness="1" />
                 <StackPanel x:Name="InkControlsPanel" Orientation="Horizontal" VerticalAlignment="Center" Margin="7,0">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                     <primitives:ToggleButton x:Uid="TopSelectButton" x:Name="TopSelectButton" Style="{StaticResource ReaderToggleStyle}"
                           Click="TopSelectButton_Click">
                         <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE8D2;" />
@@ -689,6 +655,8 @@
                             <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE70D;" FontSize="10" />
                         </Button>
                     </StackPanel>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                     <primitives:ToggleButton x:Uid="TopEraserButton" x:Name="TopEraserButton" Style="{StaticResource ReaderToggleStyle}"
                           Click="TopEraserButton_Click">
                         <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE75C;" />
@@ -722,6 +690,7 @@
                             </Flyout>
                         </Button.Flyout>
                     </Button>
+                    </StackPanel>
                 </StackPanel>
                 </Grid>
             </Border>
@@ -730,7 +699,7 @@
             <StackPanel
                 x:Name="EmptyState"
                 Grid.ColumnSpan="2"
-                Width="340"
+                MaxWidth="340" Margin="12,0"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center">
                 <Image Source="/Assets/Square150x150Logo.png" Width="72" Height="72"
@@ -742,7 +711,7 @@
                     FontWeight="SemiBold"
                     Foreground="{ThemeResource ReaderTextBrush}"
                     Text="uwPDF" />
-                <TextBlock x:Uid="EmptyHintLabel1"
+                <TextBlock x:Uid="EmptyHintLabel1" TextWrapping="Wrap" TextAlignment="Center"
                     Margin="0,7,0,0"
                     HorizontalAlignment="Center"
                     FontSize="13"
@@ -754,16 +723,17 @@
                     Style="{StaticResource AccentButtonStyle}"
                     Click="OpenButton_Click" />
             </StackPanel>
-            <Border x:Name="SearchPanel" SizeChanged="SearchPanel_SizeChanged" Grid.ColumnSpan="2" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top"
-                Width="360" Margin="12" Padding="12" Background="{ThemeResource ReaderSurfaceBrush}" BorderBrush="{ThemeResource ReaderBorderBrush}" BorderThickness="1" CornerRadius="5">
-                <Grid>
-                    <Grid.RowDefinitions><RowDefinition Height="32" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+            <Grid x:Name="SearchPanel" SizeChanged="SearchPanel_SizeChanged" Grid.ColumnSpan="2" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top"
+                Width="360" Margin="12">
+                <Rectangle RadiusX="6" RadiusY="6" Fill="{ThemeResource ReaderSurfaceBrush}" Stroke="{ThemeResource ReaderBorderBrush}" StrokeThickness="1" />
+                <Grid x:Name="SearchFields" Margin="13">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" /><ColumnDefinition Width="8" />
-                        <ColumnDefinition Width="32" /><ColumnDefinition Width="32" />
-                        <ColumnDefinition Width="8" /><ColumnDefinition Width="32" />
+                        <ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="8" /><ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBox x:Uid="SearchTextBox" x:Name="SearchTextBox" MinWidth="80" Height="32" Margin="0" Padding="8,4"
+                    <TextBox x:Uid="SearchTextBox" x:Name="SearchTextBox" MinWidth="0" Height="32" Margin="0" Padding="8,4"
                         FontSize="14"
                         TextChanged="SearchTextBox_TextChanged" />
                     <Button x:Uid="FindPreviousButton" x:Name="FindPreviousButton" Grid.Column="2" Style="{StaticResource SearchActionStyle}" Click="FindPrevious_Click"><FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE74A;" FontSize="14" /></Button>
@@ -772,7 +742,45 @@
                     <TextBlock x:Name="SearchStatus" Grid.Row="1" Grid.ColumnSpan="6" Margin="0,8,0,0" FontSize="12"
                         Foreground="{ThemeResource ReaderSecondaryTextBrush}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                 </Grid>
+            </Grid>
+            <Border x:Name="PagesDismiss" Grid.ColumnSpan="2" Background="#40000000"
+                Visibility="Collapsed" Tapped="DismissPages_Tapped" />
+            <Border
+                x:Name="ThumbnailPane"
+                Grid.Column="0"
+                Width="0"
+                HorizontalAlignment="Left"
+                Visibility="Collapsed"
+                Background="{ThemeResource ReaderSurfaceBrush}"
+                BorderBrush="{ThemeResource ReaderBorderBrush}"
+                BorderThickness="0,0,1,0">
+                <Grid Width="110">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="40" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock x:Uid="PagesLabel1"
+                        Margin="16,0,0,0"
+                        VerticalAlignment="Center"
+                        FontSize="11"
+                        FontWeight="SemiBold"
+                        Foreground="{ThemeResource ReaderSecondaryTextBrush}"
+                         />
+                    <Button x:Name="ClosePages" x:Uid="CloseThumbnailsLabel1" HorizontalAlignment="Right" Margin="0,0,4,0" Style="{StaticResource CompactButtonStyle}" Click="CloseThumbnails_Click"><FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE711;" FontSize="12" /></Button>
+                    <ScrollViewer x:Name="ThumbnailScroller" VerticalContentAlignment="Top"
+                        Grid.Row="1"
+                        HorizontalScrollBarVisibility="Disabled"
+                        VerticalScrollBarVisibility="Auto"
+                        ViewChanging="ThumbnailScroller_ViewChanging"
+                        ViewChanged="ThumbnailScroller_ViewChanged" SizeChanged="ThumbnailScroller_SizeChanged">
+                        <Grid x:Name="ThumbnailExtent" Width="94" VerticalAlignment="Top" Margin="6,2,6,16">
+                            <Canvas x:Name="ThumbnailBackdrops" IsHitTestVisible="False" />
+                            <Canvas x:Name="ThumbnailPanel" />
+                        </Grid>
+                    </ScrollViewer>
+                </Grid>
             </Border>
+
         </Grid>
 
         <!-- ===================== Floating HUD toolbar (Quick Look style) ===================== -->

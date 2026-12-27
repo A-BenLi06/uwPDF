@@ -213,7 +213,9 @@ namespace LitePdfViewer
         private void ThumbnailButton_Click(object sender, RoutedEventArgs e)
         {
             var button = sender as Button;
-            if (button != null && button.Tag != null) GoToPage((uint)button.Tag);
+            if (button == null || button.Tag == null) return;
+            if (compactLayout && thumbsRequested) CloseThumbnails_Click(sender, e);
+            GoToPage((uint)button.Tag);
         }
 
         private void UpdateThumbnailSelection()

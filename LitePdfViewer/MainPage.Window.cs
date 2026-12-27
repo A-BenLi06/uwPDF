@@ -176,12 +176,72 @@ namespace LitePdfViewer
             if (HudBar.Visibility == Visibility.Visible) hudIdleTimer.Start();
         }
 
+        private bool compactLayout;
+        internal static bool UseCompactLayout(double width)
+        {
+            return (width > 0 && width < 500) ||
+                (width < 820 && Windows.System.Profile.AnalyticsInfo.VersionInfo.DeviceFamily == "Windows.Mobile");
+        }
+
+        private void SetCompactLayout(bool compact)
+        {
+            if (compactLayout == compact) return;
+            compactLayout = compact;
+            ReaderToolbarDivider.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+            TitleArea.Margin = compact ? new Thickness(0) : new Thickness(6, 0, 24, 0);
+            TitleNavigation.Margin = compact ? new Thickness(0) : new Thickness(4, 0, 0, 0);
+            TitleNavigation.HorizontalAlignment = compact ? HorizontalAlignment.Center : HorizontalAlignment.Left;
+            foreach (var button in new Control[] { OpenButton, ThumbsToggle, SearchButton, AnnotationToolsButton,
+                ReaderMoreButton, TopSelectButton, TopPenButton, TopHighlighterButton, InkSelectButton,
+                TopEraserButton, TopUndoButton, InkMoreButton })
+                button.Width = button.Height = compact ? 44 : 36;
+            PageJumpButton.Height = compact ? 44 : 36;
+            PenSettingsButton.Width = HighlighterSettingsButton.Width = compact ? 36 : 18;
+            PenSettingsButton.Height = HighlighterSettingsButton.Height = compact ? 44 : 36;
+            foreach (var button in new[] { FindPreviousButton, FindNextButton, CloseSearchButton })
+                button.Width = button.Height = compact ? 44 : 32;
+            SearchTextBox.Height = compact ? 44 : 32;
+            SearchFields.Margin = compact ? new Thickness(7) : new Thickness(13);
+            DocumentScroller.Margin = SearchFocusLayer.Margin = compact ? new Thickness(8) : new Thickness(16, 10, 16, 10);
+            Grid.SetColumnSpan(ThumbnailPane, compact ? 2 : 1);
+            ThumbColumn.Width = compact ? new GridLength(0) : GridLength.Auto;
+            ClosePages.Width = ClosePages.Height = compact ? 40 : 36;
+            thumbsRequested = !compact && document != null && (thumbnailPreference ?? document.PageCount > 1);
+            ThumbsToggle.IsChecked = thumbsRequested;
+            SetThumbsVisible(thumbsRequested);
+            UpdateCompactActions(ReaderToolbar.ActualWidth);
+            UpdateAnnotationToolbarLayout(ReaderToolbar.ActualWidth);
+            ResizeFileTitle(TitleArea.ActualWidth);
+        }
+
+        internal bool DismissCompactPanel()
+        {
+            if (!compactLayout) return false;
+            if (jumpOpen) PageNumberFlyout.Hide();
+            else if (thumbsRequested) CloseThumbnails_Click(null, null);
+            else if (AnnotationToolbar.Visibility == Visibility.Visible) AnnotationToolsButton_Click(null, null);
+            else if (SearchPanel.Visibility == Visibility.Visible) ResetSearch();
+            else return false;
+            return true;
+        }
+
+        private void DismissPages_Tapped(object sender, TappedRoutedEventArgs e)
+        {
+            e.Handled = true;
+            if (thumbsRequested) CloseThumbnails_Click(sender, e);
+        }
+
         private void ReaderToolbar_SizeChanged(object sender, SizeChangedEventArgs e)
         {
             UpdateAnnotationToolbarLayout(e.NewSize.Width);
+            UpdateCompactActions(e.NewSize.Width);
+        }
+
+        private void UpdateCompactActions(double width)
+        {
             if (CompactSave == null || CompactShare == null) return;
-            ConfigureCompactAction(SaveButton, CompactSave, e.NewSize.Width < 390);
-            ConfigureCompactAction(ShareButton, CompactShare, e.NewSize.Width < 460);
+            ConfigureCompactAction(SaveButton, CompactSave, compactLayout || width < 390);
+            ConfigureCompactAction(ShareButton, CompactShare, compactLayout || width < 460);
         }
 
         private static void ConfigureCompactAction(Button button, MenuFlyoutItem item, bool compact)
@@ -194,7 +254,7 @@ namespace LitePdfViewer
         private void TitleText_SizeChanged(object sender, SizeChangedEventArgs e)
         {
             var width = e.NewSize.Width;
-            PreviousButton.Visibility = NextButton.Visibility = width >= 236 ? Visibility.Visible : Visibility.Collapsed;
+            PreviousButton.Visibility = NextButton.Visibility = !compactLayout && width >= 236 ? Visibility.Visible : Visibility.Collapsed;
             PageJumpButton.MaxWidth = Math.Max(56, width - 4);
             ResizeFileTitle(width);
         }
@@ -206,7 +266,7 @@ namespace LitePdfViewer
 
         private void ResizeFileTitle(double width)
         {
-            FileTitleRegion.MaxWidth = Math.Max(0, width - (TitleNavigation.Visibility == Visibility.Visible ? TitleNavigation.ActualWidth + 4 : 0));
+            FileTitleRegion.MaxWidth = compactLayout && document != null ? 0 : Math.Max(0, width - (TitleNavigation.Visibility == Visibility.Visible ? TitleNavigation.ActualWidth + 4 : 0));
         }
 
         private void SearchPanel_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -219,6 +279,9 @@ namespace LitePdfViewer
             // Both tool/search cards overlay the unchanged document viewport.
             if (AnnotationToolbar == null || SearchPanel == null) return;
             var viewportWidth = DocumentScroller.ActualWidth > 0 ? DocumentScroller.ActualWidth : width;
+            var wrap = viewportWidth < (compactLayout ? 460 : 370);
+            InkControlsPanel.Orientation = wrap ? Orientation.Vertical : Orientation.Horizontal;
+            AnnotationToolbar.Height = wrap ? (compactLayout ? 98 : 82) : (compactLayout ? 52 : 46);
             AnnotationToolbar.MaxWidth = Math.Max(1, viewportWidth - 24);
             var top = SearchPanel.Visibility == Visibility.Visible ? SearchPanel.ActualHeight + 24 : 12;
             AnnotationToolbar.Margin = new Thickness(12, top, 12, 0);
@@ -233,7 +296,7 @@ namespace LitePdfViewer
         private void InitializePreviewWindow()
         {
             var appView = ApplicationView.GetForCurrentView();
-            appView.SetPreferredMinSize(new Size(500, 320));
+            appView.SetPreferredMinSize(new Size(320, 320));
             RestoreSystemTitleBarColors();
             DocumentScroller.DirectManipulationStarted += (s, e) =>
             {
@@ -269,7 +332,7 @@ namespace LitePdfViewer
 
         private async Task ApplyPreviewWindowSizeAsync(ulong token, bool hasIntrinsicSize)
         {
-            if (token != activeRenderToken || userSized || !documentTabActive || !TabAllowsWindowResize) return;
+            if (compactLayout || token != activeRenderToken || userSized || !documentTabActive || !TabAllowsWindowResize) return;
             // A manual resize while the work-area query is pending must win.
             previewSizeInitialized = true;
             try
@@ -381,6 +444,7 @@ namespace LitePdfViewer
         }
         private void SetAnnotationToolbarOpen(bool opening)
         {
+            if (opening && compactLayout && thumbsRequested) CloseThumbnails_Click(null, null);
             AnnotationToolbar.Visibility = opening ? Visibility.Visible : Visibility.Collapsed;
             UpdateAnnotationToolbarLayout(ReaderToolbar.ActualWidth);
             AnnotationToolsButton.IsChecked = opening;

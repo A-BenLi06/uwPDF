@@ -49,6 +49,7 @@ namespace LitePdfViewer
         private void ShowPageJump(bool touch)
         {
             if (jumpOpen || savingPdf || document == null || document.PageCount == 0) return;
+            if (compactLayout && thumbsRequested) CloseThumbnails_Click(null, null);
             jumpShow = show;
             jumpCount = document.PageCount;
             pageNumberDocumentToken = activeRenderToken;
@@ -77,7 +78,7 @@ namespace LitePdfViewer
             JumpKeypad.Visibility = touch ? Visibility.Visible : Visibility.Collapsed;
             PageNumberInput.IsReadOnly = touch;
             PageNumberInput.FontSize = touch ? 22 : 16;
-            JumpViewport.Width = touch ? 278 : 234;
+            JumpViewport.Width = Math.Min(touch ? 278 : 234, Math.Max(220, Window.Current.Bounds.Width - 48));
             JumpViewport.MaxHeight = Math.Max(160, Window.Current.Bounds.Height - 104);
             PageScrubber.Height = touch ? 48 : 36;
             JumpPrevious.Width = JumpNext.Width = KeypadToggle.Width = touch ? 44 : 36;

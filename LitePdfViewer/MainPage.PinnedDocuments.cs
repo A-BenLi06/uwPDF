@@ -20,6 +20,8 @@ namespace LitePdfViewer
         private async void ReaderMoreFlyout_Opening(object sender, object e)
         {
             var file = document == null ? null : currentFile;
+            CompactDocument.Visibility = compactLayout && file != null ? Visibility.Visible : Visibility.Collapsed;
+            CompactDocument.Text = FileNameText.Text;
             PinDocumentCommand.Text = L.Get("PinPdfToStart");
             PinDocumentCommand.IsEnabled = false;
             if (file == null || pinRequestPending || PinChanges.CurrentCount == 0) return;
