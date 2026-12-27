@@ -204,9 +204,8 @@ namespace LitePdfViewer
             SearchFields.Margin = compact ? new Thickness(7) : new Thickness(13);
             DocumentScroller.Margin = SearchFocusLayer.Margin = compact ? new Thickness(8) : new Thickness(16, 10, 16, 10);
             ClosePages.Width = ClosePages.Height = compact ? 40 : 36;
-            thumbsRequested = !compact && document != null && (thumbnailPreference ?? document.PageCount > 1);
-            ThumbsToggle.IsChecked = thumbsRequested;
-            SetThumbsVisible(thumbsRequested);
+            PagesView.DisplayMode = compact ? SplitViewDisplayMode.Overlay : SplitViewDisplayMode.Inline;
+            SetThumbsVisible(!compact && document != null && (thumbnailPreference ?? document.PageCount > 1));
             UpdateCompactActions(ReaderToolbar.ActualWidth);
             UpdateAnnotationToolbarLayout(ReaderToolbar.ActualWidth);
             ResizeFileTitle(TitleArea.ActualWidth);
@@ -221,12 +220,6 @@ namespace LitePdfViewer
             else if (SearchPanel.Visibility == Visibility.Visible) ResetSearch();
             else return false;
             return true;
-        }
-
-        private void DismissPages_Tapped(object sender, TappedRoutedEventArgs e)
-        {
-            e.Handled = true;
-            if (thumbsRequested) CloseThumbnails_Click(sender, e);
         }
 
         private void ReaderToolbar_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -287,8 +280,8 @@ namespace LitePdfViewer
 
         private void CloseThumbnails_Click(object sender, RoutedEventArgs e)
         {
-            ThumbsToggle.IsChecked = false;
-            ThumbsToggle_Click(ThumbsToggle, e);
+            SetThumbsVisible(false);
+            if (!compactLayout) thumbnailPreference = false;
         }
 
         private void InitializePreviewWindow()

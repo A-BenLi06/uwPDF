@@ -184,7 +184,7 @@ namespace LitePdfViewer
         private void ResetPageViews() { pageViews.Clear(); }
         private void ResetThumbnails() { }
         private void CreatePagePlaceholders(PdfDocument pdf) { for (int i = 0; i < pdf.PageCount; ++i) pageViews.Add(new object()); }
-        private void SetThumbsVisible(bool value, bool animated) { }
+        private void SetThumbsVisible(bool value) { }
         private void UpdateUi() { ++Updates; }
         private void FitToWindow(bool animated) { ++FitCalls; ReadingPage = 0; }
         private void ResetInitialView() { ++InitialViewCalls; ReadingPage=0; Zoom=1; fitPageToViewport=false; }

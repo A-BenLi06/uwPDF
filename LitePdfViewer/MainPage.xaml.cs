@@ -123,7 +123,6 @@ namespace LitePdfViewer
         private DateTime zoomSettledAt = DateTime.MinValue;
         private float lastObservedZoom = 1f;
         private bool thumbsRequested;
-        private Storyboard sidebarStoryboard;
         private bool isPromptingSave;
         private long cachedBitmapBytes;
         private DateTime thumbnailSettledAt = DateTime.MinValue;
@@ -176,7 +175,8 @@ namespace LitePdfViewer
             UpdatePenPreview();
             UpdateHighlighterPreview();
 
-            ThumbnailPane.Width = PreviewSizing.ThumbnailRail;
+            PagesView.OpenPaneLength = PreviewSizing.ThumbnailRail;
+            PagesView.RegisterPropertyChangedCallback(SplitView.IsPaneOpenProperty, PagesView_OpenChanged);
             SetInkTool(InkTool.None);
             UpdateUi();
         }
@@ -332,7 +332,6 @@ namespace LitePdfViewer
                     }
                 }
                 thumbsRequested = !compactLayout && (thumbnailPreference ?? document.PageCount > 1);
-                ThumbsToggle.IsChecked = thumbsRequested;
                 CreatePagePlaceholders(document);
                 await RecoverDraftAsync(renderToken);
                 if (renderToken != activeRenderToken) return;
@@ -342,7 +341,7 @@ namespace LitePdfViewer
                 // No forced UpdateLayout() here: page positions come from the cached
                 // offset table, so nothing downstream needs a synchronous layout pass
                 // over every page before the first paint.
-                SetThumbsVisible(thumbsRequested, false);
+                SetThumbsVisible(thumbsRequested);
                 // Set the initial reading position before any asynchronous work
                 // gives the user a chance to scroll or select a different page.
                 ResetInitialView();
@@ -388,84 +387,29 @@ namespace LitePdfViewer
 
         private void ThumbsToggle_Click(object sender, RoutedEventArgs e)
         {
-            // Click fires before IsChecked flips, so the toggle's own state lags by one
-            // press; track the request here and keep the visual in sync explicitly.
-            thumbsRequested = !thumbsRequested;
-            if (!compactLayout) thumbnailPreference = thumbsRequested;
+            SetThumbsVisible(!PagesView.IsPaneOpen);
+            if (!compactLayout) thumbnailPreference = PagesView.IsPaneOpen;
+        }
+
+        private void SetThumbsVisible(bool requested)
+        {
+            PagesView.IsPaneOpen = requested && document != null && pageViews.Count > 0;
+        }
+
+        private void PagesView_OpenChanged(DependencyObject sender, DependencyProperty property)
+        {
+            // Native Overlay light dismiss changes IsPaneOpen without a toolbar click.
+            thumbsRequested = PagesView.IsPaneOpen;
             ThumbsToggle.IsChecked = thumbsRequested;
-            SetThumbsVisible(thumbsRequested, true);
-        }
-
-        private void SetThumbsVisible(bool requested, bool animated = false)
-        {
-            bool open = requested && document != null && pageViews.Count > 0;
-            double rail = PreviewSizing.ThumbnailRail;
-            // Sample before stopping so reversing a swipe-like transition starts
-            // from the visible position instead of either endpoint.
-            double from = ThumbnailPane.Visibility == Visibility.Visible ? PagesSlide.X : -rail;
-            double target = open ? 0 : -rail;
-            var previous = sidebarStoryboard;
-            sidebarStoryboard = null;
-            if (previous != null) previous.Stop();
-
-            if (!animated || Math.Abs(from - target) < 1 ||
-                !new Windows.UI.ViewManagement.UISettings().AnimationsEnabled)
-            {
-                FinishThumbnailPane(open);
-                return;
-            }
-
-            ThumbnailPane.Visibility = Visibility.Visible;
-            ThumbnailPane.IsHitTestVisible = open;
-            PagesDismiss.Visibility = compactLayout ? Visibility.Visible : Visibility.Collapsed;
-            PagesDismiss.IsHitTestVisible = compactLayout && open;
-            // Retain thumbnail images until the pane has slid out.
-            if (open) UpdateThumbnailWindow();
-            var motion = new Storyboard();
-            sidebarStoryboard = motion;
-            var duration = TimeSpan.FromMilliseconds((open ? 230 : 180) * Math.Abs(target - from) / rail);
-            AddSidebarAnimation(motion, PagesSlide, "X", from, target, duration);
-            if (compactLayout)
-                AddSidebarAnimation(motion, PagesDismiss, "Opacity", 1 + from / rail, open ? 1 : 0, duration);
-            else
-                AddSidebarAnimation(motion, ThumbnailSlot, "Width", rail + from, rail + target, duration);
-
-            motion.Completed += (s, args) =>
-            {
-                if (sidebarStoryboard != motion) return;
-                sidebarStoryboard = null;
-                motion.Stop();
-                FinishThumbnailPane(open);
-            };
-            motion.Begin();
-        }
-
-        private static void AddSidebarAnimation(Storyboard motion, DependencyObject target, string property,
-            double from, double to, TimeSpan duration)
-        {
-            var animation = new DoubleAnimation
-            {
-                From = from, To = to, Duration = duration,
-                EnableDependentAnimation = property == "Width",
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-            };
-            Storyboard.SetTarget(animation, target);
-            Storyboard.SetTargetProperty(animation, property);
-            motion.Children.Add(animation);
-        }
-
-        private void FinishThumbnailPane(bool open)
-        {
-            PagesSlide.X = open ? 0 : -PreviewSizing.ThumbnailRail;
-            ThumbnailSlot.Width = open && !compactLayout ? PreviewSizing.ThumbnailRail : 0;
-            ThumbnailPane.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-            ThumbnailPane.IsHitTestVisible = open;
-            PagesDismiss.Visibility = compactLayout && open ? Visibility.Visible : Visibility.Collapsed;
-            PagesDismiss.IsHitTestVisible = compactLayout && open;
-            PagesDismiss.Opacity = open ? 1 : 0;
+            if (!thumbsRequested) return;
             UpdateThumbnailWindow();
-            UpdatePageCentering();
-            if (open) FollowCurrentThumbnail();
+            FollowCurrentThumbnail();
+        }
+
+        private void PagesView_PaneClosed(SplitView sender, object args)
+        {
+            // Keep the thumbnails available during the system close transition.
+            if (!sender.IsPaneOpen) UpdateThumbnailWindow();
         }
 
         // ============================== Page layout ==============================
@@ -2805,7 +2749,7 @@ namespace LitePdfViewer
             }
             UpdateDirtyState();
 
-            if (sidebarStoryboard == null || !hasDocument) SetThumbsVisible(hasDocument && thumbsRequested);
+            SetThumbsVisible(hasDocument && thumbsRequested);
             EmptyState.Visibility = hasDocument ? Visibility.Collapsed : Visibility.Visible;
 
         }

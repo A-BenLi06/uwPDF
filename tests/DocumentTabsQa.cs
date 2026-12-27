@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Windows.Graphics.Imaging;
 using Windows.Storage;
 using Windows.UI.Xaml;
+using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Media.Imaging;
 
 namespace LitePdfViewer
@@ -108,23 +109,21 @@ namespace LitePdfViewer
                 - DocumentScroller.ViewportWidth) > 1) throw new Exception("Compact reading width " + DocumentScroller.ZoomFactor);
             var viewport = DocumentScroller.ActualWidth;
             ThumbsToggle_Click(null, null);
-            await Task.Delay(85);
-            if (new Windows.UI.ViewManagement.UISettings().AnimationsEnabled &&
-                (PagesSlide.X >= 0 || PagesSlide.X <= -PreviewSizing.ThumbnailRail ||
-                PagesDismiss.Opacity <= 0 || PagesDismiss.Opacity >= 1)) throw new Exception("Drawer intermediate frame");
-            await Task.Delay(315);
-            if (PagesSlide.X != 0 || ThumbnailPane.ActualWidth < 100 || PagesDismiss.Visibility != Visibility.Visible ||
+            await Task.Delay(450);
+            if (PagesView.DisplayMode != SplitViewDisplayMode.Overlay || !PagesView.IsPaneOpen ||
+                ThumbsToggle.IsChecked != true || ThumbnailPane.ActualWidth < 100 ||
                 Math.Abs(viewport - DocumentScroller.ActualWidth) > 1) throw new Exception("Compact drawer");
             await TabHost.CaptureAsync(folder, "drawer-" + width + ".png");
             if (!DismissCompactPanel() || thumbsRequested) throw new Exception("Dismiss drawer");
             await Task.Delay(65);
             ThumbsToggle_Click(null, null);
-            await Task.Delay(300);
-            if (PagesSlide.X != 0 || !thumbsRequested) throw new Exception("Reverse drawer");
-            DismissCompactPanel();
-            await Task.Delay(300);
-            if (ThumbnailPane.Visibility != Visibility.Collapsed || PagesDismiss.Visibility != Visibility.Collapsed ||
-                PagesDismiss.IsHitTestVisible) throw new Exception("Drawer dismissal");
+            await Task.Delay(450);
+            if (!PagesView.IsPaneOpen || !thumbsRequested) throw new Exception("Reverse drawer");
+            // Simulate a close initiated by the control instead of the toolbar.
+            PagesView.IsPaneOpen = false;
+            await Task.Delay(450);
+            if (thumbsRequested || ThumbsToggle.IsChecked != false || thumbnailItems.Count != 0 ||
+                Math.Abs(viewport - DocumentScroller.ActualWidth) > 1) throw new Exception("Drawer dismissal");
             SetAnnotationToolbarOpen(true);
             ShowSearch();
             await Task.Delay(450);
@@ -144,12 +143,9 @@ namespace LitePdfViewer
             if (Math.Abs(DocumentScroller.ActualWidth - width - PreviewSizing.ThumbnailRail) > 1)
                 throw new Exception("Desktop rail did not free space");
             ThumbsToggle_Click(null, null);
-            await Task.Delay(90);
-            if (new Windows.UI.ViewManagement.UISettings().AnimationsEnabled &&
-                (ThumbnailSlot.Width <= 0 || ThumbnailSlot.Width >= PreviewSizing.ThumbnailRail))
-                throw new Exception("Desktop rail intermediate frame");
-            await Task.Delay(300);
-            if (Math.Abs(DocumentScroller.ActualWidth - width) > 1 || PagesSlide.X != 0)
+            await Task.Delay(450);
+            if (PagesView.DisplayMode != SplitViewDisplayMode.Inline || !PagesView.IsPaneOpen ||
+                ThumbsToggle.IsChecked != true || Math.Abs(DocumentScroller.ActualWidth - width) > 1)
                 throw new Exception("Desktop rail restore");
         }
 

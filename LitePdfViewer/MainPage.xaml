@@ -546,245 +546,233 @@
         </ContentControl>
 
         <!-- ===================== Content ===================== -->
-        <Grid x:Name="DocumentSurface" Grid.Row="1" SizeChanged="DocumentSurface_SizeChanged">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition x:Name="ThumbColumn" Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
-            <Border x:Name="ThumbnailSlot" Width="0" IsHitTestVisible="False" />
-            <ScrollViewer
-                x:Name="DocumentScroller"
-                Grid.Column="1"
-                Margin="16,10,16,10"
-                AutomationProperties.Name="Document scroller"
-                HorizontalScrollBarVisibility="Hidden"
-                VerticalScrollBarVisibility="Auto"
-                HorizontalContentAlignment="Center"
-                ZoomMode="Enabled"
-                MinZoomFactor="0.25"
-                MaxZoomFactor="4"
-                Background="{ThemeResource ReaderCanvasBrush}"
-                SizeChanged="DocumentScroller_SizeChanged"
-                ViewChanging="DocumentScroller_ViewChanging"
-                ViewChanged="DocumentScroller_ViewChanged"
-                LayoutUpdated="DocumentScroller_LayoutUpdated">
-                <Grid x:Name="PageFrame" HorizontalAlignment="Center">
+        <SplitView x:Name="PagesView" Grid.Row="1" DisplayMode="Inline" PanePlacement="Left"
+            PaneBackground="{ThemeResource ReaderSurfaceBrush}" PaneClosed="PagesView_PaneClosed">
+            <SplitView.Pane>
+                <Border
+                    x:Name="ThumbnailPane"
+                    Background="{ThemeResource ReaderSurfaceBrush}"
+                    BorderBrush="{ThemeResource ReaderBorderBrush}"
+                    BorderThickness="0,0,1,0">
                     <Grid>
-                        <Grid.RenderTransform>
-                            <CompositeTransform x:Name="FitTransform" />
-                        </Grid.RenderTransform>
-                        <Canvas x:Name="PageBackdrops" IsHitTestVisible="False" />
-                        <Canvas x:Name="PageStack" HorizontalAlignment="Center" />
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="40" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <TextBlock x:Uid="PagesLabel1"
+                            Margin="16,0,0,0"
+                            VerticalAlignment="Center"
+                            FontSize="11"
+                            FontWeight="SemiBold"
+                            Foreground="{ThemeResource ReaderSecondaryTextBrush}"
+                             />
+                        <Button x:Name="ClosePages" x:Uid="CloseThumbnailsLabel1" HorizontalAlignment="Right" Margin="0,0,4,0" Style="{StaticResource CompactButtonStyle}" Click="CloseThumbnails_Click"><FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE711;" FontSize="12" /></Button>
+                        <ScrollViewer x:Name="ThumbnailScroller" VerticalContentAlignment="Top"
+                            Grid.Row="1"
+                            HorizontalScrollBarVisibility="Disabled"
+                            VerticalScrollBarVisibility="Auto"
+                            ViewChanging="ThumbnailScroller_ViewChanging"
+                            ViewChanged="ThumbnailScroller_ViewChanged" SizeChanged="ThumbnailScroller_SizeChanged">
+                            <Grid x:Name="ThumbnailExtent" Width="94" VerticalAlignment="Top" Margin="6,2,6,16">
+                                <Canvas x:Name="ThumbnailBackdrops" IsHitTestVisible="False" />
+                                <Canvas x:Name="ThumbnailPanel" />
+                            </Grid>
+                        </ScrollViewer>
                     </Grid>
-                </Grid>
-            </ScrollViewer>
+                </Border>
+            </SplitView.Pane>
+            <Grid x:Name="DocumentSurface" SizeChanged="DocumentSurface_SizeChanged">
+                <ScrollViewer
+                    x:Name="DocumentScroller"
+                    Margin="16,10,16,10"
+                    AutomationProperties.Name="Document scroller"
+                    HorizontalScrollBarVisibility="Hidden"
+                    VerticalScrollBarVisibility="Auto"
+                    HorizontalContentAlignment="Center"
+                    ZoomMode="Enabled"
+                    MinZoomFactor="0.25"
+                    MaxZoomFactor="4"
+                    Background="{ThemeResource ReaderCanvasBrush}"
+                    SizeChanged="DocumentScroller_SizeChanged"
+                    ViewChanging="DocumentScroller_ViewChanging"
+                    ViewChanged="DocumentScroller_ViewChanged"
+                    LayoutUpdated="DocumentScroller_LayoutUpdated">
+                    <Grid x:Name="PageFrame" HorizontalAlignment="Center">
+                        <Grid>
+                            <Grid.RenderTransform>
+                                <CompositeTransform x:Name="FitTransform" />
+                            </Grid.RenderTransform>
+                            <Canvas x:Name="PageBackdrops" IsHitTestVisible="False" />
+                            <Canvas x:Name="PageStack" HorizontalAlignment="Center" />
+                        </Grid>
+                    </Grid>
+                </ScrollViewer>
 
-            <!-- Search presentation only: no hit testing and no PDF/ink changes. -->
-            <Canvas x:Name="SearchFocusLayer" Grid.Column="1" Margin="16,10,16,10"
-                Visibility="Collapsed" IsHitTestVisible="False">
-                <Path x:Name="SearchDimPath" Fill="#58000000" />
-                <Path x:Name="SearchMatchPath" Fill="#66FFD84D" Stroke="#E5AD16" StrokeThickness="1" />
-            </Canvas>
+                <!-- Search presentation only: no hit testing and no PDF/ink changes. -->
+                <Canvas x:Name="SearchFocusLayer" Margin="16,10,16,10"
+                    Visibility="Collapsed" IsHitTestVisible="False">
+                    <Path x:Name="SearchDimPath" Fill="#58000000" />
+                    <Path x:Name="SearchMatchPath" Fill="#66FFD84D" Stroke="#E5AD16" StrokeThickness="1" />
+                </Canvas>
 
-            <!-- Annotation tools float above the page without changing its viewport. -->
-            <Border x:Name="AnnotationToolbar" Grid.Column="1" Height="46" Margin="12,12,12,0"
-                Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top">
-                <Grid>
-                    <Rectangle RadiusX="6" RadiusY="6" Fill="{ThemeResource ReaderSurfaceBrush}" Stroke="{ThemeResource ReaderBorderBrush}" StrokeThickness="1" />
-                <StackPanel x:Name="InkControlsPanel" Orientation="Horizontal" VerticalAlignment="Center" Margin="7,0">
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                    <primitives:ToggleButton x:Uid="TopSelectButton" x:Name="TopSelectButton" Style="{StaticResource ReaderToggleStyle}"
-                          Click="TopSelectButton_Click">
-                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE8D2;" />
-                    </primitives:ToggleButton>
-                    <StackPanel Orientation="Horizontal" Margin="4,0,2,0">
-                        <primitives:ToggleButton x:Uid="TopPenButton" x:Name="TopPenButton" Style="{StaticResource ReaderToggleStyle}"
-                              Click="TopPenButton_Click">
-                            <Grid Width="20" Height="27">
-                                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE76D;" VerticalAlignment="Top" Margin="0,2,0,0" />
-                                <Rectangle x:Name="PenColorIndicator" Width="16" Height="3" VerticalAlignment="Bottom" />
-                            </Grid>
-                            <FlyoutBase.AttachedFlyout>
-                                <Flyout x:Name="PenFlyout" Placement="Bottom">
-                                    <StackPanel Width="220" Margin="0">
-                                        <TextBlock x:Uid="ColorLabel1" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource ReaderTextBrush}" Margin="0,0,0,8" />
-                                        <Grid x:Name="PenColorGrid" />
-                                        <TextBlock x:Uid="StrokeSizeLabel1" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource ReaderTextBrush}" Margin="0,12,0,6" />
-                                        <Border Background="White" BorderBrush="{ThemeResource ReaderBorderBrush}" BorderThickness="1" CornerRadius="4" Height="36" Margin="0,0,0,8">
-                                            <Canvas Height="36">
-                                                <Path x:Name="PenPreviewStroke" Data="M 12,18 C 45,6 75,30 118,18 C 150,8 180,28 214,18" Stroke="#E81123" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
-                                            </Canvas>
-                                        </Border>
-                                        <TextBlock x:Name="PenSizeText" FontSize="12" Foreground="{ThemeResource ReaderSecondaryTextBrush}" Margin="0,0,0,4" />
-                                        <Slider x:Uid="PenSizeSlider" x:Name="PenSizeSlider" Minimum="1" Maximum="24" Value="3" StepFrequency="1" IsThumbToolTipEnabled="False" ValueChanged="PenSizeSlider_ValueChanged" />
-                                    </StackPanel>
-                                </Flyout>
-                            </FlyoutBase.AttachedFlyout>
+                <!-- Annotation tools float above the page without changing its viewport. -->
+                <Border x:Name="AnnotationToolbar" Height="46" Margin="12,12,12,0"
+                    Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top">
+                    <Grid>
+                        <Rectangle RadiusX="6" RadiusY="6" Fill="{ThemeResource ReaderSurfaceBrush}" Stroke="{ThemeResource ReaderBorderBrush}" StrokeThickness="1" />
+                    <StackPanel x:Name="InkControlsPanel" Orientation="Horizontal" VerticalAlignment="Center" Margin="7,0">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <primitives:ToggleButton x:Uid="TopSelectButton" x:Name="TopSelectButton" Style="{StaticResource ReaderToggleStyle}"
+                              Click="TopSelectButton_Click">
+                            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE8D2;" />
                         </primitives:ToggleButton>
-                        <Button x:Uid="PenSettingsButton" x:Name="PenSettingsButton" Style="{StaticResource ReaderButtonStyle}" Width="18" MinWidth="18"
-                            Click="PenSettingsButton_Click">
-                            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE70D;" FontSize="10" />
-                        </Button>
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,4,0">
-                        <primitives:ToggleButton x:Uid="TopHighlighterButton" x:Name="TopHighlighterButton" Style="{StaticResource ReaderToggleStyle}"
-                              Click="TopHighlighterButton_Click">
-                            <Grid Width="20" Height="27">
-                                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE7E6;" VerticalAlignment="Top" Margin="0,2,0,0" />
-                                <Rectangle x:Name="HighlighterColorIndicator" Width="16" Height="3" VerticalAlignment="Bottom" />
-                            </Grid>
-                            <FlyoutBase.AttachedFlyout>
-                                <Flyout x:Name="HighlighterFlyout" Placement="Bottom">
-                                    <StackPanel Width="220" Margin="0">
-                                        <TextBlock x:Uid="ColorLabel2" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource ReaderTextBrush}" Margin="0,0,0,8" />
-                                        <Grid x:Name="HighlighterColorGrid" />
-                                        <TextBlock x:Uid="StrokeSizeLabel2" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource ReaderTextBrush}" Margin="0,12,0,6" />
-                                        <Border Background="White" BorderBrush="{ThemeResource ReaderBorderBrush}" BorderThickness="1" CornerRadius="4" Height="36" Margin="0,0,0,8">
-                                            <Canvas Height="36">
-                                                <Path x:Name="HighlighterPreviewStroke" Data="M 12,18 C 45,6 75,30 118,18 C 150,8 180,28 214,18" Stroke="#FFF100" StrokeThickness="12" Opacity="0.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
-                                            </Canvas>
-                                        </Border>
-                                        <TextBlock x:Name="HighlighterSizeText" FontSize="12" Foreground="{ThemeResource ReaderSecondaryTextBrush}" Margin="0,0,0,4" />
-                                        <Slider x:Uid="HighlighterSizeSlider" x:Name="HighlighterSizeSlider" Minimum="4" Maximum="36" Value="12" StepFrequency="1" IsThumbToolTipEnabled="False" ValueChanged="HighlighterSizeSlider_ValueChanged" />
-                                    </StackPanel>
-                                </Flyout>
-                            </FlyoutBase.AttachedFlyout>
-                        </primitives:ToggleButton>
-                        <Button x:Uid="HighlighterSettingsButton" x:Name="HighlighterSettingsButton" Style="{StaticResource ReaderButtonStyle}" Width="18" MinWidth="18"
-                            Click="HighlighterSettingsButton_Click">
-                            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE70D;" FontSize="10" />
-                        </Button>
-                    </StackPanel>
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                    <primitives:ToggleButton x:Uid="TopEraserButton" x:Name="TopEraserButton" Style="{StaticResource ReaderToggleStyle}"
-                          Click="TopEraserButton_Click">
-                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE75C;" />
-                    </primitives:ToggleButton>
-                    <primitives:ToggleButton x:Uid="InkSelectButton" x:Name="InkSelectButton" Style="{StaticResource ReaderToggleStyle}"
-                          Click="InkSelectButton_Click">
-                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xEF20;" />
-                    </primitives:ToggleButton>
-                    <Rectangle Width="1" Height="18" Fill="{ThemeResource ReaderBorderBrush}" Margin="8,0" />
-                    <Button x:Uid="TopUndoButton" x:Name="TopUndoButton" Style="{StaticResource ReaderButtonStyle}"
-                          Click="UndoButton_Click">
-                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE7A7;" />
-                    </Button>
-                    <Button x:Uid="InkMoreButton" x:Name="InkMoreButton" Style="{StaticResource ReaderButtonStyle}"
-                         >
-                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE712;" />
-                        <Button.Flyout>
-                            <Flyout Placement="Bottom">
-                                <StackPanel MinWidth="170" MaxWidth="240">
-                                    <TextBlock x:Uid="BarrelSelectionHelp" TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource ReaderSecondaryTextBrush}" Margin="0,0,0,12" />
-                                    <Rectangle Height="1" Fill="{ThemeResource ReaderBorderBrush}" Margin="0,0,0,8" />
-                                    <Button x:Uid="TopClearButton" x:Name="TopClearButton" Background="Transparent" BorderThickness="0" Padding="4,8"
-                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Click="ClearButton_Click"
-                                        >
-                                        <StackPanel Orientation="Horizontal">
-                                            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE74D;" FontSize="14" Margin="0,0,10,0" />
-                                            <TextBlock x:Uid="ClearPageLabel1" FontSize="13" />
+                        <StackPanel Orientation="Horizontal" Margin="4,0,2,0">
+                            <primitives:ToggleButton x:Uid="TopPenButton" x:Name="TopPenButton" Style="{StaticResource ReaderToggleStyle}"
+                                  Click="TopPenButton_Click">
+                                <Grid Width="20" Height="27">
+                                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE76D;" VerticalAlignment="Top" Margin="0,2,0,0" />
+                                    <Rectangle x:Name="PenColorIndicator" Width="16" Height="3" VerticalAlignment="Bottom" />
+                                </Grid>
+                                <FlyoutBase.AttachedFlyout>
+                                    <Flyout x:Name="PenFlyout" Placement="Bottom">
+                                        <StackPanel Width="220" Margin="0">
+                                            <TextBlock x:Uid="ColorLabel1" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource ReaderTextBrush}" Margin="0,0,0,8" />
+                                            <Grid x:Name="PenColorGrid" />
+                                            <TextBlock x:Uid="StrokeSizeLabel1" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource ReaderTextBrush}" Margin="0,12,0,6" />
+                                            <Border Background="White" BorderBrush="{ThemeResource ReaderBorderBrush}" BorderThickness="1" CornerRadius="4" Height="36" Margin="0,0,0,8">
+                                                <Canvas Height="36">
+                                                    <Path x:Name="PenPreviewStroke" Data="M 12,18 C 45,6 75,30 118,18 C 150,8 180,28 214,18" Stroke="#E81123" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                                </Canvas>
+                                            </Border>
+                                            <TextBlock x:Name="PenSizeText" FontSize="12" Foreground="{ThemeResource ReaderSecondaryTextBrush}" Margin="0,0,0,4" />
+                                            <Slider x:Uid="PenSizeSlider" x:Name="PenSizeSlider" Minimum="1" Maximum="24" Value="3" StepFrequency="1" IsThumbToolTipEnabled="False" ValueChanged="PenSizeSlider_ValueChanged" />
                                         </StackPanel>
-                                    </Button>
-                                </StackPanel>
-                            </Flyout>
-                        </Button.Flyout>
-                    </Button>
+                                    </Flyout>
+                                </FlyoutBase.AttachedFlyout>
+                            </primitives:ToggleButton>
+                            <Button x:Uid="PenSettingsButton" x:Name="PenSettingsButton" Style="{StaticResource ReaderButtonStyle}" Width="18" MinWidth="18"
+                                Click="PenSettingsButton_Click">
+                                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE70D;" FontSize="10" />
+                            </Button>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,4,0">
+                            <primitives:ToggleButton x:Uid="TopHighlighterButton" x:Name="TopHighlighterButton" Style="{StaticResource ReaderToggleStyle}"
+                                  Click="TopHighlighterButton_Click">
+                                <Grid Width="20" Height="27">
+                                    <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE7E6;" VerticalAlignment="Top" Margin="0,2,0,0" />
+                                    <Rectangle x:Name="HighlighterColorIndicator" Width="16" Height="3" VerticalAlignment="Bottom" />
+                                </Grid>
+                                <FlyoutBase.AttachedFlyout>
+                                    <Flyout x:Name="HighlighterFlyout" Placement="Bottom">
+                                        <StackPanel Width="220" Margin="0">
+                                            <TextBlock x:Uid="ColorLabel2" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource ReaderTextBrush}" Margin="0,0,0,8" />
+                                            <Grid x:Name="HighlighterColorGrid" />
+                                            <TextBlock x:Uid="StrokeSizeLabel2" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource ReaderTextBrush}" Margin="0,12,0,6" />
+                                            <Border Background="White" BorderBrush="{ThemeResource ReaderBorderBrush}" BorderThickness="1" CornerRadius="4" Height="36" Margin="0,0,0,8">
+                                                <Canvas Height="36">
+                                                    <Path x:Name="HighlighterPreviewStroke" Data="M 12,18 C 45,6 75,30 118,18 C 150,8 180,28 214,18" Stroke="#FFF100" StrokeThickness="12" Opacity="0.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                                </Canvas>
+                                            </Border>
+                                            <TextBlock x:Name="HighlighterSizeText" FontSize="12" Foreground="{ThemeResource ReaderSecondaryTextBrush}" Margin="0,0,0,4" />
+                                            <Slider x:Uid="HighlighterSizeSlider" x:Name="HighlighterSizeSlider" Minimum="4" Maximum="36" Value="12" StepFrequency="1" IsThumbToolTipEnabled="False" ValueChanged="HighlighterSizeSlider_ValueChanged" />
+                                        </StackPanel>
+                                    </Flyout>
+                                </FlyoutBase.AttachedFlyout>
+                            </primitives:ToggleButton>
+                            <Button x:Uid="HighlighterSettingsButton" x:Name="HighlighterSettingsButton" Style="{StaticResource ReaderButtonStyle}" Width="18" MinWidth="18"
+                                Click="HighlighterSettingsButton_Click">
+                                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE70D;" FontSize="10" />
+                            </Button>
+                        </StackPanel>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <primitives:ToggleButton x:Uid="TopEraserButton" x:Name="TopEraserButton" Style="{StaticResource ReaderToggleStyle}"
+                              Click="TopEraserButton_Click">
+                            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE75C;" />
+                        </primitives:ToggleButton>
+                        <primitives:ToggleButton x:Uid="InkSelectButton" x:Name="InkSelectButton" Style="{StaticResource ReaderToggleStyle}"
+                              Click="InkSelectButton_Click">
+                            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xEF20;" />
+                        </primitives:ToggleButton>
+                        <Rectangle Width="1" Height="18" Fill="{ThemeResource ReaderBorderBrush}" Margin="8,0" />
+                        <Button x:Uid="TopUndoButton" x:Name="TopUndoButton" Style="{StaticResource ReaderButtonStyle}"
+                              Click="UndoButton_Click">
+                            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE7A7;" />
+                        </Button>
+                        <Button x:Uid="InkMoreButton" x:Name="InkMoreButton" Style="{StaticResource ReaderButtonStyle}"
+                             >
+                            <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE712;" />
+                            <Button.Flyout>
+                                <Flyout Placement="Bottom">
+                                    <StackPanel MinWidth="170" MaxWidth="240">
+                                        <TextBlock x:Uid="BarrelSelectionHelp" TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource ReaderSecondaryTextBrush}" Margin="0,0,0,12" />
+                                        <Rectangle Height="1" Fill="{ThemeResource ReaderBorderBrush}" Margin="0,0,0,8" />
+                                        <Button x:Uid="TopClearButton" x:Name="TopClearButton" Background="Transparent" BorderThickness="0" Padding="4,8"
+                                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Click="ClearButton_Click"
+                                            >
+                                            <StackPanel Orientation="Horizontal">
+                                                <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE74D;" FontSize="14" Margin="0,0,10,0" />
+                                                <TextBlock x:Uid="ClearPageLabel1" FontSize="13" />
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                        </StackPanel>
                     </StackPanel>
-                </StackPanel>
-                </Grid>
-            </Border>
+                    </Grid>
+                </Border>
 
-            <!-- ===================== Empty state ===================== -->
-            <StackPanel
-                x:Name="EmptyState"
-                Grid.ColumnSpan="2"
-                MaxWidth="340" Margin="12,0"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center">
-                <Image Source="/Assets/Square150x150Logo.png" Width="72" Height="72"
-                    HorizontalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
-                <TextBlock
-                    Margin="0,14,0,0"
+                <!-- ===================== Empty state ===================== -->
+                <StackPanel
+                    x:Name="EmptyState"
+                    MaxWidth="340" Margin="12,0"
                     HorizontalAlignment="Center"
-                    FontSize="21"
-                    FontWeight="SemiBold"
-                    Foreground="{ThemeResource ReaderTextBrush}"
-                    Text="uwPDF" />
-                <TextBlock x:Uid="EmptyHintLabel1" TextWrapping="Wrap" TextAlignment="Center"
-                    Margin="0,7,0,0"
-                    HorizontalAlignment="Center"
-                    FontSize="13"
-                    Foreground="{ThemeResource ReaderSecondaryTextBrush}"
-                     />
-                <Button x:Uid="OpenPdfCommandLabel1"
-                    Margin="0,18,0,0"
-                    HorizontalAlignment="Center"
-                    Style="{StaticResource AccentButtonStyle}"
-                    Click="OpenButton_Click" />
-            </StackPanel>
-            <Grid x:Name="SearchPanel" SizeChanged="SearchPanel_SizeChanged" Grid.ColumnSpan="2" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top"
-                Width="360" Margin="12">
-                <Rectangle RadiusX="6" RadiusY="6" Fill="{ThemeResource ReaderSurfaceBrush}" Stroke="{ThemeResource ReaderBorderBrush}" StrokeThickness="1" />
-                <Grid x:Name="SearchFields" Margin="13">
-                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" /><ColumnDefinition Width="8" />
-                        <ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="8" /><ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBox x:Uid="SearchTextBox" x:Name="SearchTextBox" MinWidth="0" Height="32" Margin="0" Padding="8,4"
-                        FontSize="14"
-                        TextChanged="SearchTextBox_TextChanged" />
-                    <Button x:Uid="FindPreviousButton" x:Name="FindPreviousButton" Grid.Column="2" Style="{StaticResource SearchActionStyle}" Click="FindPrevious_Click"><FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE74A;" FontSize="14" /></Button>
-                    <Button x:Uid="FindNextButton" x:Name="FindNextButton" Grid.Column="3" Style="{StaticResource SearchActionStyle}" Click="FindNext_Click"><FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE74B;" FontSize="14" /></Button>
-                    <Button x:Uid="CloseSearchButton" x:Name="CloseSearchButton" Grid.Column="5" Style="{StaticResource SearchActionStyle}" Click="CloseSearch_Click"><FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE711;" FontSize="14" /></Button>
-                    <TextBlock x:Name="SearchStatus" Grid.Row="1" Grid.ColumnSpan="6" Margin="0,8,0,0" FontSize="12"
-                        Foreground="{ThemeResource ReaderSecondaryTextBrush}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-                </Grid>
-            </Grid>
-            <Border x:Name="PagesDismiss" Grid.ColumnSpan="2" Background="#40000000"
-                Visibility="Collapsed" Tapped="DismissPages_Tapped" />
-            <Border
-                x:Name="ThumbnailPane"
-                Grid.ColumnSpan="2"
-                HorizontalAlignment="Left"
-                Visibility="Collapsed"
-                Background="{ThemeResource ReaderSurfaceBrush}"
-                BorderBrush="{ThemeResource ReaderBorderBrush}"
-                BorderThickness="0,0,1,0">
-                <Border.RenderTransform>
-                    <TranslateTransform x:Name="PagesSlide" />
-                </Border.RenderTransform>
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="40" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-                    <TextBlock x:Uid="PagesLabel1"
-                        Margin="16,0,0,0"
-                        VerticalAlignment="Center"
-                        FontSize="11"
+                    VerticalAlignment="Center">
+                    <Image Source="/Assets/Square150x150Logo.png" Width="72" Height="72"
+                        HorizontalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
+                    <TextBlock
+                        Margin="0,14,0,0"
+                        HorizontalAlignment="Center"
+                        FontSize="21"
                         FontWeight="SemiBold"
+                        Foreground="{ThemeResource ReaderTextBrush}"
+                        Text="uwPDF" />
+                    <TextBlock x:Uid="EmptyHintLabel1" TextWrapping="Wrap" TextAlignment="Center"
+                        Margin="0,7,0,0"
+                        HorizontalAlignment="Center"
+                        FontSize="13"
                         Foreground="{ThemeResource ReaderSecondaryTextBrush}"
                          />
-                    <Button x:Name="ClosePages" x:Uid="CloseThumbnailsLabel1" HorizontalAlignment="Right" Margin="0,0,4,0" Style="{StaticResource CompactButtonStyle}" Click="CloseThumbnails_Click"><FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE711;" FontSize="12" /></Button>
-                    <ScrollViewer x:Name="ThumbnailScroller" VerticalContentAlignment="Top"
-                        Grid.Row="1"
-                        HorizontalScrollBarVisibility="Disabled"
-                        VerticalScrollBarVisibility="Auto"
-                        ViewChanging="ThumbnailScroller_ViewChanging"
-                        ViewChanged="ThumbnailScroller_ViewChanged" SizeChanged="ThumbnailScroller_SizeChanged">
-                        <Grid x:Name="ThumbnailExtent" Width="94" VerticalAlignment="Top" Margin="6,2,6,16">
-                            <Canvas x:Name="ThumbnailBackdrops" IsHitTestVisible="False" />
-                            <Canvas x:Name="ThumbnailPanel" />
-                        </Grid>
-                    </ScrollViewer>
+                    <Button x:Uid="OpenPdfCommandLabel1"
+                        Margin="0,18,0,0"
+                        HorizontalAlignment="Center"
+                        Style="{StaticResource AccentButtonStyle}"
+                        Click="OpenButton_Click" />
+                </StackPanel>
+                <Grid x:Name="SearchPanel" SizeChanged="SearchPanel_SizeChanged" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top"
+                    Width="360" Margin="12">
+                    <Rectangle RadiusX="6" RadiusY="6" Fill="{ThemeResource ReaderSurfaceBrush}" Stroke="{ThemeResource ReaderBorderBrush}" StrokeThickness="1" />
+                    <Grid x:Name="SearchFields" Margin="13">
+                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" /><ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="8" /><ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Uid="SearchTextBox" x:Name="SearchTextBox" MinWidth="0" Height="32" Margin="0" Padding="8,4"
+                            FontSize="14"
+                            TextChanged="SearchTextBox_TextChanged" />
+                        <Button x:Uid="FindPreviousButton" x:Name="FindPreviousButton" Grid.Column="2" Style="{StaticResource SearchActionStyle}" Click="FindPrevious_Click"><FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE74A;" FontSize="14" /></Button>
+                        <Button x:Uid="FindNextButton" x:Name="FindNextButton" Grid.Column="3" Style="{StaticResource SearchActionStyle}" Click="FindNext_Click"><FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE74B;" FontSize="14" /></Button>
+                        <Button x:Uid="CloseSearchButton" x:Name="CloseSearchButton" Grid.Column="5" Style="{StaticResource SearchActionStyle}" Click="CloseSearch_Click"><FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE711;" FontSize="14" /></Button>
+                        <TextBlock x:Name="SearchStatus" Grid.Row="1" Grid.ColumnSpan="6" Margin="0,8,0,0" FontSize="12"
+                            Foreground="{ThemeResource ReaderSecondaryTextBrush}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                    </Grid>
                 </Grid>
-            </Border>
-
-        </Grid>
+            </Grid>
+        </SplitView>
 
         <!-- ===================== Floating HUD toolbar (Quick Look style) ===================== -->
         <Border

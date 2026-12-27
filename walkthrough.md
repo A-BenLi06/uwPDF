@@ -301,3 +301,10 @@ Recycled 718 historical packaging files from AppPackages, CI, the duplicate 1.0.
 - Restored the original Segoe MDL2 Assets floppy disk glyph for Save. Kept the localized command, shortcut and compact menu behavior.
 - Slide a fixed-width thumbnail pane from the left over 230 ms and close it over 180 ms. Animate the backdrop on phones and the reserved column on desktop. Keep the thumbnails visible until dismissal, reverse from the current position on repeated taps and respect disabled system animations.
 - The native x64 tab suite checked intermediate motion, desktop space, mobile viewport stability, reversal and backdrop dismissal at 320 and 390 DIP. Inspected rendered layouts and the Save icon. All 27 CI checks passed. Both x64 and ARM Debug packages passed the 10.0.14393.0 minimum and target checks. Used temporary local paths for the cached ARM tools and restored the manifest. Physical phone input remains untested.
+
+## 2026-12-27 14:20:57 +08:00 — Native UWP SplitView for Pages
+
+- Moved the virtualized thumbnail list into the left pane of a platform SplitView. Inline reserves the rail width on desktop, while Overlay leaves the narrow reading viewport in place. Both modes close completely. Removed the custom storyboard, translation, placeholder column and dismissal overlay so Windows controls the transitions and light dismissal.
+- Observe IsPaneOpen for toolbar and thumbnail state changes. Release thumbnails after PaneClosed, ignoring a stale close if the pane has already reopened. Preserve the desktop preference across compact layout changes and tab restoration.
+- The native x64 suite checked desktop width recovery, 320 and 390 DIP overlay geometry, Back handling, rapid reopening, control-driven close and tab restoration. Reviewed the resulting screenshots. The close test sets IsPaneOpen directly. Physical outside taps and an ARM phone remain untested.
+- All 27 CI checks passed. Built x64 and ARM Debug packages and verified minimum and target 10.0.14393.0. Temporarily resolved the cached ARM tools against this checkout and restored the local manifest.
