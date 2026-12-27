@@ -176,14 +176,7 @@ namespace LitePdfViewer
             UpdatePenPreview();
             UpdateHighlighterPreview();
 
-            ThumbnailPane.SizeChanged += (s, e) =>
-            {
-                ThumbnailPane.Clip = new RectangleGeometry
-                {
-                    Rect = new Rect(0, 0, e.NewSize.Width, e.NewSize.Height)
-                };
-            };
-
+            ThumbnailPane.Width = PreviewSizing.ThumbnailRail;
             SetInkTool(InkTool.None);
             UpdateUi();
         }
@@ -399,87 +392,80 @@ namespace LitePdfViewer
             // press; track the request here and keep the visual in sync explicitly.
             thumbsRequested = !thumbsRequested;
             if (!compactLayout) thumbnailPreference = thumbsRequested;
-            PagesDismiss.Visibility = compactLayout && thumbsRequested ? Visibility.Visible : Visibility.Collapsed;
             ThumbsToggle.IsChecked = thumbsRequested;
-            UpdateThumbnailWindow();
-            AnimateThumbnailPane(thumbsRequested);
+            SetThumbsVisible(thumbsRequested, true);
         }
 
-        private void SetThumbsVisible(bool requested)
+        private void SetThumbsVisible(bool requested, bool animated = false)
         {
-            SetThumbsVisible(requested, false);
-        }
+            bool open = requested && document != null && pageViews.Count > 0;
+            double rail = PreviewSizing.ThumbnailRail;
+            // Sample before stopping so reversing a swipe-like transition starts
+            // from the visible position instead of either endpoint.
+            double from = ThumbnailPane.Visibility == Visibility.Visible ? PagesSlide.X : -rail;
+            double target = open ? 0 : -rail;
+            var previous = sidebarStoryboard;
+            sidebarStoryboard = null;
+            if (previous != null) previous.Stop();
 
-        private void SetThumbsVisible(bool requested, bool animated)
-        {
-            var show = requested && document != null && pageViews.Count > 0;
-            PagesDismiss.Visibility = compactLayout && show ? Visibility.Visible : Visibility.Collapsed;
-            if (animated)
+            if (!animated || Math.Abs(from - target) < 1 ||
+                !new Windows.UI.ViewManagement.UISettings().AnimationsEnabled)
             {
-                AnimateThumbnailPane(show);
+                FinishThumbnailPane(open);
+                return;
             }
+
+            ThumbnailPane.Visibility = Visibility.Visible;
+            ThumbnailPane.IsHitTestVisible = open;
+            PagesDismiss.Visibility = compactLayout ? Visibility.Visible : Visibility.Collapsed;
+            PagesDismiss.IsHitTestVisible = compactLayout && open;
+            // Retain thumbnail images until the pane has slid out.
+            if (open) UpdateThumbnailWindow();
+            var motion = new Storyboard();
+            sidebarStoryboard = motion;
+            var duration = TimeSpan.FromMilliseconds((open ? 230 : 180) * Math.Abs(target - from) / rail);
+            AddSidebarAnimation(motion, PagesSlide, "X", from, target, duration);
+            if (compactLayout)
+                AddSidebarAnimation(motion, PagesDismiss, "Opacity", 1 + from / rail, open ? 1 : 0, duration);
             else
+                AddSidebarAnimation(motion, ThumbnailSlot, "Width", rail + from, rail + target, duration);
+
+            motion.Completed += (s, args) =>
             {
-                if (sidebarStoryboard != null)
-                {
-                    sidebarStoryboard.Stop();
-                }
-                ThumbnailPane.Width = show ? PreviewSizing.ThumbnailRail : 0;
-                ThumbnailPane.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-                UpdateThumbnailWindow();
-                UpdatePageCentering();
-            }
+                if (sidebarStoryboard != motion) return;
+                sidebarStoryboard = null;
+                motion.Stop();
+                FinishThumbnailPane(open);
+            };
+            motion.Begin();
         }
 
-        private void AnimateThumbnailPane(bool open)
+        private static void AddSidebarAnimation(Storyboard motion, DependencyObject target, string property,
+            double from, double to, TimeSpan duration)
         {
-            var canShow = open && document != null && pageViews.Count > 0;
-            if (sidebarStoryboard != null)
-            {
-                sidebarStoryboard.Stop();
-            }
-
-            if (canShow)
-            {
-                ThumbnailPane.Visibility = Visibility.Visible;
-            }
-
-            var currentWidth = double.IsNaN(ThumbnailPane.Width) ? ThumbnailPane.ActualWidth : ThumbnailPane.Width;
-            if (currentWidth < 0)
-            {
-                currentWidth = 0;
-            }
-            var targetWidth = canShow ? PreviewSizing.ThumbnailRail : 0.0;
-
-            sidebarStoryboard = new Storyboard();
             var animation = new DoubleAnimation
             {
-                From = currentWidth,
-                To = targetWidth,
-                Duration = new Duration(TimeSpan.FromMilliseconds(250)),
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
+                From = from, To = to, Duration = duration,
+                EnableDependentAnimation = property == "Width",
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
             };
+            Storyboard.SetTarget(animation, target);
+            Storyboard.SetTargetProperty(animation, property);
+            motion.Children.Add(animation);
+        }
 
-            Storyboard.SetTarget(animation, ThumbnailPane);
-            Storyboard.SetTargetProperty(animation, "Width");
-            sidebarStoryboard.Children.Add(animation);
-
-            sidebarStoryboard.Completed += (s, e) =>
-            {
-                ThumbnailPane.Width = targetWidth;
-                if (!canShow)
-                {
-                    ThumbnailPane.Visibility = Visibility.Collapsed;
-                }
-                UpdatePageCentering();
-                ScheduleRelayout();
-                if (DocumentScroller != null)
-                {
-                    UpdateHudBarResponsive(DocumentScroller.ActualWidth);
-                }
-            };
-
-            sidebarStoryboard.Begin();
+        private void FinishThumbnailPane(bool open)
+        {
+            PagesSlide.X = open ? 0 : -PreviewSizing.ThumbnailRail;
+            ThumbnailSlot.Width = open && !compactLayout ? PreviewSizing.ThumbnailRail : 0;
+            ThumbnailPane.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+            ThumbnailPane.IsHitTestVisible = open;
+            PagesDismiss.Visibility = compactLayout && open ? Visibility.Visible : Visibility.Collapsed;
+            PagesDismiss.IsHitTestVisible = compactLayout && open;
+            PagesDismiss.Opacity = open ? 1 : 0;
+            UpdateThumbnailWindow();
+            UpdatePageCentering();
+            if (open) FollowCurrentThumbnail();
         }
 
         // ============================== Page layout ==============================
@@ -2819,7 +2805,7 @@ namespace LitePdfViewer
             }
             UpdateDirtyState();
 
-            SetThumbsVisible(hasDocument && thumbsRequested);
+            if (sidebarStoryboard == null || !hasDocument) SetThumbsVisible(hasDocument && thumbsRequested);
             EmptyState.Visibility = hasDocument ? Visibility.Collapsed : Visibility.Visible;
 
         }

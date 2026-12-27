@@ -203,8 +203,6 @@ namespace LitePdfViewer
             SearchTextBox.Height = compact ? 44 : 32;
             SearchFields.Margin = compact ? new Thickness(7) : new Thickness(13);
             DocumentScroller.Margin = SearchFocusLayer.Margin = compact ? new Thickness(8) : new Thickness(16, 10, 16, 10);
-            Grid.SetColumnSpan(ThumbnailPane, compact ? 2 : 1);
-            ThumbColumn.Width = compact ? new GridLength(0) : GridLength.Auto;
             ClosePages.Width = ClosePages.Height = compact ? 40 : 36;
             thumbsRequested = !compact && document != null && (thumbnailPreference ?? document.PageCount > 1);
             ThumbsToggle.IsChecked = thumbsRequested;

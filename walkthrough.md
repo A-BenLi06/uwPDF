@@ -295,3 +295,9 @@ Recycled 718 historical packaging files from AppPackages, CI, the duplicate 1.0.
 - Reduce canvas gutters and shrink oversized pages at startup. Track reading width through narrow resizes while retaining the top reading position. Keep manual zoom and full-page fit separate. Open Pages over the document, dismiss it on selection, backdrop tap or Back, and keep the wide sidebar preference. Wrap annotation tools and size the search card and keypad to the available space.
 - Verified 320 and 390 DIP windows in the native x64 tabs suite. Reviewed screenshots of reading, search, annotations and the thumbnail drawer. Fixed search card rendering and the transition from desktop zoom to narrow reading width. Rechecked tab switching, fit, page jumps and transfer. All 27 CI checks passed.
 - Built x64 and ARM Debug APPX packages with minimum and target 10.0.14393.0. Temporarily resolved the cached ARM toolchain paths against this checkout for the cross-build and restored the cache manifest. No physical phone or ARM runtime was available.
+
+## 2026-12-27 14:16:33 +08:00 — Slide the Pages pane and restore the Save glyph
+
+- Restored the original Segoe MDL2 Assets floppy disk glyph for Save. Kept the localized command, shortcut and compact menu behavior.
+- Slide a fixed-width thumbnail pane from the left over 230 ms and close it over 180 ms. Animate the backdrop on phones and the reserved column on desktop. Keep the thumbnails visible until dismissal, reverse from the current position on repeated taps and respect disabled system animations.
+- The native x64 tab suite checked intermediate motion, desktop space, mobile viewport stability, reversal and backdrop dismissal at 320 and 390 DIP. Inspected rendered layouts and the Save icon. All 27 CI checks passed. Both x64 and ARM Debug packages passed the 10.0.14393.0 minimum and target checks. Used temporary local paths for the cached ARM tools and restored the manifest. Physical phone input remains untested.

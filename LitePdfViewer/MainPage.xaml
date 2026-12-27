@@ -419,7 +419,7 @@
                     </Button>
                     <Button x:Uid="SaveButton" x:Name="SaveButton" Style="{StaticResource ReaderButtonStyle}"
                           Click="SaveButton_Click">
-                        <Path Width="16" Height="16" Stroke="{ThemeResource ReaderTextBrush}" StrokeThickness="1.2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 8,1 L 8,10 M 4,6 L 8,10 L 12,6 M 1,10 L 1,13 Q 1,15 3,15 L 13,15 Q 15,15 15,13 L 15,10" />
+                        <FontIcon FontFamily="Segoe MDL2 Assets" Glyph="&#xE74E;" />
                     </Button>
                     <Rectangle x:Name="ReaderToolbarDivider" Width="1" Height="18" Fill="{ThemeResource ReaderBorderBrush}" Margin="5,0" />
                     <primitives:ToggleButton x:Uid="ThumbsToggle" x:Name="ThumbsToggle" Style="{StaticResource ReaderToggleStyle}" IsChecked="False"
@@ -552,6 +552,7 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
+            <Border x:Name="ThumbnailSlot" Width="0" IsHitTestVisible="False" />
             <ScrollViewer
                 x:Name="DocumentScroller"
                 Grid.Column="1"
@@ -747,14 +748,16 @@
                 Visibility="Collapsed" Tapped="DismissPages_Tapped" />
             <Border
                 x:Name="ThumbnailPane"
-                Grid.Column="0"
-                Width="0"
+                Grid.ColumnSpan="2"
                 HorizontalAlignment="Left"
                 Visibility="Collapsed"
                 Background="{ThemeResource ReaderSurfaceBrush}"
                 BorderBrush="{ThemeResource ReaderBorderBrush}"
                 BorderThickness="0,0,1,0">
-                <Grid Width="110">
+                <Border.RenderTransform>
+                    <TranslateTransform x:Name="PagesSlide" />
+                </Border.RenderTransform>
+                <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="40" />
                         <RowDefinition Height="*" />
