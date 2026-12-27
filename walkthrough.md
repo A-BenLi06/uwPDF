@@ -317,3 +317,8 @@ Recycled 718 historical packaging files from AppPackages, CI, the duplicate 1.0.
 - Passed all 27 CI checks and isolated desktop UWP presentation, tabs (including phone widths) and Xbox mode tests. Xbox tests exercise command handlers. Console deployment, real controller routing, external picking, TV margins and resume remain unverified on hardware.
 - Verified Debug builds for x86, x64 and ARM at UWP 14393 and ARM64 at its existing 17763 minimum. Verified the x64 .NET Native Release sideload package at 14393, including native registrations, development signature, file blocks and three dependency signatures. No trust settings changed.
 - Store source validation passed on the staged tree. The working directory also contains an untracked website with divergent privacy text. Left that content untouched.
+
+## 2026-12-27 14:50:55 +08:00 · Prepare GitHub release v1.1.0.0
+
+- Added release notes for presentation, tabs, touch navigation and the Xbox reader. Documented shared x64 deployment and the outstanding console checks.
+- Build from a clean detached checkout of this commit to keep local web drafts and earlier test packages out of the release.
